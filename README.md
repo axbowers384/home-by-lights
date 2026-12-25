@@ -31,16 +31,16 @@ Then open http://localhost:8000.
 
 ## Putting it on GitHub Pages
 
-1. Create an empty public repository called `home-by-the-lights`.
+1. Create an empty public repository called `home-by-lights`.
 2. Push this folder to it:
    ```
-   git remote add origin https://github.com/signalsanddiscernment/home-by-the-lights.git
+   git remote add origin https://github.com/axbowers384/home-by-lights.git
    git push -u origin main
    ```
    Or use "uploading an existing file" on GitHub and drag everything in. That leaves the history behind.
 3. In Settings → Pages, choose "Deploy from a branch", then `main` and `/ (root)`.
 
-It will appear at https://signalsanddiscernment.github.io/home-by-the-lights/ after a minute or two.
+It will appear at https://axbowers384.github.io/home-by-lights/ after a minute or two.
 
 If you host it anywhere else, change the two addresses near the top of `index.html` (`og:url` and `og:image`), so that shared links show the right picture.
 
