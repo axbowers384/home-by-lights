@@ -1,8 +1,8 @@
 /* life.js: who and what is about. The other boats and their lights, the cargo and passengers on your deck, and the people on the landings.
-   Works out where everything is each frame; fine.js and sea.js draw it. Boat space is metres from the middle of your boat (x right, y ahead, z up); the rest is world metres. */
+   Works out where everything is each frame, with crew.js for the loading and unloading; fine.js and sea.js draw it. Boat space is metres from the middle of your boat (x right, y ahead, z up); the rest is world metres. */
 (function () {
 'use strict';
-const { M, D2R, PLACES, elevAt, bearing, dist, norm360, dock, way, room, hash } = window.World, { parts, forJob, HOUSE, railing, string, BULB } = window.Props, TALL = 1.4;
+const { M, D2R, PLACES, elevAt, bearing, dist, norm360, dock, way, room, hash } = window.World, { parts, forJob, HOUSE, railing, string, BULB } = window.Props, { HELM } = window.Models, TALL = 1.4;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t), turn = (a, b) => ((b - a + 540) % 360) - 180;
 /* 4x4s, by column */
 const mat = (x, y, z, ang = 0) => { const c = Math.cos(ang), s = Math.sin(ang); return [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, x, y, z, 1]; };
@@ -51,32 +51,19 @@ function inSight(x, y, az, tol, vis) {
 }
 
 /* ================= your deck and the landings ================= */
-const actors = new Map(); let lastT = null;
+let lastT = null;
 const deckZ = (x, y) => y < 1.85 ? 0.03 : 0.80 + 0.52 * ((y + 3.4) / 8) ** 2.1 - 0.035 + 0.075 * (1 - (x / 0.95) ** 2);
-/* foredeck first, where you can see them, then the well */
-const SPOTS = [[0.52, 2.38], [-0.52, 2.38], [0, 3.02], [0.55, 1.22], [-0.55, 1.22], [0.06, 1.0], [0.55, 0.45], [-0.55, 0.45], [0, 3.55], [-0.2, 0.3]], LONG = { ladder: 1, timber: 1, mattress: 1, bicycle: 1 };
-function stow(jobs) {
-  const free = SPOTS.map(() => true), out = new Map(), take = i => { if (i < 0) return SPOTS[SPOTS.length - 1]; free[i] = false; return SPOTS[i]; }, any = () => take(free.indexOf(true));
-  const all = jobs.map(j => ({ j, q: forJob(j) }));
-  for (const { j, q } of all) if (q.kind === 'sofa') { out.set(j.n, [{ at: [0, 2.42], ang: Math.PI }]); free[0] = free[1] = false; }
-  for (const { j, q } of all) if (LONG[q.kind]) { const s = free[2] ? take(2) : take(5); out.set(j.n, [{ at: [q.kind === 'bicycle' ? s[0] + 0.05 : s[0], s[1] - (q.kind === 'mattress' ? 0.25 : 0)], ang: 0 }]); }
-  for (const { j, q } of all) if (q.folk) out.set(j.n, q.folk.map((_, i) => { const at = any(); return { at, ang: (at[0] > 0 ? -1 : 1) * (0.25 + 0.5 * hash(j.n, i, 3)) }; }));
-  for (const { j, q } of all) if (!out.has(j.n) && j.live) { const at = any(); out.set(j.n, [{ at, ang: (hash(j.n, 1, 3) - 0.5) * 2.4 }]); }
-  for (const { j } of all) if (!out.has(j.n)) { const at = any(); out.set(j.n, [{ at, ang: (hash(j.n, 1, 3) - 0.5) * 1.1 }]); }
-  return out;
-}
-/* parts with a little life in them. o: {t, seed, pit, rol, walk, look} */
+/* parts with a little life in them. o: {t, seed, pit, rol, look, live: how lively, 1 unless it's being handled} */
 function living(kind, base, o, push) {
-  const P = parts(kind), n = o.seed, t = o.t, person = !!window.Props.CAST[kind.replace('sit_', '')], still = o.still; let body = base;
-  if (person) { const w = o.walk ? Math.abs(Math.sin(t * 7)) * 0.035 : 0, sway = still ? 0 : 1; body = mul4(base, tilt(-(o.pit || 0) * 0.75 + drift(t * 0.45, n) * 0.022 * sway, -(o.rol || 0) * 0.75 + drift(t * 0.4 + 9, n) * 0.022 * sway, 0)); body[14] += w; }
-  if (kind === 'goose' && !still) { const a = t * 0.35 + n, r = 0.16 * (0.5 + 0.5 * drift(t * 0.2, n + 4)); body = mul4(base, mul4(mat(Math.cos(a) * r, Math.sin(a) * r, 0, a + 1.4), tilt(0, Math.sin(t * 6) * 0.07, 0))); }
-  if (kind === 'sheep') body = mul4(base, tilt(-(o.pit || 0) * 0.4, -(o.rol || 0) * 0.5, still ? 0 : drift(t * 0.12, n) * 0.35));
+  const P = parts(kind), n = o.seed, t = o.t, person = !!window.Props.CAST[kind.replace('sit_', '')], still = o.still, live = o.live === undefined ? 1 : o.live; let body = base;
+  if (person) { const sway = still ? 0 : 1; body = mul4(base, tilt(-(o.pit || 0) * 0.75 + drift(t * 0.45, n) * 0.022 * sway, -(o.rol || 0) * 0.75 + drift(t * 0.4 + 9, n) * 0.022 * sway, 0)); }
+  if (kind === 'goose' && !still) { const a = t * 0.35 + n, r = 0.16 * live * (0.5 + 0.5 * drift(t * 0.2, n + 4)); body = mul4(base, mul4(mat(Math.cos(a) * r, Math.sin(a) * r, 0, turn(0, (a + 1.4) / D2R) * D2R * live), tilt(0, Math.sin(t * 6) * 0.07 * live, 0))); }
+  if (kind === 'sheep') body = mul4(base, tilt(-(o.pit || 0) * 0.4, -(o.rol || 0) * 0.5, still ? 0 : drift(t * 0.12, n) * 0.35 * live));
   P.forEach((p, i) => {
     let m = body; if (!still) {
-      if (p.name === 'head') { const yaw = o.look !== undefined ? clamp(o.look, -1.2, 1.2) + drift(t * 0.3, n + 2) * 0.12 : drift(t * 0.32, n + 2) * (kind === 'palm' ? 0.05 : 0.95), nod = kind === 'palm' ? drift(t * 0.9, n) * 0.06 : drift(t * 0.5, n + 5) * (kind === 'goose' ? 0.45 : 0.14); m = mul4(body, tilt(nod, 0, yaw, p.at)); }
+      if (p.name === 'head') { const yaw = o.look !== undefined ? clamp(o.look, -1.2, 1.2) + drift(t * 0.3, n + 2) * 0.12 : drift(t * 0.32, n + 2) * (kind === 'palm' ? 0.05 : 0.95), nod = kind === 'palm' ? drift(t * 0.9, n) * 0.06 : drift(t * 0.5, n + 5) * (kind === 'goose' ? 0.45 : 0.14); m = mul4(body, tilt(nod * (0.3 + 0.7 * live), 0, yaw * (0.3 + 0.7 * live), p.at)); }
       if (p.name === 'tail') m = mul4(body, tilt(0, 0, drift(t * 0.8, n) * 0.5, p.at));
       if ((p.name === 'armR' || p.name === 'extra') && o.wave) m = mul4(body, tilt(Math.sin(t * 2.2) * 0.07 * o.wave, Math.sin(t * 1.7) * 0.10 * o.wave, 0, P.find(q => q.name === 'armR').at));
-      if ((p.name === 'armR' || p.name === 'armL') && o.walk) m = mul4(body, tilt(Math.sin(t * 7 + (p.name === 'armR' ? 0 : 3)) * 0.35, 0, 0, p.at));
     }
     push(kind, i, m);
   });
@@ -88,32 +75,21 @@ let wedString = null;
 
 /* everything for this frame. o: {G, T, gear, t, dt, motion:{pit,rol,heave}, house, calm} */
 function scene(o) {
-  const { G, T, t, dt } = o, aboard = [], ashore = [], lights = [], gear = o.gear || {}, mo = o.motion || { pit: 0, rol: 0, heave: 0 }, bx = G.x * M, by = G.y * M, hd = G.heading * D2R; let lantern = null; if (T !== lastT) { lastT = T; actors.clear(); }
+  const { G, T, t, dt } = o, aboard = [], ashore = [], lights = [], gear = o.gear || {}, mo = o.motion || { pit: 0, rol: 0, heave: 0 }, bx = G.x * M, by = G.y * M, hd = G.heading * D2R; let lantern = null; if (T !== lastT) { lastT = T; window.Crew.reset(); }
   const boatM = [Math.cos(hd), -Math.sin(hd), 0, 0, Math.sin(hd), Math.cos(hd), 0, 0, 0, 0, 1, 0, bx, by, mo.heave, 1], onDeck = (k, i, m) => aboard.push({ k, i, m }), onLand = (k, i, m, big) => ashore.push({ k, i, m, big }); let wake = null;
   const moored = G.phase === 'quay' || G.phase === 'home', asleep = G.hours >= 24.3;
-  /* --- the jobs --- */
-  const inHand = T ? [...T.aboard, ...(G.phase === 'quay' ? T.offers.filter(j => j.taken && j.from === T.at) : [])] : [], spots = stow(inHand), seen = new Set();
-  const want = (j, where, extra) => { const key = j.n + (j.id || j.tag); seen.add(key); let a = actors.get(key); if (!a) { a = { j, q: forJob(j), from: null, t0: 0, where: '' }; a.fresh = 1; actors.set(key, a); } if (a.where !== where) { if (a.where && !a.fresh) { a.from = a.now; a.t0 = t + (extra || 0); a.hush = !!a.q.folk; } a.where = where; } return a; };
-  if (T && (G.phase === 'quay' || G.phase === 'truth')) {
-    (T.landed || []).forEach((j, i) => { const a = want(j, 'land' + T.at, (o.dockIn || 0) + 0.5 + i * 0.8); a.spot = [0.45 - (i % 2) * 0.55, 5.6 + i * 1.15]; });
-    T.offers.filter(j => j.from === T.at && !j.taken).forEach((j, i) => { const a = want(j, 'wait' + T.at, 0); a.spot = [0.55 - (i % 2) * 0.75, 6.4 + (T.landed || []).length * 0.9 + i * 1.5]; });
-  }
-  for (const j of inHand) want(j, 'boat', 0);
-  for (const [n, a] of actors) if (!seen.has(n) && t > a.t0 + 2) actors.delete(n);
-  const Q = T && dock(T.at), F = Q && frameOf(Q);
-  for (const a of actors.values()) {
-    const kinds = a.q.folk || [a.q.kind]; a.now = a.now || []; const move = a.from ? clamp((t - a.t0) / 1.7, 0, 1) : 1; a.fresh = 0;
-    kinds.forEach((kind, i) => {
-      let M4, local = null; if (a.from && a.loc && a.where !== 'boat' && t < a.t0) { local = a.loc[i]; living(a.q.folk ? 'sit_' + kind : kind, local, { t: t + i * 3.7, seed: a.j.n * 7 + i, still: o.calm, pit: mo.pit, rol: mo.rol }, onDeck); a.from[i] = a.now[i] = mul4(boatM, local); return; }
-      if (a.where === 'boat') { const s = (spots.get(a.j.n) || [])[i] || { at: [0, 0.3], ang: 0 }; local = mat(s.at[0], s.at[1], deckZ(...s.at), s.ang); M4 = mul4(boatM, local); (a.loc = a.loc || [])[i] = local; } else { const s = a.spot || [0, 6]; M4 = mul4(F, mat(s[0] + (i % 2) * 0.62 - 0.1, s[1] + Math.floor(i / 2) * 0.7 + i * 0.12, 0, a.q.folk ? Math.PI * 0.75 + hash(a.j.n, i, 8) * 0.9 : hash(a.j.n, i, 8) * 3)); }
-      const opt = { t: t + i * 3.7, seed: a.j.n * 7 + i, still: o.calm }; if (move < 1 && a.from[i]) { const f = ease(move), A = a.from[i], x = A[12] + (M4[12] - A[12]) * f, y = A[13] + (M4[13] - A[13]) * f, z = A[14] + (M4[14] - A[14]) * f + Math.sin(f * Math.PI) * (a.q.folk ? 0.12 : 0.45); const g = M4.slice(); g[12] = x; g[13] = y; g[14] = z; a.now[i] = g; living(kind, g, { ...opt, walk: a.q.folk ? 1 : 0 }, onLand); return; }
-      if (move >= 1 && i === kinds.length - 1) { if (a.from && !a.hush) window.Sound.putDown(); a.from = null; } a.now[i] = M4.slice(); if (local) living(a.q.folk ? 'sit_' + kind : kind, local, { ...opt, pit: mo.pit, rol: mo.rol }, onDeck); else living(kind, M4, opt, onLand);
-    });
+  /* --- the jobs: crew.js moves them, and the people, on and off --- */
+  if (T) {
+    const Crew = window.Crew, Q = dock(T.at), fast = G.phase === 'quay' || G.phase === 'truth', cp = Math.cos(mo.pit), sp = Math.sin(mo.pit), cr = Math.cos(mo.rol), sr = Math.sin(mo.rol), f0 = [Math.sin(hd), Math.cos(hd), 0], r0 = [Math.cos(hd), -Math.sin(hd), 0], u1 = [-f0[0] * sp, -f0[1] * sp, cp];
+    const ride = [...r0.map((v, i) => v * cr + u1[i] * sr), 0, f0[0] * cp, f0[1] * cp, sp, 0, ...u1.map((v, i) => v * cr - r0[i] * sr), 0, bx, by, mo.heave, 1];      // the boat as it's drawn, tipping with the sea. G.x and G.y are where you stand, not the middle of it
+    for (let i = 0; i < 2; i++) ride[12 + i] -= ride[i] * HELM[0] + ride[4 + i] * HELM[1] + ride[8 + i] * HELM[2];
+    Crew.update({ T, t, moored: fast, open: !o.dockIn, calm: o.calm }); Crew.draw({ frame: fast && frameOf(Q), ride, t, calm: o.calm, mo }, onDeck, onLand);
+    if (!fast && !asleep) for (const id of new Set([T.at, G.to])) { const D = dock(id); if (Math.hypot(D.E[0] - bx, D.E[1] - by) < 400) Crew.waiting(id, { frame: frameOf(D), t, calm: o.calm }, onLand); }
   }
   /* --- whoever's meeting you, with a lantern --- */
   for (const P of PLACES) {
     const D = dock(P.id), d = Math.hypot(D.E[0] - bx, D.E[1] - by); if (d > 1500) continue; const f = frameOf(D), wedding = P.id === 'far' && T && (T.vows || T.wed === T.night);
-    if (!asleep || (moored && G.to === P.id && G.hours < 24.6)) { const at = [-0.35, 3.7], w = apply(f, [at[0], at[1], 0]), helm = apply(boatM, [0, -2.2, 0]), look = Math.atan2(-(helm[0] - w[0]), helm[1] - w[1]), base = mat(w[0], w[1], w[2], look), wave = d < 160 ? 1.6 : 1; living(GREET[P.id], base, { t, seed: P.id.length * 13, look: 0, wave, still: o.calm }, onLand); const p = apply(base, GREET[P.id] === 'sis1' ? [0.3, 0.32, 1.3] : [0.30 + Math.sin(t * 1.7) * 0.05 * wave, 0.32, 1.35]); if (GREET[P.id] !== 'sis1') lights.push({ p, c: [1, .62, .24], k: 1, r: 2.2, soft: 60 }); if (!lantern || d < lantern.d) lantern = { p, d, k: 1 }; }
+    if (!asleep || (moored && G.to === P.id && G.hours < 24.6)) { const at = [0.55, 4.9], w = apply(f, [at[0], at[1], 0]), helm = apply(boatM, [0, -2.2, 0]), look = Math.atan2(-(helm[0] - w[0]), helm[1] - w[1]), base = mat(w[0], w[1], w[2], look), wave = d < 160 ? 1.6 : 1; living(GREET[P.id], base, { t, seed: P.id.length * 13, look: 0, wave, still: o.calm }, onLand); const p = apply(base, GREET[P.id] === 'sis1' ? [0.3, 0.32, 1.3] : [0.30 + Math.sin(t * 1.7) * 0.05 * wave, 0.32, 1.35]); if (GREET[P.id] !== 'sis1') lights.push({ p, c: [1, .62, .24], k: 1, r: 2.2, soft: 60 }); if (!lantern || d < lantern.d) lantern = { p, d, k: 1 }; }
     if (wedding) {
       if (!wedString) { const pts = []; for (let i = 0; i <= 6; i++) pts.push([i % 2 ? -1.1 : 1.1, i * 5.2, 2.75 + (i % 2) * 0.1]); wedString = string(pts, 0.42); window.Props.KINDS.wedlights = () => [{ name: 'body', data: wedString.data, at: [0, 0, 0] }]; }
       onLand('wedlights', 0, f); if (d < 900) for (const b of wedString.bulbs) lights.push({ p: apply(f, b), c: BULB[b[3]], k: 0.16, r: 0.7, soft: 30, dry: 1 });
@@ -139,7 +115,7 @@ function scene(o) {
     if (s.kind === 'ferry' && s.d < 3) for (let i = 0; i < 6; i++) lights.push({ p: apply(m, [i % 2 ? 4.5 : -4.5, -13 + i * 4.6, 4.4]), c: [1, .7, .38], k: 0.4, r: 1.2, soft: 14 });
   }
   if (gear.bulbs) for (const b of railing().bulbs) lights.push({ boat: b, c: BULB[b[3]], k: 0.05, r: 0.35, soft: 30, dry: 1 });
-  return { aboard, ashore, lights, lantern, wake };
+  return { aboard, ashore, lights, lantern, wake, soon: T ? window.Crew.soon(T) : [] };
 }
-window.Life = { traffic, inSight, scene, ships, stow, SHIPS, reset() { actors.clear(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };
+window.Life = { traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };
 })();

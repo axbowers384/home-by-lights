@@ -63,6 +63,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `props.js` | Models of everything that moves: cargo, people, animals, ships and the wheelhouse |
 | `figures.js` | Close-up models of the people and the animals, for the full-detail picture |
 | `life.js` | Where those things are: the other boats and their lights, your deck, the landings |
+| `crew.js` | Loading and unloading: the dockhands who carry the cargo, and passengers walking on and off |
 | `air.js` | How the boat rides the waves, and rain, snow, spray and wet windows |
 | `sea.js` | The light picture, for slower machines |
 | `sky.js` | The stars, planets and moon for the five nights |
