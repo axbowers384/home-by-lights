@@ -114,12 +114,17 @@ function deal(where, night, own) {
   tonight(notices, tide); const s = startFor(to, brew(mix, 5).a);
   return settle({ to, night, sky, look: { cover: 0.5, aurora: moonOf(sky) === 'none' && Math.random() < 0.45 ? roll(0.55, 1) : 0, frost: Math.random() < 0.35 ? roll(0.45, 0.85) : 0, sea: 1 }, hours, notices, tide }, mix, s);
 }
+/* exploring: just a harbour to start from, some weather, and low water a while after you set out */
+function roam(from, night, own) {
+  const at = from === 'any' ? pick(PLACES).id : from, N = NIGHTS[night], mix = { ...PLAIN, ...(night === 'own' ? own : N.mix()) }, sky = pick(night === 'own' ? MOON[mix.moon].skies : N.skies), hours = Math.round(roll(17.5, 19) * 12) / 12, tide = { flow: Math.random() < 0.5 ? 1 : -1, k: roll(0.65, 1.25), top: hours + roll(-2, 2.5) }, [x, y] = window.World.way(at).gate; mix.moon = moonOf(sky); tonight([], tide);
+  return settle({ free: 1, to: at, from: at, night, sky, look: { cover: 0.5, aurora: mix.moon === 'none' && Math.random() < 0.45 ? roll(0.55, 1) : 0, frost: Math.random() < 0.35 ? roll(0.45, 0.85) : 0, sea: 1 }, hours, notices: [], tide, low: hours + roll(1.2, 3.5) }, mix, { x, y, miles: 9 });
+}
 /* put a mix of weather and a starting place into a trip. There's already some snow lying if it's snowing when you start */
-const settle = (p, mix, s) => ({ ...p, wx: brew(mix, s.miles), fallen: mix.kind === 'snow' && mix.wet ? 0.15 + 0.15 * mix.wet : 0, by: Math.ceil((p.hours + s.miles / 7 + 0.42) * 4) / 4, x: s.x, y: s.y, miles: s.miles });
+const settle = (p, mix, s) => ({ ...p, wx: brew(mix, s.miles), fallen: mix.kind === 'snow' && mix.wet ? 0.15 + 0.15 * mix.wet : 0, by: p.free ? 0 : Math.ceil((p.hours + s.miles / 7 + 0.42) * 4) / 4, x: s.x, y: s.y, miles: s.miles });
 /* the same trip in different weather. If you couldn't see two lights from where it starts any more, it starts somewhere else */
 function remix(p, mix) {
   const vis = brew(mix, p.miles).a, sky = moonOf(p.sky) === mix.moon ? p.sky : pick(MOON[mix.moon].skies), seen = LIGHTS.filter(L => L.x === L.cx && L.y === L.cy && reach(L, p.x, p.y, 2.5, vis) > 0.15).length;
-  return settle({ ...p, night: 'own', sky, look: { ...p.look, aurora: mix.moon === 'none' ? p.look.aurora : 0 } }, mix, seen > 1 ? p : startFor(p.to, vis));
+  return settle({ ...p, night: 'own', sky, look: { ...p.look, aurora: mix.moon === 'none' ? p.look.aurora : 0 } }, mix, p.free || seen > 1 ? p : startFor(p.to, vis));
 }
 /* the guided trip is always the same one */
 const FIRST = { to: 'enough', night: 'moon', sky: 0, wx: { a: 1, b: 1, at: 99, over: 1 }, look: { cover: 0.5, aurora: 0, frost: 0, sea: 0.9 }, hours: 17.75, by: 19, notices: [], tide: { flow: 1, k: 1, top: 17.6 }, x: 3.9, y: 4.6, miles: 5 };
@@ -130,9 +135,9 @@ function mixSaid(w) {
   return `${S('cloud')}, with ${and(bits)}.${w.same ? '' : ` ${TURNS[m.turn].said}`}`;
 }
 const forecast = P => { if (P.wx.from) return `${mixSaid(P.wx)} ${tideSaid(P.tide)}`; const w = P.wx, soon = w.at < 3 ? 'within the hour' : 'later', now = w.a > 0.8 ? 'Clear' : w.a > 0.55 ? 'Hazy' : 'Thick haze'; return `${now}${w.r > 0.75 ? ', with a rough sea' : ''}${w.at > 8 ? '' : w.rain ? `, with rain ${soon}` : w.snow ? `, with snow ${soon}` : w.b > w.a ? `, clearing ${soon}` : `, with haze ${soon}`}. ${tideSaid(P.tide)}`; };
-const brief = P => `Sail to ${place(P.to).name.replace(/^The /, 'the ')} by ${clock(P.by)}.`;
-const outlook = P => `${DAYS[P.sky]}, ${clock(P.hours)}, ${MOONS[P.sky]}${P.look && P.look.aurora && !(P.wx.from && (P.wx.from.cloud > 2 || P.wx.from.haze > 2)) ? ' and northern lights' : ''}. ${forecast(P)}${P.notices.length ? ` ${P.notices.length === 1 ? 'One light isn’t' : 'Two lights aren’t'} working as listed tonight.` : ''}`;
+const brief = P => P.free ? `Set out from ${place(P.from).name.replace(/^The /, 'the ')} and go where you like.` : `Sail to ${place(P.to).name.replace(/^The /, 'the ')} by ${clock(P.by)}.`;
+const outlook = P => `${DAYS[P.sky]}, ${clock(P.hours)}, ${MOONS[P.sky]}${P.look && P.look.aurora && !(P.wx.from && (P.wx.from.cloud > 2 || P.wx.from.haze > 2)) ? ' and northern lights' : ''}. ${forecast(P)}${P.free ? ` Low water’s at ${clock(P.low)}.` : ''}${P.notices.length ? ` ${P.notices.length === 1 ? 'One light isn’t' : 'Two lights aren’t'} working as listed tonight.` : ''}`;
 const verdict = P => { const m = Math.round((P.by - P.hours) * 60); return m >= 1 ? `You arrived ${m === 1 ? 'one minute' : m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} h ${m % 60} min`} early.` : m >= -1 ? 'You arrived right on time.' : `You arrived ${-m < 60 ? `${-m} minutes` : `${Math.floor(-m / 60)} h ${-m % 60} min`} late.`; };
 
-window.Passages = { DIALS, KINDS, MOON, TURNS, remix, levels, troubles, looks, PLACES, WORDS, NIGHTS, FIRST, deal, brief, outlook, forecast, verdict, weather, water, place, clock };
+window.Passages = { roam, DAYS, DIALS, KINDS, MOON, TURNS, remix, levels, troubles, looks, PLACES, WORDS, NIGHTS, FIRST, deal, brief, outlook, forecast, verdict, weather, water, place, clock };
 })();
