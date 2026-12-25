@@ -68,8 +68,9 @@ function advice() {
   if (danger) return danger.stopped ? `The boat has stopped, because there’s land ${metres(danger.d)} ahead. Press Turn away from land.` : `There’s land ${metres(danger.d)} ahead. Turn ${danger.side < 0 ? 'left' : 'right'}.`;
   const e = entry(); if (e) {
     if (G.inn) return e.i ? `The boat’s steering itself up the channel to ${to}. It’ll tie up when it reaches the landing.` : `The boat’s steering itself to the way in at ${to}. ${P.WORDS[bound.id].near}`;
-    if (e.i) return `You’re in the channel to ${to}. Keep between the lights, with red on your left and green on your right. You’ll tie up by yourself at the landing.`;
-    const a = turn(G.heading, e.b); return `The way in to ${to} is ${Math.abs(a) < 12 ? 'straight ahead' : Math.abs(a) > 130 ? 'behind you' : a < 0 ? 'to your left' : 'to your right'}, between the red and green lights. ${P.WORDS[bound.id].near} Press Steer for the way in.`;
+    if (e.last) return `The landing at ${to} is ${whereabouts(e.b)}. Steer for the marker and you’ll tie up by yourself when you get there.${e.inside ? ' Keep red lights on your left and green on your right.' : ''}`;
+    if (e.round) return `There’s land between you and ${to}. The marker shows the way round it, ${whereabouts(e.b)}. Steer for that first, or press Steer for the way in.`;
+    return `The way in to ${to} is ${whereabouts(e.b)}, between the red and green lights. ${P.WORDS[bound.id].near} Press Steer for the way in.`;
   }
   if (live.length >= 2 && chart.crossings(live).length) return `Your two lines cross at the ring on the chart, so that’s where you are. ${TAP} the ring, then press I’m here.`;
   if (live.length >= 2) return 'Those lines don’t cross, so one light may have been matched wrongly. Take another bearing.';
@@ -180,12 +181,25 @@ function autoSteer(fresh) {
 function engine(t) { if (G.phase !== 'sail') return; turnFirst = null; G.throttle = t; for (const b of $('engine').children) b.setAttribute('aria-pressed', +b.dataset.t === t); }
 /* turn the wheel a little, and look where you're turning */
 function turnBy(d) { if (G.phase !== 'sail') return; if (lock === null && Math.abs(turn(G.heading, az)) < 80) az = norm360(az + d); helm(G.want + d); }
-/* ---------- coming in: how far along the channel you are. Null if you're not near enough yet ---------- */
+/* ---------- coming in: what to steer for, and how far off it is. Null if you're not near enough yet. ----------
+   The mark is the furthest point up the channel with clear water all the way to it, which is nearly always the landing. It only ever moves on towards the landing, so it can't
+   jump back behind you. It goes back to the outer buoys only if you sail off again. G.near remembers it */
+/* how much room to ask for: most of what there is in the channel itself, since some are narrower than others */
+const channelRoom = w => w.channelRoom || (w.channelRoom = Math.min(30, 0.7 * Math.min(...w.pts.slice(1).flatMap((p, k) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => room(w.pts[k][0] + (p[0] - w.pts[k][0]) * i / 10, w.pts[k][1] + (p[1] - w.pts[k][1]) * i / 10))))));
 function entry() {
-  if (G.phase !== 'sail' || !G.left) return null; const w = way(bound.id), left = dist(G.x, G.y, ...w.end), n = w.pts.length; if (left > (bound.id === 'enough' ? 2 : 1.5)) return null; let i = 0;
-  for (let k = n - 2; k >= 0; k--) { const [a, b] = w.pts[k], [c, d] = w.pts[k + 1], l = Math.hypot(c - a, d - b), u = (c - a) / l, v = (d - b) / l, t = (G.x - a) * u + (G.y - b) * v, off = Math.abs((G.x - a) * v - (G.y - b) * u); if (t > -0.012 && t < l + 0.05 && off < 0.08) { i = k + 1; break; } }
-  const last = i > 0, at = last ? w.end : w.pts[0]; return { i, at, last, left, d: dist(G.x, G.y, ...at), b: bearing(G.x, G.y, ...at) };
+  if (G.phase !== 'sail' || !G.left) return null; const w = way(bound.id), n = w.pts.length, left = dist(G.x, G.y, ...w.end), outer = dist(...w.gate, ...w.end), was = G.near && G.near.id === bound.id ? G.near : null;
+  if (left > (bound.id === 'enough' ? 2 : 1.5) + (was ? 0.1 : 0)) { G.near = null; return null; }
+  const m = was || (G.near = { id: bound.id, i: 0, shut: 0 }), clear = (k, m = 11) => window.Route.open(G.x, G.y, ...w.pts[k], m);      // asks for more room before it moves on than it needs to stay put, so it doesn't dither
+  if (m.i && left > outer + 0.45) m.i = 0;
+  if (left < outer || (left < outer + 0.3 && Math.abs(turn(w.out, bearing(...w.gate, G.x, G.y))) < (bound.id === 'enough' ? 30 : 50))) for (let k = n - 1; k > m.i; k--) if (clear(k, channelRoom(w))) { m.i = k; break; }
+  if (clear(m.i)) m.shut = 0; else if (!m.shut) m.shut = now;
+  let inside = false; for (let k = n - 2; k >= 0 && !inside; k--) { const [a, b] = w.pts[k], [c, d] = w.pts[k + 1], l = Math.hypot(c - a, d - b), u = (c - a) / l, v = (d - b) / l, t = (G.x - a) * u + (G.y - b) * v, off = Math.abs((G.x - a) * v - (G.y - b) * u); inside = t > -0.012 && t < l + 0.05 && off < 0.08; }
+  /* if there's land between you and that point (for a couple of seconds, not just a moment as you swing past something), mark a corner to go round first, and keep to it until you're there */
+  if (!m.shut || (m.i && !m.via && now - m.shut < 2)) m.via = null; else if (!m.via || dist(G.x, G.y, ...m.via) < 0.07 || (now - m.set > 2 && !window.Route.open(G.x, G.y, ...m.via, 11))) { const p = window.Route.path(G.x, G.y, bound.id); let q = p[0]; for (let k = 1; k < p.length && (dist(G.x, G.y, ...q) < 0.02 || window.Route.open(G.x, G.y, ...p[k], 15)); k++) q = p[k]; m.via = q; m.set = now; }
+  const at = m.via || w.pts[m.i]; return { i: m.i, at, round: !!m.via, last: m.i === n - 1 && !m.via, inside, left, d: dist(G.x, G.y, ...at), b: bearing(G.x, G.y, ...at) };
 }
+/* which way something lies from the bow, in words */
+const whereabouts = b => { const a = turn(G.heading, b), k = Math.abs(a), s = a < 0 ? 'left' : 'right'; return k < 8 ? 'straight ahead' : k < 30 ? `a little to your ${s}` : k > 150 ? 'behind you' : `to your ${s}`; };
 /* the one thing to press when you're close in: turn away from land, or steer up the channel */
 function nudge() {
   if (danger) { const b = danger.safe; autopilot(false); G.course = null; G.way = []; G.plotted = 0; G.inn = 0; G.want = b; az = b; lock = null; danger = null; engine(0); turnFirst = { t: 1 }; note = null; return hintNow(); }
@@ -314,7 +328,7 @@ const resetHelm = () => { $('bAuto').setAttribute('aria-pressed', false); $('bAu
 function goalNow() {
   if (G.phase !== 'sail') return; const n = G.round ? R.ahead(G.round, G) : null, by = G.round ? (n.drop.length ? n.by : 0) : G.by, m = Math.round((by - G.hours) * 60), span = k => k > 90 ? `${Math.floor(k / 60)} h ${k % 60} min` : `${k} min`;
   put('goalWhat', G.round ? R.goal(n) : `Sail to ${nm(bound.id)}`); put('goalHow', `${by ? `By ${clock(by)}, ${m >= 0 ? `${span(m)} left` : `${span(-m)} late`}` : n && n.drop.some(j => j.late) ? 'Late' : 'No deadline'}${G.dr ? `, ${dist(...G.dr, ...way(bound.id).end).toFixed(1)} miles away` : ''}`);
-  { const e = !danger && !G.auto && !G.inn && !G.pilot && entry(); $('bNudge').hidden = !danger && !e; put('bNudge', danger ? 'Turn away from land' : e && e.i ? 'Steer for the landing' : 'Steer for the way in'); }
+  { const e = !danger && !G.auto && !G.inn && !G.pilot && entry(); $('bNudge').hidden = !danger && !e; put('bNudge', danger ? 'Turn away from land' : e && e.last ? 'Steer for the landing' : 'Steer for the way in'); }
   $('bSwap').hidden = !G.round || R.stops(G.round, G).length < 2; $('bPlot').disabled = !G.dr;
 }
 function showOffer() { $('brief').textContent = P.brief(next); $('outlook').textContent = P.outlook(next); G = Object.assign(fresh(), { to: next.to, sky: next.sky, wx: next.wx, look: next.look, hours: next.hours, by: next.by, tide: next.tide }); setNight(G); look(true); }
@@ -391,13 +405,14 @@ let kNext = 0;
 function look(all) { const v = wx.vis; for (let n = 0; n < (all ? LIGHTS.length : 3); n++) { const L = LIGHTS[kNext++ % LIGHTS.length], q = K[L.i]; q.d = dist(G.x, G.y, L.x, L.y); q.t = reach(L, G.x, G.y, EYE, v); if (all) q.k = q.t; } }
 /* the tide where you are. It slackens close to the shore, so it won't carry you onto it */
 const drift = () => { const f = Math.min(1, Math.max(0, (room(G.x, G.y) - 26) / 150)) * (G.pilot ? 0.6 : 1); return stream(G.x, G.y, G.hours).map(k => k * f); };
-/* the clock runs fast in open water, and slows as you get near anything, so there's time to steer */
-const hurry = () => { const f = Math.min(1, Math.max(0, (room(G.x, G.y) - 70) / 580)); return 5 + (RUSH - 5) * f * f * (3 - 2 * f); };
+/* the clock runs fast in open water, and slows as you get near anything, so there's time to steer. It slows for the last mile to the harbour you're bound for, too */
+const hurry = () => { const f = Math.min(1, Math.max(0, (room(G.x, G.y) - 70) / 580)); const near = G.auto || G.pilot || !G.left ? 1 : Math.min(1, Math.max(0, (dist(G.x, G.y, ...way(bound.id).end) - 0.55) / 0.8)); return 5 + (RUSH - 5) * Math.min(near, f * f * (3 - 2 * f)); };
 /* how far you could go in a direction before running out of water, in metres */
 function clearFor(b, max) { const s = Math.sin(b * D2R) / M, c = Math.cos(b * D2R) / M, need = Math.min(17, room(G.x, G.y) * 0.9); for (let d = 8; d < max; d += 8) if (room(G.x + s * d, G.y + c * d) < need) return d; return Infinity; }
 /* keep a look-out ahead. Warn in good time, and stop short of the shore rather than run into it */
 function lookout() {
   if (turnFirst && Math.abs(turn(G.heading, G.want)) < 16) { const t = turnFirst.t; engine(t); }
+  { const e = !G.auto && !G.inn && entry(); if (e && e.last && !G.near.shut && Math.abs(turn(G.heading, e.b)) < 10 && Math.abs(turn(G.want, e.b)) < 10) { danger = null; if (G.throttle) return; } }      // lined up on the landing, with clear water to it: that's not land to be warned about
   if (G.auto || G.inn || (!G.throttle && !(danger && danger.stopped))) { if (danger && !danger.stopped) danger = null; return; }
   const [u, v] = drift(), k = Math.max(G.speed, 3), h = G.heading * D2R, over = norm360(Math.atan2(Math.sin(h) * k + u, Math.cos(h) * k + v) / D2R), mps = k * 0.5144 * hurry(), d = clearFor(over, Math.max(190, mps * 9)), stop = 34 + mps * k / 6.4, off = turn(G.heading, G.want), round = Math.abs(off) > 12 && clearFor(G.want, 420) === Infinity;
   if (d === Infinity || (round && d > stop)) { danger = null; return; }
@@ -430,7 +445,7 @@ function sail(dt) {
   if (G.course && G.run >= G.legTo) { if (G.way.length) setLeg(G.way.shift()); else { const plotted = G.plotted; G.course = null; G.plotted = 0; G.legs = (G.legs || 0) + 1; engine(0); if (!G.pilot) say(plotted ? `You should be at ${nm(bound.id)} by now, but the tide has pushed you off course. Take bearings on two lights to see where you are, then plot again.` : 'You should be at your mark by now. Take bearings on two lights to check.', 14); } }
   const g = window.Chart.GHOST; if (!G.ghost && Math.hypot((G.x - g.x) / g.rx, (G.y - g.y) / g.ry) < 0.7) { G.ghost = 1; say('The chart shows an island here, but there isn’t one. “E.D.” means “existence doubtful”.', 10); }
   if (G.speed > 0) chart.touch();
-  if (frame % 10 === 0) { const e = entry(); if (e && e.i && G.seen !== bound.id) { G.seen = bound.id; G.dr = [G.x, G.y]; G.account.push(null, [G.x, G.y]); G.course = null; G.way = []; G.plotted = 0; chart.touch(); } const near = e && (e.left < 0.5 ? 2 : e.left < 1.1 ? 1 : 0); if (near && !G.auto && !G.pilot && G.close !== bound.id + near) { G.close = bound.id + near; const w = way(bound.id), [cw, ch] = chart.size(), a = G.dr && dist(...G.dr, ...w.end) < 1.6 ? G.dr : w.gate, q = [w.gate, w.end, a], x0 = Math.min(...q.map(p => p[0])), x1 = Math.max(...q.map(p => p[0])), y0 = Math.min(...q.map(p => p[1])), y1 = Math.max(...q.map(p => p[1])); chart.look((x0 + x1) / 2, (y0 + y1) / 2, Math.min(330, (cw - 150) / (x1 - x0 + 0.01), (ch - 100) / (y1 - y0 + 0.01))); chart.touch(); } }
+  if (frame % 10 === 0) { const e = entry(); if (e && e.inside && G.seen !== bound.id) { G.seen = bound.id; G.dr = [G.x, G.y]; G.account.push(null, [G.x, G.y]); G.course = null; G.way = []; G.plotted = 0; chart.touch(); } const near = e && (e.left < 0.5 ? 2 : e.left < 1.1 ? 1 : 0); if (near && !G.auto && !G.pilot && G.close !== bound.id + near) { G.close = bound.id + near; const w = way(bound.id), [cw, ch] = chart.size(), a = G.dr && dist(...G.dr, ...w.end) < 1.6 ? G.dr : w.gate, q = [w.gate, w.end, a], x0 = Math.min(...q.map(p => p[0])), x1 = Math.max(...q.map(p => p[0])), y0 = Math.min(...q.map(p => p[1])), y1 = Math.max(...q.map(p => p[1])); chart.look((x0 + x1) / 2, (y0 + y1) / 2, Math.min(330, (cw - 150) / (x1 - x0 + 0.01), (ch - 100) / (y1 - y0 + 0.01))); chart.touch(); } }
   if (!G.round) { if (berthed(bound)) arrive(); return; }
   if (!G.left) { if (dist(G.x, G.y, ...way(G.from).end) > 0.2) G.left = true; }
   const port = portHere(); if (port) return tieUp(port);
@@ -461,16 +476,20 @@ function instruments(c) {
   if (dim * (1 - down) < 0.99) { c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${dim * (1 - down)})`; c.fillRect(0, 0, vw, vh); c.globalCompositeOperation = 'source-over'; }
 }
 /* on the view itself: where the way in is, and which way to turn from land. These don't fade with the rest */
-let marker = null;
+let marker = null, mk = null;
 function waymarks(c) {
-  const s = spread(), hf = Math.atan(s.h) / D2R, hy = vh / 2 + Math.tan(pitch * D2R) / s.v * vh / 2, X = a => vw / 2 + Math.tan(a * D2R) / s.h * vw / 2, beat = calm ? 0.5 : 0.5 + 0.5 * Math.sin(now * 4), F = '"Sofia Sans Semi Condensed",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.shadowColor = '#04090c'; c.shadowBlur = 7; c.lineJoin = c.lineCap = 'round';
+  const s = spread(), hf = Math.atan(s.h) / D2R, hy = vh / 2 + Math.tan(pitch * D2R) / s.v * vh / 2, X = a => vw / 2 + Math.tan(a * D2R) / s.h * vw / 2, F = '"Sofia Sans Semi Condensed",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.shadowColor = '#04090c'; c.shadowBlur = 7; c.lineJoin = c.lineCap = 'round';
   const arrow = (x, y, k, z) => { c.beginPath(); c.moveTo(x - k * z * 0.55, y - z); c.lineTo(x + k * z * 0.55, y); c.lineTo(x - k * z * 0.55, y + z); c.stroke(); };
   if (danger) { c.fillStyle = c.strokeStyle = '#ffb14a'; c.lineWidth = 5; const y = vh < 300 ? vh - 34 : Math.max(120, Math.min(vh * 0.40, hy - 70)), k = danger.side; c.font = '600 21px ' + F; c.fillText(`Land ahead, ${metres(danger.d)}`, vw / 2, y - 30); for (let i = 0; i < 3; i++) { c.globalAlpha = calm ? 0.9 : 0.35 + 0.65 * Math.max(0, Math.sin(now * 6 - i * 1.1)); arrow(vw / 2 + k * (i - 1) * 24, y, k, 13); } c.globalAlpha = 1; }
-  const e = !G.auto && !G.pilot && entry(); if (e && !(danger && Math.abs(turn(az, e.b)) < 14)) {
-    const a = turn(az, e.b), name = e.last ? 'Landing' : 'Way in', d = far(e.last ? e.left : e.d); c.fillStyle = c.strokeStyle = '#f3dc92'; c.lineWidth = 3;
-    if (Math.abs(a) < hf - 3 && vh < 300) { const x = X(a), y = Math.min(vh - 70, hy) + 16 + 4 * beat; c.beginPath(); c.moveTo(x - 10, y + 11); c.lineTo(x, y); c.lineTo(x + 10, y + 11); c.stroke(); c.font = '600 17px ' + F; c.fillText(`${name}, ${d}`, Math.max(80, Math.min(vw - 80, x)), y + 30); marker = [x, y + 14]; }
-    else if (Math.abs(a) < hf - 3) { const x = X(a), y = Math.max(104, Math.min(vh - 60, hy) - 34 - 4 * beat); c.beginPath(); c.moveTo(x - 10, y); c.lineTo(x, y + 11); c.lineTo(x + 10, y); c.stroke(); c.font = '600 18px ' + F; c.fillText(name, x, y - 28); c.font = '16px ' + F; c.fillText(d, x, y - 10); marker = [x, y]; }
-    else { const k = a < 0 ? -1 : 1, x = vw / 2 + k * (vw / 2 - 24 - 5 * beat), y = Math.max(110, Math.min(vh - 90, hy)); c.lineWidth = 4; arrow(x, y, k, 13); c.textAlign = k < 0 ? 'left' : 'right'; c.font = '600 18px ' + F; c.fillText(name, x - k * 20, y + 6); marker = [x - k * 30, y]; }
+  const e = !G.auto && !G.pilot && entry(); if (!e) { mk = null; return void (c.shadowBlur = 0); }
+  /* when the mark moves on up the channel, slide across to it rather than jump */
+  if (!mk || mk.id !== bound.id) mk = { id: bound.id, at: e.at, b: e.b, slip: 0, t: now, edge: 0 }; if (mk.at !== e.at) { mk.slip = calm ? 0 : turn(e.b, mk.b + mk.slip); mk.at = e.at; } mk.slip *= Math.exp(-Math.min(0.2, now - mk.t) * 3.5); mk.b = e.b; mk.t = now;
+  const a = turn(az, e.b + mk.slip), k = Math.abs(a) > 150 && mk.edge ? mk.edge : a < 0 ? -1 : 1, edge = Math.abs(a) > hf - (mk.edge ? 5 : 2); mk.edge = edge ? k : 0;      // it keeps to one side when it's behind you
+  if (!(danger && Math.abs(a) < 14)) {
+    const name = e.last ? 'Landing' : e.round ? 'Way round' : 'Way in', d = far(e.d); c.fillStyle = c.strokeStyle = '#f3dc92'; c.lineWidth = 3;
+    if (!edge && vh < 300) { const x = X(a), y = Math.min(vh - 70, hy) + 18; c.beginPath(); c.moveTo(x - 10, y + 11); c.lineTo(x, y); c.lineTo(x + 10, y + 11); c.stroke(); c.font = '600 17px ' + F; c.fillText(`${name}, ${d}`, Math.max(80, Math.min(vw - 80, x)), y + 30); marker = [x, y + 14]; }
+    else if (!edge) { const x = X(a), y = Math.max(104, Math.min(vh - 60, hy) - 36), tx = Math.max(52, Math.min(vw - 52, x)); c.beginPath(); c.moveTo(x - 10, y); c.lineTo(x, y + 11); c.lineTo(x + 10, y); c.stroke(); c.font = '600 18px ' + F; c.fillText(name, tx, y - 28); c.font = '16px ' + F; c.fillText(d, tx, y - 10); marker = [x, y]; }
+    else { const x = vw / 2 + k * (vw / 2 - 26), y = Math.max(110, Math.min(vh - 90, hy - 36)); c.lineWidth = 4; arrow(x, y, k, 13); c.textAlign = k < 0 ? 'left' : 'right'; c.font = '600 18px ' + F; c.fillText(name, x - k * 20, y - 3); c.font = '16px ' + F; c.fillText(d, x - k * 20, y + 15); marker = [x - k * 30, y]; }
   }
   c.shadowBlur = 0; c.globalAlpha = 1;
 }
