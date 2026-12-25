@@ -59,6 +59,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `sound.js` | Sea, wind, rain, hull, engine and foghorn |
 | `fine.js`, `water.js`, `models.js` | The full-detail picture |
 | `props.js` | Models of everything that moves: cargo, people, animals, ships and the wheelhouse |
+| `figures.js` | Close-up models of the people, the ship's cat and the goose, for the full-detail picture |
 | `life.js` | Where those things are: the other boats and their lights, your deck, the landings |
 | `air.js` | How the boat rides the waves, and rain, snow, spray and wet windows |
 | `sea.js` | The light picture, for slower machines |

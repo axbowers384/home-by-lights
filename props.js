@@ -17,8 +17,9 @@ const spin = (k, from, ang, ox = 0, oy = 0) => { const c = Math.cos(ang), s = Ma
 const part = (name, build, at = [0, 0, 0]) => { const k = new Kit(); build(k); return { name, data: k.data, at }; }, placed = (name, build, at) => part(name, k => { build(k); bend(k, 0, (x, y, z) => [x + at[0], y + at[1], z + at[2]]); }, at);
 
 /* ---------- people ---------- o: coat, hat, skirt, hair, skin, scarf, tall, carry */
-let SIT = 0;
+let SIT = 0, CLOSE = false;
 function person(o = {}) {
+  if (CLOSE) return window.Figures.person(o, SIT);
   const coat = o.coat || C.navy, skin = SKIN[(o.skin || 0) % SKIN.length], hair = o.hair || C.brown, H = o.tall || 1, legs = o.legs || C.black;
   const sat = SIT, low = 0.44, body = part('body', k => {
     let m = mark(k); if (sat) {                                                   // sitting on a box: lap, shins and shoes, then the coat from the waist up
@@ -99,7 +100,7 @@ const CAST = {
   mother: () => person({ coat: C.blue, skirt: C.blue, hat: 'bonnet', hatCol: C.navy, hair: C.grey, bun: 1, skin: 1, tall: .93 }), fiddler: () => person({ coat: C.green, hat: 'cap', hatCol: C.brown, skin: 2, left: 'up', right: 'hold', extra: FIDDLE }), fiddler2: () => person({ coat: C.ochre, hair: C.black, skin: 3, left: 'up', right: 'hold', extra: FIDDLE }), third: () => person({ coat: C.grey, hat: 'brim', hatCol: C.grey, hair: C.black, beard: 1, tall: 1.05 }),
   sis1: () => person({ coat: C.plum, skirt: C.plum, hat: 'bonnet', hatCol: C.black, hair: C.white, bun: 1, tall: .97 }), sis2: () => person({ coat: C.green, skirt: C.green, hat: 'bonnet', hatCol: C.plum, hair: C.white, bun: 1, tall: .92, left: 'hold', right: 'hold', extra: k => { const m = mark(k); k.turn(0, 0, [[.13, 0], [.13, .15], [.137, .15], [.137, .19], [.01, .192]], 18, C.cream, 16); bend(k, m, (x, y, z) => [x, y + .33, z + 1.0]); } }), sis3: () => person({ coat: C.navy, skirt: C.navy, hat: 'bonnet', hatCol: C.ochre, hair: C.grey, bun: 1, tall: .99, scarf: C.cream })
 };
-function FIDDLE(k) { const m = mark(k); egg(k, [0, 0, 0], [.075, .13, .028], [.34, .11, .03], 8, 14, 7); egg(k, [0, .10, 0], [.06, .07, .026], [.34, .11, .03], 8, 12, 6); k.rod([0, .15, .01], [0, .36, .02], .012, C.black, 0, 6); bend(k, m, (x, y, z) => [-.10 - y * .55, .16 + y * .75, 1.47 + z + x * .3]); k.rod([.02, .10, 1.50], [-.42, .34, 1.56], .004, C.oak, 1, 4); }
+function FIDDLE(k) { const m = mark(k); egg(k, [0, 0, 0], [.075, .13, .028], [.34, .11, .03], 0, 14, 7); egg(k, [0, .10, 0], [.06, .07, .026], [.34, .11, .03], 0, 12, 6); k.rod([0, .15, .01], [0, .36, .02], .012, C.black, 0, 6); bend(k, m, (x, y, z) => [-.10 - y * .55, .16 + y * .75, 1.47 + z + x * .3]); k.rod([.02, .10, 1.50], [-.42, .34, 1.56], .004, C.oak, 1, 4); }
 
 /* ---------- ships ---------- lights are drawn separately, in life.js */
 function hull(k, L, B, D, free, col, boot, rake = .12) {
@@ -128,7 +129,7 @@ KINDS.spot = () => [part('body', k => { k.rod([0, 0, 0], [0, 0, .16], .02, C.iro
 /* ---------- the wheelhouse, in the boat's own measurements. Your eyes are at (0, -2.25, 2.45) ---------- */
 const HOUSE = { x: .93, front: -1.24, back: -3.12, sill: 2.10, head: 2.80, roof: 2.98, floor: .02, dash: 2.06, lip: -1.50, desk: { x: .69, y0: -1.545, z0: 1.985, y1: -2.12, z1: 1.64 }, posts: [-.93, -.33, .33, .93], sideA: -1.34, sideB: -3.06, sideSill: 2.02 };
 KINDS.house = () => [part('body', k => {
-  const h = HOUSE, V = [.30, .175, .085], D = [.20, .115, .058], W = [.55, .54, .48], t = .035, bx = (x0, x1, y0, y1, z0, z1, col = V, m = 8) => k.box([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], [Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, Math.abs(z1 - z0) / 2], col, m);
+  const h = HOUSE, V = [.30, .175, .085], D = [.20, .115, .058], W = [.55, .54, .48], t = .035, bx = (x0, x1, y0, y1, z0, z1, col = V, m = 8) => k.bev([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], [Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, Math.abs(z1 - z0) / 2], col, m, .005);
   bx(-h.x, h.x, h.front, h.front + t, .5, h.sill, V); bx(-h.x, h.x, h.front - .012, h.front + .05, h.sill - .03, h.sill + .012, D); bx(-h.x - .02, h.x + .02, h.front - .005, h.front + t + .02, h.head, h.roof, V);
   for (const x of h.posts) { const w = Math.abs(x) > .5 ? .045 : .022; bx(x - w, x + w, h.front - .006, h.front + t + .008, h.sill, h.head, V); }
   for (const s of [-1, 1]) { const x = s * h.x; bx(x, x + s * t, h.back, h.front, .5, h.sideSill, V); bx(x - s * .01, x + s * .05, h.sideB, h.sideA, h.sideSill - .025, h.sideSill + .015, D); bx(x, x + s * t, h.back, h.front, h.head, h.roof, V); for (const y of [h.sideA, -1.94, -2.50, h.sideB]) bx(x - s * .006, x + s * (t + .006), y - .028, y + .028, h.sideSill, h.head, V); bx(x, x + s * t, h.back, h.sideB, h.sideSill, h.head, V); }
@@ -136,14 +137,14 @@ KINDS.house = () => [part('body', k => {
   bx(-h.x - .10, h.x + .10, h.back - .08, h.front + .20, h.roof, h.roof + .035, W, 0); for (let y = h.back + .2; y < h.front; y += .36) bx(-h.x, h.x, y - .02, y + .02, h.roof - .055, h.roof, D); bx(-h.x, h.x, h.back, h.front, h.roof - .004, h.roof, W, 1);
   bx(-h.x, h.x, h.lip, h.front, h.dash - .03, h.dash, D); bx(-h.x, h.x, h.lip - .016, h.lip, h.dash - .055, h.dash + .012, V);                                                     // the shelf under the windows
   { const d = h.desk, a = [d.x + .10, d.y0 + .012, d.z0 + .012], b = [d.x + .10, d.y1 - .035, d.z1 - .032], n = 0; k.quad([-b[0], b[1], b[2] - .004], [b[0], b[1], b[2] - .004], [a[0], a[1], a[2] - .004], [-a[0], a[1], a[2] - .004], D, 8, [[-b[0], 0], [b[0], 0], [a[0], .7], [-a[0], .7]]); const lip = (p, q) => k.rod(p, q, .014, V, 8, 6); lip([-b[0], b[1], b[2]], [b[0], b[1], b[2]]); lip([-a[0], a[1], a[2]], [-b[0], b[1], b[2]]); lip([a[0], a[1], a[2]], [b[0], b[1], b[2]]); k.quad([-b[0], b[1], b[2]], [b[0], b[1], b[2]], [b[0], b[1] + .05, 1.1], [-b[0], b[1] + .05, 1.1], V, 8); bx(-h.x, -a[0], h.lip - .5, h.lip, h.dash - .20, h.dash - .17, D); bx(a[0], h.x, h.lip - .5, h.lip, h.dash - .20, h.dash - .17, D); }
-  k.turn(0, -1.40, [[.10, h.dash], [.105, h.dash + .015], [.082, h.dash + .03], [.078, h.dash + .085], [.092, h.dash + .092]], 24, C.brass, 4); k.turn(0, -1.40, [[.088, h.dash + .094], [.08, h.dash + .125], [.05, h.dash + .148], [.01, h.dash + .156]], 22, C.black, 14);                      // the compass bowl and its glass
+  { const ring = (pts, col, m, x = 0, y = -1.40, n = 64) => k.turn(x, y, pts, n, col, m), z = h.dash; ring([[.098, z], [.103, z + .002], [.106, z + .008], [.104, z + .015], [.092, z + .021], [.083, z + .030], [.079, z + .045], [.078, z + .080], [.080, z + .087], [.088, z + .090], [.093, z + .094], [.092, z + .099], [.086, z + .100]], C.brass, 4); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; k.ball([Math.cos(a) * .098, -1.40 + Math.sin(a) * .098, z + .016], .0045, C.brass, 4, 8); } }                      // the compass bowl and its glass
   k.rod([.24, -1.40, h.dash], [.24, -1.40, h.dash + .05], .014, C.brass, 4, 8);
   k.rod([0, -1.82, h.roof - .02], [0, -1.82, h.roof - .15], .006, C.brass, 4, 5); k.ball([0, -1.82, h.roof - .215], .03, [1, 1, 1], 18, 10); k.turn(0, -1.82, [[.075, h.roof - .235], [.07, h.roof - .20], [.03, h.roof - .155], [.012, h.roof - .15]], 18, C.brass, 4);                                                                  // the lamp over the chart
-  k.turn(-.27, -1.38, [[.040, h.dash], [.043, h.dash + .075], [.039, h.dash + .077], [.036, h.dash + .02]], 16, [.10, .20, .34], 0); { const p = []; for (let i = 0; i <= 8; i++) p.push([-.27 - .040 - Math.sin(i / 8 * Math.PI) * .024, -1.38, h.dash + .017 + i / 8 * .045]); k.path(p, .006, [.10, .20, .34], 0, 6); }        // a mug
+  k.turn(-.27, -1.38, [[.033, h.dash + .001], [.039, h.dash + .003], [.041, h.dash + .010], [.0415, h.dash + .070], [.0425, h.dash + .076], [.0415, h.dash + .0785], [.0395, h.dash + .077], [.0385, h.dash + .070], [.038, h.dash + .058]], 40, [.10, .20, .34], 26); k.turn(-.27, -1.38, [[.0385, h.dash + .058], [.001, h.dash + .058]], 30, [.035, .018, .008], 0); { const p = []; for (let i = 0; i <= 18; i++) p.push([-.27 - .040 - Math.sin(i / 18 * Math.PI) * .024, -1.38, h.dash + .015 + i / 18 * .050]); k.path(p, .0048, [.10, .20, .34], 26, 10); }        // a mug of tea
 }), placed('card', k => k.turn(0, 0, [[.074, .0], [.001, .001]], 28, [1, 1, 1], 15), [0, -1.40, HOUSE.dash + .098]),
   placed('lever', k => { k.rod([0, 0, 0], [0, 0, .12], .007, C.brass, 4, 7); egg(k, [0, 0, .13], [.019, .019, .019], C.red, 0, 10, 7); }, [.24, -1.40, HOUSE.dash + .045]),
   placed('wheel', k => { const p = []; for (let i = 0; i <= 28; i++) p.push([Math.cos(i / 28 * TAU) * .20, 0, Math.sin(i / 28 * TAU) * .20]); k.path(p, .015, [.30, .175, .085], 8, 8); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, r = [Math.cos(a), Math.sin(a)]; k.rod([r[0] * .03, 0, r[1] * .03], [r[0] * .27, 0, r[1] * .27], .011, [.24, .14, .07], 8, 7); } egg(k, [0, 0, 0], [.036, .03, .036], C.brass, 4, 10, 7); }, [-.80, -1.62, 1.72]),
-  part('radio', k => { const x = .52, y = -1.375, z = HOUSE.dash; k.box([x, y, z + .085], [.125, .07, .085], [.26, .13, .055], 8, .32); }, [0, 0, 0]),
+  part('radio', k => { const x = .52, y = -1.375, z = HOUSE.dash; k.bev([x, y, z + .085], [.125, .07, .085], [.26, .13, .055], 27, .012, .32); }, [0, 0, 0]),
   part('face', k => { const m = mark(k); k.quad([-.062, 0, .055], [.105, 0, .055], [.105, 0, .125], [-.062, 0, .125], [1, .62, .22], 17, [[0, 0], [1, 0], [1, 1], [0, 1]]); for (let i = 0; i < 6; i++) k.box([-.093, 0, .04 + i * .019], [.018, .002, .003], C.straw, 4); for (const q of [-.03, .07]) { const n = mark(k); k.turn(0, 0, [[.014, 0], [.013, .012], [.002, .013]], 10, C.cream, 0); bend(k, n, (a, b, c) => [q + a, -c, .028 + b]); } spin(k, m, .32); bend(k, m, (a, b, c) => [a + .52 + .0225, b - 1.375 - .0675, c + HOUSE.dash]); }, [0, 0, 0])];
 /* the panes, for rain to run down: corner, across, up */
 const PANES = (() => { const h = HOUSE, o = []; for (let i = 0; i < 3; i++) o.push([[h.posts[i], h.front + .016, h.sill], [h.posts[i + 1] - h.posts[i], 0, 0], [0, 0, h.head - h.sill]]); for (const s of [-1, 1]) for (const [a, b] of [[h.sideA, -1.94], [-1.94, -2.50], [-2.50, h.sideB]]) o.push([[s * (h.x + .016), a, h.sideSill], [0, b - a, 0], [0, 0, h.head - h.sideSill]]); return o; })();
@@ -155,5 +156,17 @@ const FOLK = { 'a piano tuner': ['tuner'], 'a photographer': ['photo'], 'a censu
 /* what to draw for a job: {folk: [...]} or {kind} */
 const forJob = j => j.id ? WED[j.id] ? { folk: WED[j.id] } : { kind: STORY[j.id] || 'crate' } : FOLK[j.tag] ? { folk: FOLK[j.tag] } : { kind: FOR[j.tag] || 'crate' };
 const made = new Map(); const parts = kind => { if (!made.has(kind)) { const sit = kind.startsWith('sit_'), k = sit ? kind.slice(4) : kind; SIT = sit ? 1 : 0; made.set(kind, (KINDS[k] || CAST[k] || KINDS.crate)()); SIT = 0; } return made.get(kind); };
-window.Props = { parts, forJob, HOUSE, PANES, KINDS, CAST, string, railing, BULB };
+/* the close-up version of a model, where there is one. They take a moment to make, so a worker does it out of the way and the simple one stands in until it's done */
+const HERE = typeof document === 'undefined' ? '' : document.currentScript && document.currentScript.src || document.baseURI, close = new Map(), asked = new Set(); let maker; const hasClose = k => !!window.Figures && !!(window.Figures.KINDS[k] || CAST[k]);
+const makeClose = kind => { const sit = kind.startsWith('sit_'), k = sit ? kind.slice(4) : kind; if (window.Figures.KINDS[k]) return window.Figures.KINDS[k](); SIT = sit ? 1 : 0; CLOSE = true; try { return CAST[k](); } finally { SIT = 0; CLOSE = false; } };
+function hire() {
+  if (maker !== undefined) return maker; maker = null;
+  try {
+    const src = ['world', 'models', 'props', 'figures'].map(f => JSON.stringify(new URL(f + '.js', HERE).href)).join(), url = URL.createObjectURL(new Blob([`self.window=self;importScripts(${src});onmessage=e=>{const q=self.Props.makeClose(e.data).map(p=>({...p,data:p.data.slice()}));postMessage([e.data,q],q.map(p=>p.data.buffer));};`], { type: 'text/javascript' }));
+    maker = new Worker(url); maker.onmessage = e => close.set(e.data[0], e.data[1]); maker.onerror = e => { e.preventDefault(); maker = null; };
+  } catch (e) { maker = null; } return maker;
+}
+/* now: wait for it. Otherwise gives null until it's ready */
+const closeUp = (kind, now) => { if (close.has(kind)) return close.get(kind); if (!hasClose(kind.replace('sit_', ''))) { close.set(kind, parts(kind)); return close.get(kind); } const w = now ? null : hire(); if (w) { if (!asked.has(kind)) { asked.add(kind); w.postMessage(kind); } return null; } close.set(kind, makeClose(kind)); return close.get(kind); };
+window.Props = { closeUp, makeClose, parts, forJob, HOUSE, PANES, KINDS, CAST, string, railing, BULB };
 })();
