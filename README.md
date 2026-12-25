@@ -1,0 +1,78 @@
+# Home by the Lights
+
+A night-sailing game for the browser. You're in a small boat with a compass, a paper chart and a list of lights. Time a lighthouse's flash, find its rhythm in the list, draw its bearing on the chart, and cross two lines to find out where you are. Then sail home, or switch on the autopilot and watch the sea.
+
+![The view from the wheelhouse: two passengers and a goose on the foredeck, and a harbour town ahead](preview.jpg)
+
+There are two ways to play:
+
+- **Deliveries:** five nights of carrying goods and passengers between seven harbours for money. It saves in the browser each time you reach a harbour.
+- **Single trip:** one trip to a harbour you choose, in the weather you choose.
+
+"Show me how to play" is a guided first trip.
+
+There are three views, on buttons at the top left (or press V):
+
+- **Wheelhouse:** you're at the wheel. Look down and the chart and the list of lights are on the table. This needs a window at least 861 pixels wide.
+- **Boat only:** the open boat, with nothing in the way.
+- **Chart:** the chart and the list stay on screen.
+
+Every harbour has a channel marked by small lights, red on the left and green on the right as you go in. Close to a harbour, a marker shows the way in, and **Steer for the way in** follows it for you. If you head for land, the boat warns you and then stops short of it.
+
+## Running it
+
+There's nothing to install or build. It's plain HTML, CSS and JavaScript, with no libraries. To run it on your own machine:
+
+```
+python3 -m http.server
+```
+
+Then open http://localhost:8000.
+
+## Putting it on GitHub Pages
+
+1. Create an empty public repository called `home-by-the-lights`.
+2. Push this folder to it:
+   ```
+   git remote add origin https://github.com/signalsanddiscernment/home-by-the-lights.git
+   git push -u origin main
+   ```
+   Or use "uploading an existing file" on GitHub and drag everything in. That leaves the history behind.
+3. In Settings → Pages, choose "Deploy from a branch", then `main` and `/ (root)`.
+
+It will appear at https://signalsanddiscernment.github.io/home-by-the-lights/ after a minute or two.
+
+If you host it anywhere else, change the two addresses near the top of `index.html` (`og:url` and `og:image`), so that shared links show the right picture.
+
+## What's in each file
+
+| File | What it does |
+| --- | --- |
+| `index.html`, `style.css` | The page, its text and its layout |
+| `game.js` | The boat, bearings, steering, the autopilot, the lesson, arrivals |
+| `world.js` | The islands, depths, lighthouses, harbours, the way in to each one, and tide |
+| `chart.js` | The printed chart and the pencil marks on it |
+| `passages.js` | Single trips: destinations, weather, faulty lights |
+| `round.js` | Deliveries: the jobs, the pay and the story that runs through them |
+| `route.js` | Finds a safe way by water for the autopilot and Plot course |
+| `radio.js`, `songs.js` | The radio, and the notes it plays |
+| `sound.js` | Sea, wind, rain, hull, engine and foghorn |
+| `fine.js`, `water.js`, `models.js` | The full-detail picture |
+| `props.js` | Models of everything that moves: cargo, people, animals, ships and the wheelhouse |
+| `life.js` | Where those things are: the other boats and their lights, your deck, the landings |
+| `air.js` | How the boat rides the waves, and rain, snow, spray and wet windows |
+| `sea.js` | The light picture, for slower machines |
+| `sky.js` | The stars, planets and moon for the five nights |
+
+### Changing a name
+
+Place names are in `world.js` (`LIGHTS` and `PLACES`), on the chart in `chart.js` (`NAMES`), and in the text of `passages.js`, `round.js`, `radio.js`, `game.js` and `index.html`. Change only the text. The short ids such as `enough` and `biscuit` are left over from earlier names, and the code and saved games depend on them.
+
+## Credits and licences
+
+- **Star positions:** from Olaf Frohn's d3-celestial data (BSD 3-Clause). The licence is in `sky.js`.
+- **Piano music and carols:** Satie, Debussy, Fauré, Brahms, Mendelssohn Op. 30 No. 6, Joplin and the carols, from scores in the Mutopia Project (mutopiaproject.org) that their engravers gave to the public domain. Mendelssohn's Op. 19 No. 6 was engraved by Ryan Prince, CC BY 4.0, and converted to notes here.
+- **Fiddle tunes:** from *Ryan's Mammoth Collection* (Boston, 1883), with a piano part added.
+- **Fonts:** Old Standard TT, Sofia Sans Semi Condensed and Kalam (SIL Open Font License), loaded from Google Fonts.
+
+The islands, people and lights are invented. Don't navigate by them.

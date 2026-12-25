@@ -1,0 +1,75 @@
+/* sound.js: sea, wind, rain, the hull going through the water, a one-cylinder diesel, other ships and one foghorn. All the music comes from the radio (radio.js). */
+(function () {
+'use strict';
+let A = null;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function start() {
+  if (A) { A.ctx.resume(); return; }
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A = build(new C()); fade(true);
+}
+function build(ctx) {
+  const sr = ctx.sampleRate, out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination);
+  const buf = (s, f) => { const b = ctx.createBuffer(1, Math.round(sr * s), sr), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = f(i / sr, i, d); return b; };
+  const white = buf(5, () => Math.random() * 2 - 1);
+  const chain = (...n) => { for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]); return n[0]; };
+  const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; }, filt = (t, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = t; b.frequency.value = f; b.Q.value = q; return b; };
+  const loop = (b, r = 1) => { const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = r; s.start(0, Math.random()); return s; };
+  const lfo = (f, amt, to) => { const o = ctx.createOscillator(), g = gain(amt); o.frequency.value = f; o.connect(g); g.connect(to); o.start(); };
+  /* outside comes through the windows when you're in the wheelhouse */
+  const wall = filt('lowpass', 16000, 0.4), outside = gain(1); chain(outside, wall, out);
+  /* the sea: a low roar, a higher wash, both swelling slowly */
+  const roar = gain(0), wash = gain(0); { const g = gain(1), h = gain(1); chain(loop(white, 0.6), filt('lowpass', 420), g, roar, outside); lfo(0.11, 0.34, g.gain); chain(loop(white, 0.9), filt('bandpass', 1500, 0.5), h, wash, outside); lfo(0.17, 0.6, h.gain); lfo(0.061, 0.3, h.gain); }
+  /* wind: two notes of it, and a whistle in the rigging when it's strong */
+  const wf = filt('bandpass', 460, 5), wind = gain(0), wv = filt('bandpass', 1150, 16), rig = gain(0); chain(loop(white, 0.7), wf, wind, outside); lfo(0.05, 140, wf.frequency); chain(loop(white, 1), wv, rig, outside); lfo(0.083, 190, wv.frequency); lfo(0.031, 120, wv.frequency);
+  /* water along the planks: louder with speed, and with the bow going down */
+  const along = gain(0), hiss = gain(0), af = filt('bandpass', 640, 0.7); chain(loop(white, 0.8), af, along, outside); chain(loop(white, 1.1), filt('highpass', 2600), hiss, outside);
+  /* rain: thousands of separate drops, on water and on wood */
+  const patter = buf(4, () => 0); { const d = patter.getChannelData(0); for (let n = 0; n < 1500; n++) { const at = Math.random() * (d.length - 2400) | 0, v = 0.15 + 0.85 * Math.random() ** 3, k = 0.0012 + 0.0045 * Math.random(); for (let i = 0; i < k * 6 * sr; i++) d[at + i] += (Math.random() * 2 - 1) * v * Math.exp(-i / sr / k); } }
+  const rainAir = gain(0), rainWood = gain(0), rf = filt('lowpass', 1300, 1.1); chain(loop(white, 1), filt('highpass', 3000), rainAir, outside); chain(loop(patter, 1), rf, rainWood, out); chain(loop(patter, 0.63), rf);
+  /* the engine */
+  const tonk = buf(0.2, t => (Math.sin(2 * Math.PI * (58 * t + 1.1 * (1 - Math.exp(-t * 38)))) * Math.exp(-t * 21) + (Math.random() * 2 - 1) * 0.16 * Math.exp(-t * 55)) * 0.9);
+  const eng = loop(tonk, 1), eg = gain(0), ef = filt('lowpass', 340); chain(eng, ef, eg, out);
+  /* a big ship's engines, somewhere near */
+  const thrum = gain(0), tp = ctx.createStereoPanner(); { const a = gain(1); lfo(3.1, 0.35, a.gain); for (const [f, v] of [[36, 0.6], [72.6, 0.35], [109, 0.12]]) { const o = ctx.createOscillator(), g = gain(v); o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.connect(a); o.start(); } chain(a, thrum, tp, outside); }
+  const hp = ctx.createStereoPanner(), hg = gain(0), hornIn = chain(filt('lowpass', 320), hg, hp, outside);
+  return { ctx, out, outside, wall, roar, wash, wind, rig, along, af, hiss, rainAir, rainWood, rf, eng, eg, ef, thrum, tp, hornIn, hg, hp, white, on: true, horn: 0, lap: 0, creak: 0, load: 0, roll: 0, gain, filt };
+}
+function fade(on) { if (!A) return; A.on = on; A.out.gain.setTargetAtTime(on ? 1.15 : 0, A.ctx.currentTime, 0.4); }
+/* called every frame.
+   speed 0..1; rough, rain, snow 0..1; pit, roll: how the boat's lying, in radians; slap: the bow has just come down, how hard; house: you're indoors; quiet: tied up
+   horn, hornPan: the foghorn; ship: { d: miles, pan, big, toot } */
+function tick(s) {
+  if (!A) return; const t = A.ctx.currentTime, set = (p, v, c = 0.25) => p.setTargetAtTime(v, t, c), r = s.rough || 0, still = s.quiet ? 0.55 : 1, down = clamp(-(s.pit || 0) * 9, -0.5, 1);
+  set(A.wall.frequency, s.house ? 1500 : 16000, 0.2);
+  set(A.roar.gain, (0.13 + 0.20 * r) * still, 0.8); set(A.wash.gain, (0.012 + 0.040 * r) * still, 0.8); set(A.wind.gain, 0.014 + 0.085 * r * r + 0.03 * (s.snow || 0), 0.9); set(A.rig.gain, Math.max(0, r - 0.5) * 0.10 + 0.012 * (s.snow || 0), 0.9);
+  set(A.along.gain, s.speed * (0.105 + 0.07 * down) * (s.house ? 1.5 : 1), 0.12); set(A.af.frequency, 520 + 260 * s.speed + 260 * down, 0.15); set(A.hiss.gain, s.speed * (0.012 + 0.022 * Math.max(0, down)), 0.1);
+  set(A.rainAir.gain, 0.038 * (s.rain || 0), 0.6); set(A.rainWood.gain, (s.house ? 0.85 : 0.30) * (s.rain || 0), 0.6); set(A.rf.frequency, s.house ? 1050 : 2600, 0.3);
+  /* the engine labours as the bow climbs, and races a little as it drops */
+  A.load += (clamp((s.pit || 0) * 7, -0.6, 1) * (0.3 + 0.7 * s.speed) - A.load) * 0.10; set(A.eg.gain, s.engine ? (0.14 + 0.13 * s.speed) * (1 + 0.45 * Math.max(0, A.load)) * (s.house ? 0.85 : 1) : 0); set(A.eng.playbackRate, (0.72 + 0.62 * s.speed) * (1 - 0.13 * A.load), 0.12); set(A.ef.frequency, 340 + 160 * Math.max(0, A.load), 0.15);
+  if (s.slap > 0) slap(s.slap); if (t > A.lap) { A.lap = t + 0.35 + Math.random() * (s.speed > 0.3 ? 1.1 : 1.9) / (0.6 + r); if (t > 0.5) lap(0.35 + 0.65 * r + 0.2 * s.speed); }
+  /* timbers, when she leans over */
+  { const d = (s.roll || 0) - A.roll; A.roll = s.roll || 0; if (Math.abs(d) > 0.0009 && Math.abs(A.roll) > 0.02 && t > A.creak && Math.random() < 0.06 + 0.2 * r) { A.creak = t + 2.4 + Math.random() * 6; creak(0.4 + r); } }
+  const b = s.ship; set(A.thrum.gain, b && b.big ? 0.30 * Math.max(0, 1 - b.d / 0.75) ** 2 : 0, 0.5); if (b) { set(A.tp.pan, b.pan, 0.3); if (b.toot) toot(b); }
+  set(A.hg.gain, 0.5 * s.horn, 0.3); set(A.hp.pan, s.hornPan, 0.2);
+  if (s.horn > 0.01 && t > A.horn) { A.horn = t + 30; blast([[92, .5], [92.7, .4], [184.6, .22], [277, .1]], 2.6, A.hornIn, 1); }
+}
+function blast(notes, long, to, k) { const t = A.ctx.currentTime; for (const [f, v] of notes) { const o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.97, t); o.frequency.linearRampToValueAtTime(f, t + 0.3); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * k, t + 0.35); g.gain.setValueAtTime(v * k, t + long); g.gain.linearRampToValueAtTime(0, t + long + 0.7); o.connect(g); g.connect(to); o.start(t); o.stop(t + long + 0.8); } }
+/* a passing ship lets you know she's seen you */
+function toot(b) { if (!A.on) return; const p = A.ctx.createStereoPanner(), f = A.filt('lowpass', b.big ? 420 : 900); p.pan.value = b.pan; f.connect(p); p.connect(A.outside); const k = 0.16 * clamp(1.1 - b.d * 1.6, 0.25, 1); blast(b.big ? [[110, .5], [138.6, .35], [165, .25]] : [[233, .35], [294, .25]], b.big ? 1.9 : 0.7, f, k); }
+function noise(d, f, q, v, shape, o = {}) { if (!A || !A.on) return; const t = A.ctx.currentTime + (o.at || 0), s = A.ctx.createBufferSource(), b = A.filt(o.type || 'bandpass', f, q), g = A.gain(0); s.buffer = A.white; s.playbackRate.value = o.rate || 1; if (o.to) { b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(o.to, t + d); } s.connect(b); b.connect(g); if (o.pan !== undefined) { const p = A.ctx.createStereoPanner(); p.pan.value = o.pan; g.connect(p); p.connect(o.into || A.out); } else g.connect(o.into || A.out); shape(g.gain, t, v, d); s.start(t, Math.random() * 3); s.stop(t + d + 0.1); }
+const hit = rise => (g, t, v, d) => { g.setValueAtTime(0.0001, t); g.linearRampToValueAtTime(v, t + rise); g.exponentialRampToValueAtTime(0.0008, t + d); };
+/* the bow coming down: a thump through the boat, a crash of water, and the spray falling */
+function slap(k) {
+  if (!A || !A.on) return; const t = A.ctx.currentTime, o = A.ctx.createOscillator(), g = A.gain(0); o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.28); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.75 * k, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.42); o.connect(g); g.connect(A.out); o.start(t); o.stop(t + 0.5);
+  noise(0.75, 1150, 0.5, 0.42 * k, hit(0.025), { type: 'lowpass', to: 320, into: A.outside }); noise(1.5, 2700, 0.4, 0.13 * k, hit(0.16), { at: 0.10, to: 5200, into: A.outside }); if (k > 0.45) for (let i = 0; i < 9; i++) noise(0.05, 900 + Math.random() * 1500, 2, 0.10 * k * Math.random(), hit(0.004), { at: 0.55 + Math.random() * 0.8, pan: Math.random() * 1.4 - 0.7 });
+}
+/* small water against the side */
+function lap(k) { const p = Math.random() * 1.6 - 0.8, n = 1 + (Math.random() * 2.4 | 0); for (let i = 0; i < n; i++) noise(0.10 + Math.random() * 0.20, 340 + Math.random() * 520, 2.6, (0.10 + 0.17 * Math.random()) * k, hit(0.02 + Math.random() * 0.03), { at: i * (0.09 + Math.random() * 0.13), to: 260 + Math.random() * 700, pan: p, into: A.outside }); }
+function creak(k) { if (!A || !A.on) return; const t = A.ctx.currentTime, o = A.ctx.createOscillator(), f = A.filt('bandpass', 430 + Math.random() * 380, 7), g = A.gain(0), d = 0.5 + Math.random() * 0.7, a = 46 + Math.random() * 40; o.type = 'sawtooth'; o.frequency.setValueAtTime(a, t); o.frequency.linearRampToValueAtTime(a * (0.7 + Math.random() * 0.7), t + d); g.gain.setValueAtTime(0, t); for (let i = 1; i <= 6; i++) g.gain.linearRampToValueAtTime(0.055 * k * (0.3 + Math.random() * 0.7), t + d * i / 7); g.gain.linearRampToValueAtTime(0, t + d); o.connect(f); f.connect(g); g.connect(A.out); o.start(t); o.stop(t + d + 0.05); }
+const pencil = () => noise(0.42, 3400, 1.1, 0.10, (g, t, v, d) => { g.setValueAtTime(0, t); for (let i = 0; i <= 10; i++) g.linearRampToValueAtTime(v * (0.5 + Math.random() * 0.6), t + 0.02 + i * d / 11); g.linearRampToValueAtTime(0, t + d); });
+const gravel = () => { for (let i = 0; i < 5; i++) setTimeout(() => noise(0.5, 180 + Math.random() * 500, 0.8, 0.9, (g, t, v, d) => { g.setValueAtTime(v * Math.random(), t); g.exponentialRampToValueAtTime(0.001, t + d); }), i * 190); };
+/* alongside: the fender takes it, and things are put down on the planks */
+const bumpUp = () => { noise(0.22, 210, 1.2, 0.5, hit(0.01), { type: 'lowpass' }); noise(0.30, 480, 3, 0.10, hit(0.05), { at: 0.12 }); }, putDown = () => { noise(0.12, 260, 1.4, 0.35, hit(0.006), { type: 'lowpass', pan: 0.35 }); noise(0.05, 1300, 2, 0.05, hit(0.004), { pan: 0.35 }); };
+window.Sound = { start, fade, tick, pencil, gravel, bumpUp, putDown, ready: () => !!A, node: () => A && { ctx: A.ctx, out: A.out }, build: c => (A = build(c)) };
+})();

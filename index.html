@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home by the Lights</title>
+<meta name="claude:search" content="A night-sailing game about lighthouses. You're in a small boat on a moonlit sea with a compass, a paper chart and a list of lights. Time a lighthouse's flash, find its rhythm in the list, draw its bearing on the chart, and cross two lines to learn where you are, then steer for one of seven harbours. Make single trips, or spend five nights delivering goods and passengers for money. Sail it yourself or use the autopilot, from a wheelhouse with the chart on the table and a radio on the shelf. There's rain, snow and rough seas, and other boats to steer round. A guided lesson shows you how. WebGL sea and sky, an engraved nautical chart, pencil lines. A navigation puzzle and simulator.">
+<meta name="description" content="A night-sailing game. Find out where you are from the lighthouses, then sail home. Carry goods and passengers between seven harbours, from a wheelhouse with a paper chart, a radio and a real winter sky.">
+<meta property="og:title" content="Home by the Lights">
+<meta property="og:description" content="A night-sailing game. Find out where you are from the lighthouses, then sail home.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://signalsanddiscernment.github.io/home-by-the-lights/">
+<meta property="og:image" content="https://signalsanddiscernment.github.io/home-by-the-lights/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Sofia+Sans+Semi+Condensed:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="ship" class="title" data-lamp="white" data-tab="chart">
+
+  <section id="view" aria-label="The view from the boat">
+    <canvas id="sea"></canvas>
+    <canvas id="hud" tabindex="0" role="application" aria-label="Look round. Drag, or use the arrow keys."></canvas>
+    <div id="tools">
+      <div id="views" role="group" aria-label="View"><button data-v="house" title="V">Wheelhouse</button><button data-v="wide" title="B">Boat only</button><button data-v="panels">Chart</button></div>
+      <button id="bGlass" aria-pressed="false" title="G">Binoculars</button>
+      <button id="bLamp" aria-pressed="false" title="L">Night vision</button>
+      <button id="bAir" aria-pressed="true" aria-expanded="false" aria-controls="wireless" title="R">Radio</button>
+      <button id="bHelp" title="?">Help</button>
+    </div>
+
+    <p id="air" aria-live="polite" hidden></p>
+    <section id="wireless" aria-label="Radio" hidden>
+      <div id="glassy"><div id="stops" aria-hidden="true"></div><i id="needle" aria-hidden="true"></i><input type="range" autocomplete="off" id="dial" min="0" max="100" step="1" aria-label="Tuning"></div>
+      <div id="presets" role="group" aria-label="Stations"></div>
+      <div id="on-air"><p id="airWhat"></p><p id="airWho"></p></div>
+      <div id="signal" aria-hidden="true"><span>Signal</span><i><b id="meter"></b></i></div>
+      <div id="knobs"><label for="vol">Volume</label><input type="range" autocomplete="off" id="vol" min="5" max="100"></div>
+      <div id="offs"><button id="bOff">Switch off</button><button id="bSound" title="M">Mute all sound</button><button id="bShut">Close</button></div>
+    </section>
+
+    <div id="intro">
+      <h1>Home by the Lights</h1>
+      <p id="premise">Sail between seven harbours at night. You find your way by the lighthouses, because each one flashes in its own pattern.</p>
+      <fieldset id="modes" class="chips"><legend class="sr">What would you like to do?</legend><label><input type="radio" autocomplete="off" name="mode" id="m-round" value="round"><span>Deliveries</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-single" value="single"><span>Single trip</span></label></fieldset>
+      <div id="offer" aria-live="polite"><p id="brief">Loading…</p><p id="outlook"></p></div>
+      <fieldset id="wheres" class="chips"><legend id="reached">Where to?</legend></fieldset>
+      <fieldset id="nights" class="chips"><legend>Weather</legend></fieldset>
+      <div id="go"><button id="bGo" class="solid" disabled>Start</button><button id="bOther">Different trip</button><button id="bLed" disabled>Show me how to play</button></div>
+    </div>
+
+    <div id="quay" data-page="quay" hidden>
+      <h2 id="quayHead" tabindex="-1"></h2>
+      <p id="quayNight"></p>
+      <div id="quayNews"></div>
+      <div id="quayVows" hidden><p id="vowsText"></p><button id="bVows" class="solid"></button></div>
+      <h3 id="quayAsk">Choose your jobs</h3>
+      <ul id="quayJobs"></ul>
+      <p id="quayHold" aria-live="polite"></p>
+      <p id="quayWord"></p>
+      <p id="quayWeather"></p>
+      <section id="shop" hidden><h3 id="shopHead" tabindex="-1"></h3><ul id="shopList"></ul><div id="paints" role="group" aria-label="Repaint the hull"></div></section>
+      <div id="quayGo"><button id="bCast" class="solid">Set off</button><button id="bCastAuto">Set off on autopilot</button></div>
+      <div id="quayMore"><button id="bTurn">Finish for tonight</button><button id="bWas">Compare my track</button><button id="bLeave">Save and quit</button></div>
+    </div>
+
+    <div id="home" hidden>
+      <h2 id="homeHead"></h2>
+      <p id="homeText"></p>
+      <button id="bTruth" class="solid">Compare my track</button>
+    </div>
+  </section>
+
+  <section id="band" aria-label="Helm">
+    <div id="goal"><p><b id="goalWhat"></b> <span id="goalHow"></span></p><div><button id="bNudge" hidden>Steer for the way in</button><button id="bDesk" title="C">Look at chart</button><button id="bSwap">Change stop</button><button id="bPlot" title="P">Plot course</button><button id="bAuto" aria-pressed="false" title="A">Autopilot</button></div></div>
+    <div id="talk"><p id="hint" aria-live="polite"></p><button id="bAshore">Skip the lesson</button></div>
+    <div id="strip"><canvas id="tape" aria-hidden="true"></canvas><span id="inSight"></span></div>
+    <div id="helm">
+      <button id="bBear" class="solid">Take bearing</button>
+      <div id="engine" role="group" aria-label="Engine">
+        <button data-t="0" aria-pressed="true">Stop</button><button data-t="1" aria-pressed="false">Slow</button><button data-t="2" aria-pressed="false">Full</button>
+      </div>
+      <div id="wheel" role="group" aria-label="Course">
+        <button id="bPort" aria-label="Five degrees to port">−5°</button><output id="oHead">000°</output><button id="bStar" aria-label="Five degrees to starboard">+5°</button>
+        <button id="bSteer">Steer this way</button>
+      </div>
+      <dl><div id="deep"><dt>Depth</dt><dd id="oDepth">–</dd></div><div><dt>Clock</dt><dd id="oClock">17:45</dd></div></dl>
+    </div>
+  </section>
+
+  <section id="table" aria-label="Chart table">
+    <nav id="tabs"><button data-tab="chart" aria-pressed="true">Chart</button><button data-tab="book" aria-pressed="false">List of lights</button></nav>
+    <div id="chartbox">
+      <canvas id="chart" aria-label="Chart of the Sound of Merrin"></canvas>
+      <button id="bShowList">Show list of lights</button>
+      <div id="zoom"><button id="bIn" aria-label="Closer">+</button><button id="bOut" aria-label="Further off">−</button></div>
+      <div id="pop" hidden><p id="popText"></p><button id="pHere">I’m here</button><button id="pSteer">Steer for here</button></div>
+    </div>
+    <aside id="book">
+      <header id="bookHead"><button id="bHideList">Hide list</button><h2>List of Lights</h2><p id="bookSub">The flash pattern of every light, as it looks over 20 seconds.</p></header>
+      <div id="cargo" hidden><h3>To do</h3><ul id="cargoList"></ul><p id="cargoTip">Choose one to go there next.</p></div>
+      <div id="notices" hidden><h3>Different tonight</h3><ul id="noticeList"></ul><p>The list and the chart don’t show these changes.</p></div>
+      <ol id="list"></ol>
+      <p id="foot" class="foot">Seal Rock sounds a foghorn every 30 seconds in haze. It also has a radio beacon, which you can hear on the radio in any weather.</p>
+    </aside>
+    <aside id="log" hidden>
+      <h2>Your track</h2>
+      <div id="logText"></div>
+      <p class="key"><i></i>Where you were</p><p class="key pen"><i></i>Where you thought you were</p>
+      <button id="bAgain" class="ink">New trip</button>
+    </aside>
+  </section>
+</main>
+
+<dialog id="help">
+  <h2>How to play</h2>
+  <p class="lead">Sail to the harbour in the pink ring on the chart. The line above the controls always says what to do next.</p>
+  <h3>Three views</h3>
+  <p><b>Wheelhouse</b> puts you at the wheel. Press <b>Look at chart</b>, or drag the view down, to see the chart and the list of lights on the table. Click the radio to change station. <b>Boat only</b> is the open boat with nothing in the way. <b>Chart</b> keeps the chart and list on screen all the time.</p>
+  <h3>Getting there</h3>
+  <p><b>Autopilot</b> takes you all the way. In Wheelhouse and Boat only, the controls fade when you leave the mouse alone, and come back when you move it.</p>
+  <p><b>Plot course</b> steers round the land from where you think you are. The tide pushes you off it, so you’ll need to check your position on the way. In Deliveries, finding your own way earns an extra £5.</p>
+  <h3>Coming into harbour</h3>
+  <p>Each harbour has a channel marked by small lights, red on the left and green on the right as you go in. When you’re close, a marker on the view shows the way in. Press <b>Steer for the way in</b>, or steer between the lights yourself. You’ll tie up when you reach the landing. On the chart, the channel is the dashed pink line.</p>
+  <p>If you’re heading for land, arrows show which way to turn. If you don’t turn, the boat stops before it hits anything.</p>
+  <h3>Finding your position</h3>
+  <ol>
+    <li>Press <b>Stop</b>, then drag the view until a flashing light is in the middle.</li>
+    <li>Watch the black strip until the pattern repeats, and press <b>Take bearing</b>.</li>
+    <li>Choose the light with the same pattern from the list. A pencil line appears on the chart, and you’re somewhere along it.</li>
+    <li>Do the same with a second light, well off to one side. You’re where the two lines cross. Tap that point and press <b>I’m here</b>.</li>
+  </ol>
+  <h3>Deliveries</h3>
+  <p>Choose up to four jobs at a harbour, then deliver each one before its deadline. Late jobs pay half. Harbours close at midnight, and there are five nights. Your progress is saved each time you reach a harbour. You can spend your earnings on the boat at Port Merrin, Dunlin Bay and Calder Haven.</p>
+  <h3>Other boats</h3>
+  <p>At night you can tell which way a boat is going from its lights. Red is on its left side and green is on its right. If you see both, it’s coming towards you. If you see only white, it’s going away. They’ll keep clear of you.</p>
+  <h3>Radio</h3>
+  <p>There are four music stations. The Beacon station is for navigation: turn the view until its tone fades out, and you’re facing Seal Rock. Press Take bearing to use it, even when you can’t see any lights.</p>
+  <h3>Good to know</h3>
+  <p>The clock runs 20 times faster while you’re moving. Night vision makes faint lights easier to see, but turns the chart red. Some nights a light is out or flashing differently, and that’s listed above the list of lights.</p>
+  <p class="keys"><kbd>←</kbd> <kbd>→</kbd> look · <kbd>Q</kbd> <kbd>E</kbd> steer · <kbd>A</kbd> autopilot · <kbd>P</kbd> plot course · <kbd>V</kbd> change view · <kbd>C</kbd> look at chart · <kbd>B</kbd> boat only · <kbd>Space</kbd> bearing · <kbd>S</kbd> stop · <kbd>F</kbd> full speed · <kbd>G</kbd> binoculars · <kbd>L</kbd> night vision · <kbd>R</kbd> radio · <kbd>M</kbd> mute</p>
+  <p class="small">The stars, planets and moon are where they really are on five nights from Christmas Eve 2026 to 18 January 2027, seen from 58° north.</p>
+  <p class="small">Music: Satie, Debussy, Fauré, Mendelssohn, Brahms, Joplin and the carols are played from scores engraved for the Mutopia Project, all public domain except Mendelssohn’s Op. 19 No. 6, engraved by Ryan Prince (CC BY 4.0). The fiddle tunes are from <i>Ryan’s Mammoth Collection</i>, Boston, 1883.</p>
+  <div class="row"><button id="bPilot">Show me how to play</button><button id="bDetail">Detail: full</button><button id="bQuit">Quit to title</button><button id="bAsk">Show me where I am</button><button id="bClose" class="solid">Close</button></div>
+</dialog>
+
+<script src="world.js"></script>
+<script src="sky.js"></script>
+<script src="sea.js"></script>
+<script src="water.js"></script>
+<script src="models.js"></script>
+<script src="props.js"></script>
+<script src="air.js"></script>
+<script src="fine.js"></script>
+<script src="chart.js"></script>
+<script src="sound.js"></script>
+<script src="route.js"></script>
+<script src="life.js"></script>
+<script src="passages.js"></script>
+<script src="round.js"></script>
+<script src="songs.js" async></script>
+<script src="radio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
