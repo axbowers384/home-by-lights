@@ -77,7 +77,7 @@ let wedString = null;
 function scene(o) {
   const { G, T, t, dt } = o, aboard = [], ashore = [], lights = [], gear = o.gear || {}, mo = o.motion || { pit: 0, rol: 0, heave: 0 }, bx = G.x * M, by = G.y * M, hd = G.heading * D2R; let lantern = null; if (T !== lastT) { lastT = T; window.Crew.reset(); }
   const boatM = [Math.cos(hd), -Math.sin(hd), 0, 0, Math.sin(hd), Math.cos(hd), 0, 0, 0, 0, 1, 0, bx, by, mo.heave, 1], onDeck = (k, i, m) => aboard.push({ k, i, m }), onLand = (k, i, m, big) => ashore.push({ k, i, m, big }); let wake = null;
-  const moored = G.phase === 'quay' || G.phase === 'home', asleep = G.hours >= 24.3;
+  const moored = G.phase === 'quay' || G.phase === 'home', asleep = !G.free && G.hours >= 24.3;
   /* --- the jobs: crew.js moves them, and the people, on and off --- */
   if (T) {
     const Crew = window.Crew, Q = dock(T.at), fast = G.phase === 'quay' || G.phase === 'truth', cp = Math.cos(mo.pit), sp = Math.sin(mo.pit), cr = Math.cos(mo.rol), sr = Math.sin(mo.rol), f0 = [Math.sin(hd), Math.cos(hd), 0], r0 = [Math.cos(hd), -Math.sin(hd), 0], u1 = [-f0[0] * sp, -f0[1] * sp, cp];
@@ -115,6 +115,8 @@ function scene(o) {
     if (s.kind === 'ferry' && s.d < 3) for (let i = 0; i < 6; i++) lights.push({ p: apply(m, [i % 2 ? 4.5 : -4.5, -13 + i * 4.6, 4.4]), c: [1, .7, .38], k: 0.4, r: 1.2, soft: 14 });
   }
   if (gear.bulbs) for (const b of railing().bulbs) lights.push({ boat: b, c: BULB[b[3]], k: 0.05, r: 0.35, soft: 30, dry: 1 });
+  /* --- what there is to find, when you're exploring --- */
+  if (G.free) window.Finds.scene(G, { t, calm: o.calm, vis: o.vis, mat, mul4, tilt, living, pan: p => Math.sin(turn(o.az, bearing(G.x, G.y, p[0], p[1])) * D2R) * 0.8 }, onLand, lights);
   return { aboard, ashore, lights, lantern, wake, soon: T ? window.Crew.soon(T) : [] };
 }
 window.Life = { traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };

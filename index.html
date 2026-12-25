@@ -29,8 +29,11 @@
       <button id="bGlass" aria-pressed="false" title="G">Binoculars</button>
       <button id="bLamp" aria-pressed="false" title="L">Night vision</button>
       <button id="bAir" aria-pressed="true" aria-expanded="false" aria-controls="wireless" title="R">Radio</button>
+      <button id="bBook" hidden>Logbook</button>
       <button id="bHelp" title="?">Help</button>
     </div>
+
+    <section id="found" role="status" hidden><h2 id="foundName"></h2><p id="foundText"></p><div><span id="foundCount"></span><button id="bFound">Close</button></div></section>
 
     <p id="air" aria-live="polite" hidden></p>
     <section id="wireless" aria-label="Radio" hidden>
@@ -47,12 +50,12 @@
     <div id="intro">
       <h1>Home by the Lights</h1>
       <p id="premise">Sail between seven harbours at night. You find your way by the lighthouses, because each one flashes in its own pattern.</p>
-      <fieldset id="modes" class="chips"><legend class="sr">What would you like to do?</legend><label><input type="radio" autocomplete="off" name="mode" id="m-round" value="round"><span>Deliveries</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-single" value="single"><span>Single trip</span></label></fieldset>
+      <fieldset id="modes" class="chips"><legend class="sr">What would you like to do?</legend><label><input type="radio" autocomplete="off" name="mode" id="m-round" value="round"><span>Deliveries</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-single" value="single"><span>Single trip</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-free" value="free"><span>Explore</span></label></fieldset>
       <div id="offer" aria-live="polite"><p id="brief">Loading…</p><p id="outlook"></p></div>
       <fieldset id="wheres" class="chips"><legend id="reached">Where to?</legend></fieldset>
       <fieldset id="nights" class="chips"><legend>Weather</legend></fieldset>
       <div id="mixer" role="group" aria-label="Your own weather" hidden></div>
-      <div id="go"><button id="bGo" class="solid" disabled>Start</button><button id="bOther">Different trip</button><button id="bMixed">Done mixing</button><button id="bLed" disabled>Show me how to play</button></div>
+      <div id="go"><button id="bGo" class="solid" disabled>Start</button><button id="bOther">Different trip</button><button id="bLogbook">Logbook</button><button id="bMixed">Done mixing</button><button id="bLed" disabled>Show me how to play</button></div>
     </div>
 
     <div id="quay" data-page="quay" hidden>
@@ -73,12 +76,12 @@
     <div id="home" hidden>
       <h2 id="homeHead"></h2>
       <p id="homeText"></p>
-      <button id="bTruth" class="solid">Compare my track</button>
+      <button id="bOut" class="solid" hidden>Set off again</button> <button id="bTide" hidden>Wait for low water</button> <button id="bBook2" hidden>Logbook</button> <button id="bTruth" class="solid">Compare my track</button> <button id="bEnd" hidden>Finish exploring</button>
     </div>
   </section>
 
   <section id="band" aria-label="Helm">
-    <div id="goal"><p><b id="goalWhat"></b> <span id="goalHow"></span></p><div><button id="bNudge" hidden>Steer for the way in</button><button id="bDesk" title="C">Look at chart</button><button id="bSwap">Change stop</button><button id="bPlot" title="P">Plot course</button><button id="bAuto" aria-pressed="false" title="A">Autopilot</button></div></div>
+    <div id="goal"><p><b id="goalWhat"></b> <span id="goalHow"></span></p><div><button id="bNudge" hidden>Steer for the way in</button><button id="bEbb" hidden>Wait for low water</button><button id="bDesk" title="C">Look at chart</button><button id="bSwap">Change stop</button><button id="bPlot" title="P">Plot course</button><button id="bAuto" aria-pressed="false" title="A">Autopilot</button></div></div>
     <div id="talk"><p id="hint" aria-live="polite"></p><button id="bAshore">Skip the lesson</button></div>
     <div id="strip"><canvas id="tape" aria-hidden="true"></canvas><span id="inSight"></span></div>
     <div id="helm">
@@ -100,7 +103,7 @@
       <canvas id="chart" aria-label="Chart of the Sound of Merrin"></canvas>
       <button id="bShowList">Show list of lights</button>
       <div id="zoom"><button id="bIn" aria-label="Closer">+</button><button id="bOut" aria-label="Further off">−</button></div>
-      <div id="pop" hidden><p id="popText"></p><button id="pHere">I’m here</button><button id="pSteer">Steer for here</button></div>
+      <div id="pop" hidden><p id="popText"></p><button id="pHere">I’m here</button><button id="pSteer">Steer for here</button><button id="pAuto" hidden>Autopilot to here</button></div>
     </div>
     <aside id="book">
       <header id="bookHead"><button id="bHideList">Hide list</button><h2>List of Lights</h2><p id="bookSub">The flash pattern of every light, as it looks over 20 seconds.</p></header>
@@ -140,6 +143,9 @@
   </ol>
   <h3>Deliveries</h3>
   <p>Choose up to four jobs at a harbour, then deliver each one before its deadline. Late jobs pay half. Harbours close at midnight, and there are five nights. Your progress is saved each time you reach a harbour. You can spend your earnings on the boat at Port Merrin, Dunlin Bay and Calder Haven.</p>
+  <h3>Exploring</h3>
+  <p><b>Explore</b> has no destination and no deadline. Pick a harbour to start from, go where you like, and land wherever you want. There are eight things out there to find. Some you’ll come across. For others you’ll need a clue: people tell you things when you land, and there may be something faint on the radio. The logbook keeps your clues and what you’ve found, and it’s still there next time you play.</p>
+  <p>Click the chart and choose <b>Autopilot to here</b> to be taken to any place on the water. Some things only show near low water, which is given at the top of the controls.</p>
   <h3>Other boats</h3>
   <p>At night you can tell which way a boat is going from its lights. Red is on its left side and green is on its right. If you see both, it’s coming towards you. If you see only white, it’s going away. They’ll keep clear of you.</p>
   <h3>Radio</h3>
@@ -150,6 +156,16 @@
   <p class="small">The stars, planets and moon are where they really are on five nights from Christmas Eve 2026 to 18 January 2027, seen from 58° north.</p>
   <p class="small">Music: Satie, Debussy, Fauré, Mendelssohn, Brahms, Joplin and the carols are played from scores engraved for the Mutopia Project, all public domain except Mendelssohn’s Op. 19 No. 6, engraved by Ryan Prince (CC BY 4.0). The fiddle tunes are from <i>Ryan’s Mammoth Collection</i>, Boston, 1883.</p>
   <div class="row"><button id="bPilot">Show me how to play</button><button id="bDetail">Detail: full</button><button id="bQuit">Quit to title</button><button id="bAsk">Show me where I am</button><button id="bClose" class="solid">Close</button></div>
+</dialog>
+
+<dialog id="logbook" aria-labelledby="bookTitle">
+  <h2 id="bookTitle">Logbook</h2>
+  <p id="bookCount" class="lead"></p>
+  <h3 id="newsHead">What you’ve heard</h3>
+  <ul id="bookNews"></ul>
+  <ul id="bookFound"></ul>
+  <p id="bookTip" class="small"></p>
+  <div class="row"><button id="bForget">Start a new logbook</button><button id="bShutBook" class="solid">Close</button></div>
 </dialog>
 
 <script src="world.js"></script>
@@ -166,6 +182,7 @@
 <script src="route.js"></script>
 <script src="life.js"></script>
 <script src="crew.js"></script>
+<script src="finds.js"></script>
 <script src="passages.js"></script>
 <script src="round.js"></script>
 <script src="songs.js" async></script>

@@ -177,5 +177,5 @@ function hire() {
 }
 /* now: wait for it. Otherwise gives null until it's ready */
 const closeUp = (kind, now) => { if (close.has(kind)) return close.get(kind); if (!hasClose(kind.replace('sit_', ''))) { close.set(kind, parts(kind)); return close.get(kind); } const w = now ? null : hire(); if (w) { if (!asked.has(kind)) { asked.add(kind); w.postMessage(kind); } return null; } close.set(kind, makeClose(kind)); return close.get(kind); };
-window.Props = { closeUp, makeClose, hasClose: k => hasClose(k.replace('sit_', '')), weld, parts, forJob, HOUSE, PANES, KINDS, CAST, string, railing, BULB };
+window.Props = { C, egg, part, mark, bend, closeUp, makeClose, hasClose: k => hasClose(k.replace('sit_', '')), weld, parts, forJob, HOUSE, PANES, KINDS, CAST, string, railing, BULB };
 })();

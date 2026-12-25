@@ -13,10 +13,11 @@ function survey() {
     cost[j * NX + i] = c;
   }
 }
-/* the cheapest way to a harbour from every square at once: next[] says which square to go to */
+/* the cheapest way to a harbour, or to any point given as [x, y], from every square at once: next[] says which square to go to */
 function field(id) {
-  if (fields.has(id)) return fields.get(id); if (!cost) survey();
-  const [px, py] = way(id).gate, P = { x: px, y: py }, d = new Float64Array(NX * NY).fill(1e9), next = new Int32Array(NX * NY).fill(-1), heap = [], push = (v, k) => { let n = heap.length; heap.push([v, k]); while (n) { const p = (n - 1) >> 1; if (heap[p][0] <= heap[n][0]) break; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } }, pop = () => { const top = heap[0], end = heap.pop(); if (heap.length) { heap[0] = end; let n = 0; for (;;) { let m = n, a = 2 * n + 1; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (a + 1 < heap.length && heap[a + 1][0] < heap[m][0]) m = a + 1; if (m === n) break; [heap[m], heap[n]] = [heap[n], heap[m]]; n = m; } } return top; };
+  if (fields.has(id)) return fields.get(id); for (const k of fields.keys()) if (Array.isArray(k)) fields.delete(k);      // only the last point is kept
+  if (!cost) survey();
+  const [px, py] = Array.isArray(id) ? id : way(id).gate, P = { x: px, y: py }, d = new Float64Array(NX * NY).fill(1e9), next = new Int32Array(NX * NY).fill(-1), heap = [], push = (v, k) => { let n = heap.length; heap.push([v, k]); while (n) { const p = (n - 1) >> 1; if (heap[p][0] <= heap[n][0]) break; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } }, pop = () => { const top = heap[0], end = heap.pop(); if (heap.length) { heap[0] = end; let n = 0; for (;;) { let m = n, a = 2 * n + 1; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (a + 1 < heap.length && heap[a + 1][0] < heap[m][0]) m = a + 1; if (m === n) break; [heap[m], heap[n]] = [heap[n], heap[m]]; n = m; } } return top; };
   const home = Math.floor(P.y / S) * NX + Math.floor(P.x / S); d[home] = 0; push(0, home);
   while (heap.length) {
     const [v, k] = pop(); if (v > d[k]) continue; const i = k % NX, j = (k - i) / NX, x = (i + 0.5) * S, y = (j + 0.5) * S, wall = offPier(x, y) < 0.1;
@@ -31,6 +32,7 @@ function clear(x0, y0, x1, y1, worst) { if (through(x0, y0, x1, y1) >= 0) return
 function open(x0, y0, x1, y1, m) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.008), r0 = Math.min(m, room(x0, y0) * 0.95); for (let i = 1; i <= n; i++) if (room(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) < (i === n ? Math.min(m, 24) : r0)) return false; return true; }
 /* the way, as a few straight legs: to the outer buoys, then up the channel to the landing. If you're already part of the way in, it starts from there */
 function path(x, y, id) {
+  if (Array.isArray(id)) return open(x, y, ...id, 40) ? [id] : toGate(x, y, id);
   const w = way(id), n = w.pts.length; for (let i = n - 1; i > 0; i--) { const [a, b] = w.pts[i - 1], [c, d] = w.pts[i], l = Math.hypot(c - a, d - b), u = [(c - a) / l, (d - b) / l], t = (x - a) * u[0] + (y - b) * u[1], off = Math.abs((x - a) * u[1] - (y - b) * u[0]); if (t > -0.01 && t < l + 0.05 && off < 0.05 && open(x, y, c, d, 24)) return w.pts.slice(i); }
   if (Math.hypot(x - w.end[0], y - w.end[1]) < 0.3) for (let i = n - 1; i > 0; i--) if (open(x, y, ...w.pts[i], 40)) return w.pts.slice(i);
   return [...toGate(x, y, id), ...w.pts.slice(1)];
@@ -53,6 +55,8 @@ function follow(x, y, id) {
   const pts = [[x, y]]; let guard = 0; while (k !== f.home && k >= 0 && guard++ < 2000) { pts.push([(k % NX + 0.5) * S, (Math.floor(k / NX) + 0.5) * S]); k = f.next[k]; } pts.push([P.x, P.y]);
   const out = []; let i = 0; while (i < pts.length - 1) { let j = Math.min(pts.length - 1, i + 1), worst = 1; for (let n = i + 1, w = 1; n < pts.length; n++) { w = Math.max(w, cost[at(...pts[n])] || 9); if (clear(...pts[i], ...pts[n], w)) { j = n; worst = w; } } out.push(pts[j]); i = j; } return out;
 }
+/* can a point be reached by water from here? */
+const reaches = (x, y, p) => { if (p[0] < 0.1 || p[1] < 0.1 || p[0] > W - 0.1 || p[1] > H - 0.1 || room(...p) < 40 || elevAt(...p) > -3) return false; const f = field(p); for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const k = at(x, y) + b * NX + a; if (k === f.home || f.next[k] >= 0) return true; } return open(x, y, ...p, 9); };
 const length = (x, y, way) => { let d = 0; for (const [a, b] of way) { d += Math.hypot(a - x, b - y); x = a; y = b; } return d; };
-window.Route = { open, toGate, path, length, field };
+window.Route = { open, reaches, toGate, path, length, field };
 })();

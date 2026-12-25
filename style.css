@@ -145,7 +145,7 @@ dialog .lead { margin: 0 0 4px; font-size: 18px; }
 #zoom { position: absolute; right: 12px; bottom: 12px; display: grid; gap: 5px; }
 #zoom button { width: 40px; padding: 0; font-size: 22px; background: var(--paper); border-color: #8f8f86; line-height: 1; }
 #pop { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; width: 236px; padding: 10px; background: var(--paper); border: 1px solid var(--ink); border-radius: 3px; box-shadow: 0 5px 16px rgba(0, 0, 0, .3); }
-#pop p { width: 100%; font-size: 15px; line-height: 1.3; } #pop button { flex: 1; border-color: #8f8f86; padding: 0 8px; } #pop button:hover, .ink:hover { border-color: var(--ink); } #pHere { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+#pop p { width: 100%; font-size: 15px; line-height: 1.3; } #pop button { flex: 1 0 auto; border-color: #8f8f86; padding: 0 8px; } #pop button:hover, .ink:hover { border-color: var(--ink); } #pHere { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
 #book, #log { background: #f3f1e8; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #a8a596 transparent; }
 #bookHead { padding: 13px 16px 9px; border-bottom: 2px solid var(--ink); position: sticky; top: 0; background: #f3f1e8; z-index: 1; }
@@ -206,3 +206,11 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 @media (max-width: 560px) and (max-height: 720px) { #intro h1 { font-size: 34px; margin-bottom: 9px; } #ship #premise { display: none; } #intro #brief { font-size: 17px; margin-bottom: 4px; } #intro #outlook { font-size: 14px; } .chips { margin-top: 7px; } .chips legend { margin-bottom: 3px; } .chips span { min-height: 34px; } #go button { min-height: 44px; } }
 @media (max-height: 500px) { #peek { display: none; } }
 #sea { transition: opacity .4s ease; }
+
+/* ---------- exploring ---------- */
+#bLogbook, .roaming #bOther { display: none; } .roaming #bLogbook { display: block; } .mixing #bLogbook { display: none !important; }
+#found { position: absolute; z-index: 5; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 62px); transform: translateX(-50%); width: min(520px, calc(100% - 32px)); padding: 15px 18px 13px; border: 1px solid #f3dc92; border-radius: 4px; background: rgba(9, 18, 24, .92); }
+#found h2 { font: 400 27px/1.1 var(--serif); } #found p { font-size: 17px; line-height: 1.42; margin-top: 7px; } #found div { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 11px; color: #f3dc92; }
+#logbook ul { list-style: none; } #bookNews li, #bookFound li { padding: 10px 0 11px; border-bottom: 1px solid #c9c6b8; } #bookNews p, #bookFound p { margin-top: 3px; font: 17px/1.42 var(--serif); } #bookFound { margin-top: 14px; } #bookFound b { font: 700 18px/1.2 var(--serif); } #bookFound i { float: right; font: 15px/1.5 var(--hand); color: #3c4046; } #bookNews button { margin-top: 8px; } #bookNews i { display: block; font-size: 15px; color: #4c5559; margin-top: 4px; }
+#bEbb { background: #23404e; border-color: #4d7689; }
+@media (max-width: 560px) { #tools { flex-wrap: wrap; } #found p { font-size: 16px; } #found h2 { font-size: 23px; } }

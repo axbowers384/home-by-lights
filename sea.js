@@ -38,7 +38,7 @@ in vec2 p; out vec2 v; void main(){ v=p; gl_Position=vec4(p,0,1); }`;
 const FULL_FS = COMMON + DITHER + `
 in vec2 v; out vec4 o;
 uniform vec3 uGP, uGC;   /* the Milky Way: its pole, and its middle */
-uniform float uEye; uniform vec2 uOff; uniform int uN; uniform vec3 uLP[8]; uniform vec3 uLC[8];
+uniform float uEye; uniform vec2 uOff; uniform float uGleam; uniform int uN; uniform vec3 uLP[8]; uniform vec3 uLC[8];
 vec2 S; float V2; vec2 P, vd; float fr, fl, gA, gB;
 void wave(vec2 d,float k,float w,float a){
   float c=dot(d,vd); float fp=sqrt(c*c*fr*fr+(1.-c*c)*fl*fl);
@@ -99,6 +99,8 @@ void main(){
       c+=uLC[i]*min(fh*D/(4.*gv+.05),30.)*.021*min(tot*tot/(q*q+900.),5.); }
     /* white water on the crests, once it's rough enough */
     if(uAir.w>1.12){ float crest=smoothstep(.10,.34,dot(S,vec2(.62,.78))*.5+.42*vn(P*.21+vec2(uTime*.22,-uTime*.3))+.10*uAir.w-.32), lace=smoothstep(.42,.66,fb(P*vec2(1.3,.9)+S*2.)); c+=vec3(.34,.38,.42)*(.10+.90*uLit)*crest*lace*smoothstep(1.12,1.75,uAir.w)*.55*exp(-t/200.); }
+    /* water full of living light */
+    if(uGleam>0.) c+=vec3(.02,.42,.46)*uGleam*(1.-.45*uLit)*(pow(vn(P*.9+uTime*.25)*vn(P*2.3-uTime*.3),2.)*1.5+.25*smoothstep(.1,.4,dot(S,vec2(.62,.78))))*exp(-t/45.);
     float far=1.-exp(-t/(uVis*9000.));
     c=mix(c,skyAt(vec3(vd*.9999,.004)),far*far*.9);
   }
@@ -167,8 +169,8 @@ void main(){ float e=exp(-si*si*3.2)*(1.-abs(si)); float a=e*(exp(-al*5.5)*.9+.1
 const meshShaders = () => [COMMON + PROJ + `
 in vec3 p, n, c, t; uniform mat4 uL; uniform mat3 uRot; uniform vec3 uOrg; out vec3 vp, vn_, vc, vt, vl, vo;
 void main(){ vec3 l=(uL*vec4(p,1.)).xyz; vo=p; vl=l; vp=uRot*l+uOrg; vn_=uRot*(mat3(uL)*n); vc=c; vt=t; gl_Position=proj(vp); }`, COMMON + DITHER + window.Air.GLSL.LANT + `
-in vec3 vp, vn_, vc, vt, vl, vo; uniform vec3 uLamp, uLampP, uDial; uniform float uBoat, uIn, uHours; out vec4 o;
-void main(){ vec3 n=normalize(vn_); if(dot(n,vp)>0.) n=-n; int m=int(vt.z+.5); vec2 u=vt.xy; float d=length(vp), near=exp(-d/60.); vec3 col=vc, em=vec3(0); if(m==5&&vt.z<5.39&&uHours>21.+4.2*((vt.z-5.)/.8+.5)) m=6;
+in vec3 vp, vn_, vc, vt, vl, vo; uniform vec3 uLamp, uLampP, uDial; uniform float uBoat, uIn, uHours, uEye; out vec4 o;
+void main(){ if(uBoat<.5&&vl.z<-uEye-.04) discard; vec3 n=normalize(vn_); if(dot(n,vp)>0.) n=-n; int m=int(vt.z+.5); vec2 u=vt.xy; float d=length(vp), near=exp(-d/60.); vec3 col=vc, em=vec3(0); if(m==5&&vt.z<5.39&&uHours>21.+4.2*((vt.z-5.)/.8+.5)) m=6;
   if(m==1||m==8||m==27){ float w=m==1?.16:m==27?.40:.115, f=fract(u.y/w), k=h21(vec2(floor(u.y/w),3.)); col*=(.7+.4*k)*(.8+.3*vn(vec2(u.x*2.,u.y*40.)))*mix(1.,.45,(1.-smoothstep(0.,.06,min(f,1.-f)))*near); } else if(m==16) col*=.88+.24*mix(.5,vn(vec2(vo.x-vo.y,vo.z)*70.),near);
   if(m==5){ em=vc*.55*step(.05,u.x)*step(u.x,.95)*step(.04,u.y)*step(u.y,.96); col=vec3(.1); } else if(m==10){ em=min(vc*.6,vec3(1.6)); col=vec3(0); } else if(m==18){ em=uLamp*2.2; col=vec3(0); } else if(m==6||m==14){ if(m==14) discard; col=vc*.4; em=vec3(.004,.006,.009); }
   else if(m==17){ float nd=smoothstep(.012,.006,abs(u.x-uDial.x)), tk=step(.90,fract(u.x*14.))*step(u.y,.42); em=mix(mix(vec3(1.,.60,.20),vec3(.05,.02,.0),tk),vec3(.7,.05,.02),nd)*uDial.y*.55; col=vec3(.2,.16,.1); }
@@ -365,7 +367,7 @@ function create(canvas, sky) {
     for (const [x, y, z, br, kind] of windows) { const t = Math.round(kind), bed = (kind - t) / 0.8 + 0.5; if (bed < 0.985 && s.hours > 21 + 4.2 * bed) continue; const p = rel(x, y, z), d = Math.hypot(p[0], p[1]); if (d > 6500 * s.vis || p[2] < -eye) continue; if (p[0] * F[0] + p[1] * F[1] < 0) continue; const k = br * Math.min(1, 900 / (d + 260)) * (1 - d / (6500 * s.vis)); put(p, (8 + 17 * k) * zoom, COL[t], 0.22 + k * 1.2, -1); }
 
     gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-    let u = set(full); gl.uniform2f(u.uOff, s.offX, s.offY); gl.uniform1i(u.uN, nw); gl.uniform3fv(u.uLP, lp); gl.uniform3fv(u.uLC, lc);
+    let u = set(full); gl.uniform2f(u.uOff, s.offX, s.offY); gl.uniform1f(u.uGleam, s.gleam || 0); gl.uniform1i(u.uN, nw); gl.uniform3fv(u.uLP, lp); gl.uniform3fv(u.uLC, lc);
     gl.bindVertexArray(vFull.v); gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
@@ -376,7 +378,7 @@ function create(canvas, sky) {
     gl.bindVertexArray(vLand.v); gl.drawElements(gl.TRIANGLES, L0.tri.length, gl.UNSIGNED_INT, 0);
     gl.bindVertexArray(vThings.v); gl.drawArrays(gl.TRIANGLES, 0, things.length / 9);
 
-    more(solid, { ...kit, uBoat: 0, uRot: I3, uOrg: [0, 0, 0] }); show(mesh('landings', () => window.Models.landings().data), toCam(I4)); for (const q of Z.ashore) show(prop(q.k, q.i), toCam(q.m));
+    more(solid, { ...kit, uBoat: 0, uEye: eye, uRot: I3, uOrg: [0, 0, 0] }); show(mesh('landings', () => window.Models.landings().data), toCam(I4)); for (const q of Z.ashore) show(prop(q.k, q.i), toCam(q.m));
 
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.depthMask(false);
     u = set(beam); gl.bindVertexArray(vBeam.v);
