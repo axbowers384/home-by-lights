@@ -244,16 +244,37 @@ function tapChart(px, py) {
 /* ---------- looking round ---------- */
 {
   let drag = null;
-  hud.addEventListener('pointerdown', e => { if (desk) return setDesk(0); hud.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, m: 0 }; });
+  hud.addEventListener('pointerdown', e => { if (G.phase === 'title') return; if (desk) return setDesk(0); hud.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, m: 0 }; });
   hud.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.m += Math.abs(dx) + Math.abs(dy); if (drag.m > 5 && !moored()) { lock = null; const k = perPx() * 1.15; az = norm360(az - dx * k); pitch = Math.max(house ? -12 : -8, Math.min(80, pitch + dy * k)); } });
   const up = e => { if (!drag) return; const d = drag; drag = null; if (moored()) return; if (d.m <= 5) { const r = hud.getBoundingClientRect(), set = house && sea.project && sea.project([0.54, -1.46, 2.15]); if (set && Math.hypot(e.clientX - r.left - set[0] * vw, (e.clientY - r.top - set[1] * vh) * 1.3) < vw * 0.055) return window.Radio.show(!window.Radio.open); if (marker && Math.hypot(e.clientX - r.left - marker[0], e.clientY - r.top - marker[1]) < 46) return nudge(); az = norm360(az + Math.atan((e.clientX - r.left - vw / 2) / vw * 2 * spread().h) / D2R); tryLock(0.05); } else tryLock(0.03); hintNow(); };
   hud.addEventListener('pointerup', up); hud.addEventListener('pointercancel', () => { drag = null; });
   hud.addEventListener('wheel', e => { e.preventDefault(); if ((e.deltaY < 0) !== glass && Math.abs(e.deltaY) > 3) setGlass(e.deltaY < 0); }, { passive: false });
 }
+/* on the title screen you can drag from anywhere, the words included. Once it's a drag, letting go over a button doesn't press it, and the view stays where you leave it */
+const HOMEWARD = 55; let gaze = 0, tilt = 0, swayed = 0, gazing = false;      // degrees round from where it starts; degrees up; the slow drift, which waits while you drag
+const level = () => vw < vh * 0.8 ? -13 : 3;
+function gazeBy(dx, dy) { const p = level(); gaze = norm360(gaze + dx); tilt = Math.max(Math.min(-8, p), Math.min(80, p + tilt + dy)) - p; $('peek').classList.add('done'); }
+{
+  const box = $('view'); let d = null, ended = -1e9;
+  box.addEventListener('pointerdown', e => { if (G.phase !== 'title' || !e.isPrimary || e.button || e.target.closest('#tools, #wireless')) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  box.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (!gazing) { if (Math.hypot(dx, dy) <= 7) return; gazing = true; box.setPointerCapture(d.id); box.classList.add('gazing'); }
+    d.x = e.clientX; d.y = e.clientY; const k = perPx() * 1.15; gazeBy(-dx * k, dy * k);
+  });
+  const end = e => { if (!d || e.pointerId !== d.id || (e.type === 'lostpointercapture' && e.target !== box)) return; if (gazing) ended = e.timeStamp; d = null; gazing = false; box.classList.remove('gazing'); };
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) box.addEventListener(n, end);
+  box.addEventListener('click', e => { if (e.detail && e.timeStamp - ended < 300) { e.preventDefault(); e.stopPropagation(); } }, true);
+}
 function setGlass(v) { glass = v; $('bGlass').setAttribute('aria-pressed', v); }
 function setLamp(v) { lamp = v; ship.dataset.lamp = v; chart && chart.touch(); $('bLamp').setAttribute('aria-pressed', v === 'red'); }
 $('bGlass').addEventListener('click', () => setGlass(!glass)); $('bLamp').addEventListener('click', () => setLamp(lamp === 'red' ? 'white' : 'red'));
-let soundOn = true; $('bSound').addEventListener('click', () => { soundOn = !soundOn; window.Sound.start(); window.Sound.fade(soundOn); $('bSound').textContent = soundOn ? 'Mute all sound' : 'Turn sound back on'; });
+let soundOn = true; const audible = () => { const n = window.Sound.node(); return soundOn && !!n && n.ctx.state === 'running'; };
+function flipSound() { soundOn = !audible(); window.Sound.start(); window.Sound.fade(soundOn); $('bSound').textContent = soundOn ? 'Mute all sound' : 'Turn sound back on'; }
+$('bSound').addEventListener('click', flipSound); $('bHear').addEventListener('click', flipSound);
+/* browsers keep a page silent until you click or press a key, so on the title screen the first one of either brings up the sea. The sound button and M speak for themselves */
+for (const n of ['pointerdown', 'pointerup', 'keydown']) addEventListener(n, e => { if (G.phase !== 'title' || !soundOn || audible() || /^m$/i.test(e.key || '') || (e.target.closest && e.target.closest('#bHear'))) return; window.Sound.start(); }, { capture: true, passive: true });
+/* a title screen left open behind other things keeps quiet */
+document.addEventListener('visibilitychange', () => { if (G.phase === 'title') window.Sound.fade(soundOn && !document.hidden); });
 /* three ways to see it: from the wheelhouse, from the open boat with nothing in the way, or with the chart and the list in panels. The lesson always uses panels */
 const roomy = matchMedia('(min-width: 861px) and (min-height: 560px)'); let view = roomy.matches ? 'house' : 'panels', wide = false, house = false, desk = 0, downT = 0, down = 0;
 try { view = localStorage.getItem('enough.view') || (!roomy.matches && localStorage.getItem('enough.wide') === '1' ? 'wide' : view); } catch (e) {}
@@ -293,6 +314,9 @@ for (const [id, k] of [['bPort', -1], ['bStar', 1]]) { const b = $(id); let wait
 addEventListener('keydown', e => {
   if ((e.key === 'r' || e.key === 'R') && !e.metaKey && !e.ctrlKey && !e.altKey && !$('help').open) { e.preventDefault(); window.Radio.show(!window.Radio.open); return; }
   if (G.phase === 'sail' && !$('help').open && !e.metaKey && !e.ctrlKey && !e.altKey && /^[qe]$/i.test(e.key)) { held = /q/i.test(e.key) ? -1 : 1; e.preventDefault(); return; }
+  if (G.phase !== 'sail' && /^m$/i.test(e.key) && !e.repeat && !$('help').open && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); return flipSound(); }
+  /* on the title, the arrows look round, except where they already choose a harbour or scroll the words */
+  if (G.phase === 'title' && /^Arrow/.test(e.key) && !$('help').open && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest('input')) { const x = { ArrowLeft: -1, ArrowRight: 1 }[e.key] || 0; if (!x && e.target.closest('#intro')) return; e.preventDefault(); return gazeBy(x * perPx() * vw * 0.035, x ? 0 : e.key === 'ArrowUp' ? 2 : -2); }
   if (G.phase !== 'sail' || $('help').open || e.metaKey || e.ctrlKey || e.altKey) return; const t = e.target, btn = t.closest && t.closest('button'), k = e.key; if ((k === ' ' || k === 'Enter') && btn) return;
   const step = perPx() * vw * 0.035; let used = true;
   if (k === 'ArrowLeft') { lock = null; az = norm360(az - step); } else if (k === 'ArrowRight') { lock = null; az = norm360(az + step); } else if (k === 'ArrowUp' && !btn) { if (desk) setDesk(0); else pitch = Math.min(80, pitch + 2); } else if (k === 'ArrowDown' && !btn) { pitch = Math.max(house ? -12 : -8, pitch - 2); }
@@ -332,7 +356,7 @@ function goalNow() {
   $('bSwap').hidden = !G.round || R.stops(G.round, G).length < 2; $('bPlot').disabled = !G.dr;
 }
 function showOffer() { $('brief').textContent = P.brief(next); $('outlook').textContent = P.outlook(next); G = Object.assign(fresh(), { to: next.to, sky: next.sky, wx: next.wx, look: next.look, hours: next.hours, by: next.by, tide: next.tide }); setNight(G); look(true); }
-function toTitle() { G.phase = 'title'; glide = null; setDesk(0); unpinTable(); ship.className = 'title'; $('home').hidden = $('log').hidden = true; $('book').hidden = false; lock = null; setGlass(false); setLamp('white'); marks(); R.manifest(null); $('quay').hidden = true; mode === 'round' ? showRound() : offer(); }
+function toTitle() { G.phase = 'title'; gaze = tilt = swayed = 0; glide = null; setDesk(0); unpinTable(); ship.className = 'title'; $('home').hidden = $('log').hidden = true; $('book').hidden = false; lock = null; setGlass(false); setLamp('white'); marks(); R.manifest(null); $('quay').hidden = true; mode === 'round' ? showRound() : offer(); }
 function marks() { let n = 0; for (const r of document.querySelectorAll('[name=where]')) { const got = !!log[r.value]; n += got; r.nextElementSibling.classList.toggle('got', got); } $('reached').textContent = n ? `Where to? You’ve reached ${n === P.PLACES.length ? 'all 7 harbours' : `${n} of 7 harbours`}.` : 'Where to?'; ship.classList.toggle('fresh', !n); }
 
 /* ---------- the winter round: from quay to quay (round.js knows what's wanted where) ---------- */
@@ -520,7 +544,7 @@ function tick(ms) {
 tick.hold = 0;
 const moored = () => G.phase === 'home' || G.phase === 'quay';
 function step(dt, draw = true) {
-  if (G.phase === 'sail') sail(dt); else if (G.phase === 'title') { pitch = vw < vh * 0.8 ? -13 : 3; if (!calm) az = norm360(55 + 4 * Math.sin(now * 0.05)); } else if (moored()) { az = norm360(az + turn(az, bound.az + (vw > 860 ? 3 : 14)) * Math.min(1, dt * 0.9)); pitch += (0.5 - pitch) * Math.min(1, dt); if (glide) comeIn(dt); }
+  if (G.phase === 'sail') sail(dt); else if (G.phase === 'title') { if (!calm && !gazing) swayed += dt; pitch = level() + tilt; az = norm360(HOMEWARD + gaze + 4 * Math.sin(swayed * 0.05)); put('bHear', audible() ? 'Mute sound' : 'Turn on sound'); } else if (moored()) { az = norm360(az + turn(az, bound.az + (vw > 860 ? 3 : 14)) * Math.min(1, dt * 0.9)); pitch += (0.5 - pitch) * Math.min(1, dt); if (glide) comeIn(dt); }
   if (frame % 2 === 0) look(); const t = now;
   downT = Math.max(0, Math.min(1, downT + (desk ? 1 : -1) * dt / (calm ? 0.01 : 0.75))); down = downT * downT * (3 - 2 * downT);
   { const busy = !(wide || house) || desk || G.phase !== 'sail' || G.run < 0.02 || now - stirred < 3.5 || glass || guide || window.Radio.open || (note && now < note.until) || $('band').contains(document.activeElement) && document.activeElement.matches(':focus-visible'); document.body.classList.toggle('idle', !busy); dim += ((busy ? 1 : 0) - dim) * Math.min(1, dt * 5); if ((G.auto && now - stirred > 4 || G.inn && now - stirred > 1.2) && G.phase === 'sail' && lock === null) { az = norm360(az + turn(az, G.heading) * Math.min(1, dt * 0.5)); pitch += (3 - pitch) * Math.min(1, dt * 0.5); } }
@@ -540,10 +564,10 @@ function step(dt, draw = true) {
     put('oHead', deg(G.want)); put('oClock', clock(G.hours)); put('oDepth', Math.max(0, Math.round(-elevAt(G.x, G.y))) + ' m'); if (frame % 6 === 0) { runPilot(); hintNow(); goalNow(); }
   }
   /* sound */
-  { const F = LIGHTS[10], hd = dist(G.x, G.y, F.x, F.y), pan = Math.sin(turn(az, bearing(G.x, G.y, F.x, F.y)) * D2R) * 0.8; window.Radio.tick({ sky: G.sky, vis: wx.vis, snow: Math.max(wx.snow, wx.rain || 0), off: beaconOff(), aerial: gear().aerial }, dt);
+  { const F = LIGHTS[10], hd = dist(G.x, G.y, F.x, F.y), pan = Math.sin(turn(az, bearing(G.x, G.y, F.x, F.y)) * D2R) * 0.8; window.Radio.tick({ sky: G.sky, vis: wx.vis, snow: Math.max(wx.snow, wx.rain || 0), off: beaconOff(), aerial: gear().aerial, hold: G.phase === 'title' && !window.Radio.asked }, dt);
     const near = Life.ships.reduce((a, b) => !a || b.d < a.d ? b : a, null), side = near ? Math.sin(turn(az, bearing(G.x, G.y, near.x, near.y)) * D2R) : 0, hail = near && near.d < 0.2 && G.phase === 'sail' && (metShip !== near.id || now - metAt > 60); if (near && near.d < 0.3) { if (hail) metShip = near.id; metAt = hail || metShip === near.id ? now : metAt; }
-    const port = PLACES.map(p => { const [x, y] = way(p.id).end; return { d: dist(G.x, G.y, x, y), note: p.bell, x, y }; }).reduce((a, b) => b.d < a.d ? b : a), bell = G.phase === 'title' ? null : { d: port.d, note: port.note, pan: Math.sin(turn(az, bearing(G.x, G.y, port.x, port.y)) * D2R) * 0.8 * Math.min(1, port.d / 0.05) };
-    window.Sound.tick({ bell, rough: wx.rough * shelter, rain: wx.rain || 0, snow: wx.snow, pit: Air.ride.pit, roll: Air.ride.rol, slap: Air.ride.slap, house: house && G.phase === 'sail', quiet: moored() && !glide, ship: near && { d: near.d, pan: side * 0.8, big: near.kind !== 'fisher', toot: hail }, engine: G.phase === 'sail' || !!glide, speed: G.speed / 8, horn: G.phase === 'sail' && wx.vis < 0.9 ? Math.max(0.05, 1 / (1 + hd * hd * 0.5)) : 0, hornPan: pan }); }
+    const port = PLACES.map(p => { const [x, y] = way(p.id).end; return { d: dist(G.x, G.y, x, y), note: p.bell, x, y }; }).reduce((a, b) => b.d < a.d ? b : a), bell = { d: port.d, note: port.note, rest: G.phase === 'title' ? 2.5 : 1, pan: Math.sin(turn(az, bearing(G.x, G.y, port.x, port.y)) * D2R) * 0.8 * Math.min(1, port.d / 0.05) };
+    window.Sound.tick({ bell, rough: wx.rough * shelter, rain: wx.rain || 0, snow: wx.snow, pit: Air.ride.pit, roll: Air.ride.rol, slap: Air.ride.slap, house: house && G.phase === 'sail', quiet: moored() && !glide, title: G.phase === 'title', ship: near && { d: near.d, pan: side * 0.8, big: near.kind !== 'fisher', toot: hail }, engine: G.phase === 'sail' || !!glide, speed: G.speed / 8, horn: (G.phase === 'sail' || G.phase === 'title') && wx.vis < 0.9 ? Math.max(0.05, 1 / (1 + hd * hd * 0.5)) * (G.phase === 'title' ? 0.45 : 1) : 0, hornPan: pan }); }
   if (!draw) return;
   const inside = house && G.phase === 'sail', cAz = norm360(az + turn(az, G.heading) * down), cP = pitch + (-60.5 - pitch) * down, cF = fov + (deskFov() - fov) * down, lit = lamp === 'red' ? [.75, .07, .03] : [.95, .72, .45], glow = inside ? 0.10 + 0.50 * down : 1, g = gear(), lamps = G.phase === 'sail' ? lit.map(v => v * glow) : [0, 0, 0], under = G.phase === 'sail';
   const beamOn = g.spot && lamp !== 'red' && (under ? dist(G.x, G.y, ...way(bound.id).end) < 0.8 : glide) && !down, showBoat = !glass && fov > 30 && (G.phase !== 'title' || !!(sea && sea.fine)), Rd = window.Radio.set;

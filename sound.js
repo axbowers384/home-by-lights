@@ -39,11 +39,11 @@ function build(ctx) {
 }
 function fade(on) { if (!A) return; A.on = on; A.out.gain.setTargetAtTime(on ? 1.15 : 0, A.ctx.currentTime, 0.4); }
 /* called every frame.
-   speed 0..1; rough, rain, snow 0..1; pit, roll: how the boat's lying, in radians; slap: the bow has just come down, how hard; house: you're indoors; quiet: tied up
-   horn, hornPan: the foghorn; ship: { d: miles, pan, big, toot }; bell: the nearest harbour's, { d: miles, pan, note: Hz } */
+   speed 0..1; rough, rain, snow 0..1; pit, roll: how the boat's lying, in radians; slap: the bow has just come down, how hard; house: you're indoors; quiet: tied up; title: the title screen, with no engine to talk over
+   horn, hornPan: the foghorn; ship: { d: miles, pan, big, toot }; bell: the nearest harbour's, { d: miles, pan, note: Hz, rest: how much longer than usual between rings } */
 function tick(s) {
   if (!A) return; const t = A.ctx.currentTime, set = (p, v, c = 0.25) => p.setTargetAtTime(v, t, c), r = s.rough || 0, still = s.quiet ? 0.55 : 1, down = clamp(-(s.pit || 0) * 9, -0.5, 1);
-  set(A.wall.frequency, s.house ? 1500 : 16000, 0.2);
+  set(A.wall.frequency, s.house ? 1500 : 16000, 0.2); set(A.outside.gain, s.title ? 1.6 : 1, 0.8);
   set(A.roar.gain, (0.13 + 0.20 * r) * still, 0.8); set(A.wash.gain, (0.012 + 0.040 * r) * still, 0.8); set(A.wind.gain, 0.014 + 0.085 * r * r + 0.03 * (s.snow || 0), 0.9); set(A.rig.gain, Math.max(0, r - 0.5) * 0.10 + 0.012 * (s.snow || 0), 0.9);
   set(A.along.gain, s.speed * (0.105 + 0.07 * down) * (s.house ? 1.5 : 1), 0.12); set(A.af.frequency, 520 + 260 * s.speed + 260 * down, 0.15); set(A.hiss.gain, s.speed * (0.012 + 0.022 * Math.max(0, down)), 0.1);
   set(A.rainAir.gain, 0.038 * (s.rain || 0), 0.6); set(A.rainWood.gain, (s.house ? 0.85 : 0.30) * (s.rain || 0), 0.6); set(A.rf.frequency, s.house ? 1050 : 2600, 0.3);
@@ -57,7 +57,7 @@ function tick(s) {
   if (s.horn > 0.01 && t > A.horn) { A.horn = t + 30; blast([[92, .5], [92.7, .4], [184.6, .22], [277, .1]], 2.6, A.hornIn, 1); }
   /* the swell rings it, so it never keeps time. Tied up, it's only now and then */
   const h = s.bell, close = h ? clamp(1 - h.d / 1.5, 0, 1) : 0; set(A.bg.gain, BELL * close ** 1.5 * (s.quiet ? 0.4 : 1), 0.3);
-  if (close) { set(A.bp.pan, h.pan, 0.2); set(A.bf.frequency, 900 + 5600 * close * close, 0.3); if (t > A.bell) { A.bell = t + (s.quiet ? 9 + Math.random() * 11 : (2.4 + Math.random() * 3) / (0.8 + 0.5 * r)); ring(h.note); } }
+  if (close) { set(A.bp.pan, h.pan, 0.2); set(A.bf.frequency, 900 + 5600 * close * close, 0.3); if (t > A.bell) { A.bell = t + (s.quiet ? 9 + Math.random() * 11 : (2.4 + Math.random() * 3) * (h.rest || 1) / (0.8 + 0.5 * r)); ring(h.note); } }
 }
 /* one swing of the clapper, and often a softer one as it comes back. Each partial: how high above the note, how loud, how many seconds it lasts */
 const BELL = 0.42, PARTIALS = [[0.5, .22, 5], [1, .5, 3.6], [1.19, .3, 2.6], [1.5, .16, 1.9], [2, .4, 1.7], [2.51, .14, 1], [3.01, .16, 0.7], [4.17, .09, 0.4]];
