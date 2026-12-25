@@ -40,7 +40,7 @@ vec3 skyAt(vec3 d){
 
 /* ---------- clouds: a sheet of broken cloud, brighter where there's less of it between you and the moon ---------- */
 const CLOUDS = `
-uniform vec4 uCloud;   /* cover, softness, drift x, drift y */
+uniform vec4 uCloud; uniform float uVeil;   /* cover, softness, drift x, drift y; how far the cloud hides the moon and stars altogether */
 float cden(vec2 q){ float a=fb(q); return a*.66+fb(q*2.9+a*1.6)*.36; }
 vec4 clouds(vec3 d){
   if(d.z<.015) return vec4(0.); float lift=d.z+.085; vec2 q=d.xy/lift*.82+uCloud.zw, m=uMoon.xy/(max(uMoon.z,.06)+.085)*.82+uCloud.zw;
@@ -74,9 +74,9 @@ void main(){
       float bright=exp(-dt*dt*900.)*.5+(.20*pow(vn(vec2(a*5.,1.)),2.)*exp(-dt*2.2)+.10*exp(-dt*9.))+exp(-pow(distance(s,co),2.)*420.)*.35;
       float face=(.80+.26*(fb(q*8.)-.45)+.10*(fb(q*21.)-.45))*(1.-.47*sea)+bright;
       vec3 ball=ri*q.x+up*q.y-uMoon*s.z; float day=smoothstep(-.05,.18,dot(ball,uSun)); 
-      c+=vec3(1.,.955,.88)*face*(day*mix(1.55,.40,smoothstep(.34,.12,uTan.y))+.008)*disc*(1.-.82*cl.a); }
+      c+=vec3(1.,.955,.88)*face*(day*mix(1.55,.40,smoothstep(.34,.12,uTan.y))+.008)*disc*(1.-.82*cl.a)*(1.-uVeil); }
     /* a ring of light in thin haze */
-    float ring=acos(clamp(cm,-1.,1.))/D22; c+=uLit*vec3(.45,.42,.38)*.012*exp(-sq((ring-1.)*(ring<1.?26.:9.)))*clamp(1.4-uVis,0.,.7);
+    float ring=acos(clamp(cm,-1.,1.))/D22; c+=uLit*vec3(.45,.42,.38)*.012*exp(-sq((ring-1.)*(ring<1.?26.:9.)))*clamp(1.4-uVis,0.,.7)*(1.-uVeil);
   } else c=mix(c,cl.rgb,cl.a);
   o=vec4(c,1.);
 }`.replace('D22', '.3840');
@@ -87,7 +87,7 @@ void main(){
   vec3 d=uEq*s.xyz; float z=dot(d,uF); gl_Position=vec4(9,9,9,1); gl_PointSize=1.; vc=vec3(0); if(z<=0.||d.z<=0.) return;
   float mag=mod(s.w,100.)-3., bv=floor(s.w/100.)/10.-.5, ext=clamp(1.-exp(-(d.z-.004)*12.),0.,1.);
   float b=pow(2.512,-(mag-1.))*ext*mix(.10,1.,clamp(uVis*1.4-.4,0.,1.)); b*=1.+.42*(1.-d.z)*sin(uTime*(5.+3.*fract(s.x*91.))+s.y*400.)*(1.-ext*.4);
-  b*=(1.-.8*uLit*pow(max(dot(d,uMoon),0.),6.))*(1.-.97*clouds(d).a)*(1.-.5*uDusk);
+  b*=(1.-.8*uLit*pow(max(dot(d,uMoon),0.),6.))*(1.-.97*clouds(d).a)*(1.-.5*uDusk)*(1.-uVeil);
   vec3 col=mix(vec3(.62,.77,1.),vec3(1.,.94,.84),clamp(bv*1.4,0.,1.)); col=mix(col,vec3(1.,.62,.32),clamp((bv-.8)*1.1,0.,1.));
   float a=pow(clamp(b,0.,12.),.72); vc=col*a*(.66+1.25*(1.-uLit)); float w=1.5+.75*clamp(a,0.,2.2); vc*=1.9/w; gl_PointSize=uPx*w*1.9; gl_Position=vec4(vec2(dot(d,uR),dot(d,uU))/z/uTan,.9999,1.);
 }`;
@@ -453,7 +453,7 @@ function create(canvas, sky, water) {
   let shot = null, frame = 0, cast = null;
 
   function render(s) {
-    frame++; allNow = !!s.all; room = 1; const N = sky.nights[s.night], w = canvas.width, h = canvas.height, asp = w / h, tv = Math.tan(s.fov * D2R / 2) / Math.sqrt(asp), th = tv * asp, t = s.t, seaK = SEA * (s.sea || 1), EQ = eqMatrix(s.hours, N), moon = moonDir(s.hours, N), sun = sunDir(s.hours, N), lit = moonLight(s.hours, N), dusk = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 18.5) / 9)), px = Math.pow(h / 460, 0.8);
+    frame++; allNow = !!s.all; room = 1; const N = sky.nights[s.night], w = canvas.width, h = canvas.height, asp = w / h, tv = Math.tan(s.fov * D2R / 2) / Math.sqrt(asp), th = tv * asp, t = s.t, seaK = SEA * (s.sea || 1), EQ = eqMatrix(s.hours, N), moon = moonDir(s.hours, N), sun = sunDir(s.hours, N), lit = moonLight(s.hours, N) * (1 - (s.dull || 0)), dusk = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 18.5) / 9)), px = Math.pow(h / 460, 0.8);
     targets(w, h, s.ms || 4); if (planetsFor !== s.night) { planetsFor = s.night; gl.bindBuffer(gl.ARRAY_BUFFER, stars.b[0]); gl.bufferSubData(gl.ARRAY_BUFFER, (nStars - 3) * 16, new Float32Array(N.planets.flatMap(([ra, dec, mag], i) => star4(ra, dec, mag, [0.8, 0.6, 1.5][i])))); }
     shadeStep(moon, s.all ? NY : 26);
     /* the boat rides the big waves */
@@ -481,7 +481,7 @@ function create(canvas, sky, water) {
     if (!shot && Math.random() < s.dt / 55 && s.vis > 0.7) { shot = { o: unit(217 + (Math.random() - 0.5) * 150, 75 - Math.random() * 60), r: unit(217, 75), t: 0, l: 0.5 + Math.random() * 0.5 }; }
     if (shot) { shot.t += s.dt / shot.l; for (let i = 0; i < 16; i++) { const f = shot.t * 0.32 - i * 0.0085; if (f < 0) break; const d = mul(EQ, shot.o.map((a, j) => a + (a - shot.r[j]) * f)); if (d[2] > 0) lamp(d.map(k => k * 50000), 9 * zoom, [.8, .92, 1], 1.5 * (1 - i / 16) * Math.sin(Math.min(1, shot.t) * Math.PI), 30); } if (shot.t > 1) shot = null; }
 
-    const wd = [0.0026, 0.0028], cover = s.cover === undefined ? 0.5 : s.cover, all = { uF: Fw, uR: Rt, uU: Up, uTan: [th, tv], uRes: [w, h], uTime: t % 3600, uVis: s.vis, uDusk: dusk, uLit: lit, uAur: s.aurora || 0, uFrost: s.frost || 0, uMoon: moon, uSun: sun, uCam: cam, uCloud: [cover, 0.26, wd[0] * (t % 90000) + 3.1, wd[1] * (t % 90000) + 1.7], uGP: mul(EQ, unit(192.86, 27.13)), uGC: mul(EQ, unit(266.4, -28.94)), uPole: mul(EQ, [0, 0, 1]), uBP: bp, uBA: ba, uBC: bc, uGlow: glow, uOn: on, uHue: hue, uPx: px, uFlip: 1, uDome: 0, uHours: s.hours, uL: I4, uLan: lan, uSpP: s.spot ? [...aboard(s.spot.at), 2.6] : [0, 0, 0, 0], uSpD: [Math.sin(spA) * 0.9997, Math.cos(spA) * 0.9997, -0.022], uIn: s.house ? 1 : 0, uLampP: s.house ? [0, -1.82, 2.74] : [0.05, -1.55, 1.12], uDial: s.dial || [0, 0, 0] };
+    const wd = [0.0026, 0.0028], over = s.over === undefined ? t : s.over, cover = s.cover === undefined ? 0.5 : s.cover, all = { uF: Fw, uR: Rt, uU: Up, uTan: [th, tv], uRes: [w, h], uTime: t % 3600, uVis: s.vis, uDusk: dusk, uLit: lit, uAur: s.aurora || 0, uFrost: s.frost || 0, uMoon: moon, uSun: sun, uCam: cam, uVeil: Math.max(0, Math.min(1, ((s.dull || 0) - 0.1) / 0.6)), uCloud: [cover, 0.26, wd[0] * (over % 90000) + 3.1, wd[1] * (over % 90000) + 1.7], uGP: mul(EQ, unit(192.86, 27.13)), uGC: mul(EQ, unit(266.4, -28.94)), uPole: mul(EQ, [0, 0, 1]), uBP: bp, uBA: ba, uBC: bc, uGlow: glow, uOn: on, uHue: hue, uPx: px, uFlip: 1, uDome: 0, uHours: s.hours, uL: I4, uLan: lan, uSpP: s.spot ? [...aboard(s.spot.at), 2.6] : [0, 0, 0, 0], uSpD: [Math.sin(spA) * 0.9997, Math.cos(spA) * 0.9997, -0.022], uIn: s.house ? 1 : 0, uLampP: s.house ? [0, -1.82, 2.74] : [0.05, -1.55, 1.12], uDial: s.dial || [0, 0, 0] };
     const use = (p, more) => { gl.useProgram(p.p); put(p.u, all); if (more) put(p.u, more); };
 
     /* the dome of the sky, small, for the water and the brass to reflect */
@@ -525,7 +525,7 @@ function create(canvas, sky, water) {
     lampsLit(1); gl.enable(gl.BLEND); gl.depthMask(false); gl.bindBuffer(gl.ARRAY_BUFFER, glows.b[1]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, gdata.subarray(0, n * 8)); use(P.glow); gl.bindVertexArray(glows.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
     if (s.spot) { use(P.beam, { uA: aboard(s.spot.at).map((v, i) => v + [Math.sin(spA), Math.cos(spA), -0.022][i] * 14), uLen: 240, uC: [0.10, 0.095, 0.08].map(v => v * (0.16 + 1.2 * Math.max(0, 1 - s.vis) + (s.rain || 0) + (s.snow || 0))), uB: [Math.sin(spA), Math.cos(spA), -0.022] }); gl.bindVertexArray(beamV.v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 58); }
     /* what's in the air */
-    const air = { uShift: [s.offX, s.offY, eye], uWind: s.wind || [0, 0], uRot: rot, uOrg: org, uHullAt: [org[0], org[1], -eye] }; for (const [k, sn] of [[s.rain || 0, 0], [s.snow || 0, 1]]) if (k > 0.02) { use(P.fall, { ...air, uSnow: sn }); gl.bindVertexArray(fall.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.round(window.Air.DROPS * Math.min(1, k) * (s.ms > 2 ? 1 : 0.6))); }
+    const air = { uShift: [s.offX, s.offY, eye], uWind: s.wind || [0, 0], uBlown: s.blown || [0, 0, t, 1], uRot: rot, uOrg: org, uHullAt: [org[0], org[1], -eye] }; for (const [k, sn] of [[s.rain || 0, 0], [s.snow || 0, 1]]) if (k > 0.02) { use(P.fall, { ...air, uSnow: sn }); gl.bindVertexArray(fall.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.round(window.Air.DROPS * Math.min(2, k) * (s.ms > 2 ? 1 : 0.6))); }
     if (s.showBoat && window.Air.alive) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindBuffer(gl.ARRAY_BUFFER, sprayV.b[1]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, window.Air.drops); use(P.spray, air); gl.bindVertexArray(sprayV.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, window.Air.MAX); }
     if (s.house && s.showBoat && s.wet > 0.02) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); bind('uEnv', gl.TEXTURE_2D, dome.t); use(P.glass, { uRot: rot, uOrg: org, uWet: Math.min(1, s.wet), uWipe: s.wipe === undefined ? -1 : s.wipe, uWarm: s.lamp }); gl.bindVertexArray(glassV.v); gl.drawArrays(gl.TRIANGLES, 0, glassV.n); }
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);

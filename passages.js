@@ -1,5 +1,5 @@
 /* passages.js: where you're going tonight, why, and what might go wrong on the way.
-   deal() makes a passage as plain data: destination, start, date, hour, weather, tide, troubles. */
+   Single trips have a mix of weather you can set. deal() makes a passage as plain data: destination, start, date, hour, weather, tide, troubles. */
 (function () {
 'use strict';
 const { W, H, D2R, LIGHTS, PLACES, STARTS, ODD, elevAt, bearing, dist, reach, tonight, hash, through } = window.World;
@@ -33,23 +33,53 @@ function troubles(to) {
   return out;
 }
 
-/* weather: a is how clear it is at first, b what it turns to, at so many miles run, over so many more; back is when it lifts again; r is how rough the sea is */
-const SPELLS = {
-  closing: () => ({ a: 1, b: 0.45, at: roll(0.8, 2.2), over: 1.1, turn: 'Haze is coming down, so lights will be harder to see.' }),
-  lifting: () => ({ a: 0.45, b: 1, at: roll(0.6, 1.8), over: 1.2, turn: 'The haze is clearing, so you’ll see more lights.' }),
-  rain: () => ({ a: 1, b: 0.55, at: roll(0.4, 1.5), over: 0.35, back: roll(1.3, 2.2), rain: 1, r: roll(0.35, 0.7), turn: 'It’s starting to rain. It’ll pass in a few miles.' }),
-  windy: () => ({ a: 1, b: 1, at: 9, over: 1, r: roll(0.85, 1) }),
-  snow: () => ({ a: 1, b: 0.36, at: roll(0.5, 1.6), over: 0.35, back: roll(1.0, 1.7), snow: 1, turn: 'A snow shower is passing over. It’ll clear in a few miles.' }),
-  clear: () => ({ a: 1, b: 1, at: 9, over: 1, r: roll(0.12, 0.4) }), hazy: () => ({ a: 0.66, b: 0.66, at: 9, over: 1 }), thick: () => ({ a: 0.42, b: 0.42, at: 9, over: 1 })
+/* the weather on a single trip is a mix you can set: five steps, 0 to 4, of cloud, haze, wind, sea and whatever's falling, with a moon, and a way it changes as you go */
+const DIALS = {
+  cloud: { name: 'Cloud', steps: ['Clear', 'Scattered', 'Broken', 'Heavy', 'Overcast'], said: ['Clear', 'Scattered cloud', 'Broken cloud', 'Heavy cloud', 'Overcast'] },
+  haze: { name: 'Haze', steps: ['None', 'Light', 'Hazy', 'Thick', 'Dense'], said: ['', 'light haze', 'haze', 'thick haze', 'dense haze'] },
+  wind: { name: 'Wind', steps: ['Calm', 'Light', 'Fresh', 'Strong', 'Gale'], said: ['no wind', 'a light wind', 'a fresh wind', 'a strong wind', 'a gale'] },
+  sea: { name: 'Sea', steps: ['Smooth', 'Slight', 'Choppy', 'Rough', 'Very rough'], said: ['a smooth sea', 'a slight sea', 'a choppy sea', 'a rough sea', 'a very rough sea'] },
+  wet: { name: 'Rain or snow', steps: ['None', 'Light', 'Steady', 'Heavy', 'Very heavy'], said: ['', 'light', 'steady', 'heavy', 'very heavy'] }
 };
+const KINDS = { rain: 'Rain', sleet: 'Sleet', snow: 'Snow' }, MOON = { none: { name: 'None', skies: [1, 2] }, half: { name: 'Half', skies: [3] }, full: { name: 'Full', skies: [0, 0, 4] } }, moonOf = sky => Object.keys(MOON).find(k => MOON[k].skies.includes(sky));
+/* how far each thing moves by the end, and when: from and to are shares of the way there. Cloud and wind come first, then the rain, and the sea is slowest to get up */
+const TURNS = {
+  steady: { name: 'Stay the same' },
+  building: { name: 'Get worse', by: { cloud: [2, 0.04, 0.45], wind: [2, 0.08, 0.55], haze: [1, 0.2, 0.7], wet: [2, 0.28, 0.75], sea: [2, 0.22, 0.8] }, said: 'It’ll get worse on the way.', turn: 'The weather’s getting worse.' },
+  clearing: { name: 'Clear up', by: { wet: [-3, 0.04, 0.45], haze: [-3, 0.08, 0.6], cloud: [-2, 0.2, 0.7], wind: [-2, 0.12, 0.6], sea: [-2, 0.25, 0.85] }, said: 'It’ll clear up on the way.', turn: 'The weather’s clearing up.' },
+  unsettled: { name: 'Keep changing', said: 'It’ll keep changing on the way.', turn: 'The weather’s changing.' }
+};
+const PLAIN = { cloud: 1, haze: 0, wind: 1, sea: 1, wet: 0, kind: 'rain', turn: 'steady' };
 const NIGHTS = {
-  moon: { name: 'Moonlight', skies: [0, 0, 3, 4], wx: ['clear'] }, dark: { name: 'No moon', skies: [1, 2], wx: ['clear'] }, hazy: { name: 'Hazy', skies: [0, 1, 3, 4], wx: ['hazy'] },
-  thick: { name: 'Thick haze', skies: [0, 2, 3, 4], wx: ['thick'] }, rough: { name: 'Rough sea', skies: [0, 1, 3, 4], wx: ['windy'] }, any: { name: 'Any weather', skies: [0, 1, 2, 3, 4], wx: ['clear', 'clear', 'hazy', 'closing', 'closing', 'lifting', 'snow', 'snow', 'rain', 'rain', 'windy'] }
+  moon: { name: 'Moonlight', skies: [0, 0, 3, 4], mix: () => ({ cloud: pick([0, 1, 1]), sea: pick([0, 1, 1]) }) }, dark: { name: 'No moon', skies: [1, 2], mix: () => ({ cloud: pick([0, 1, 1]), sea: pick([0, 1, 1]) }) }, hazy: { name: 'Hazy', skies: [0, 1, 3, 4], mix: () => ({ haze: 2 }) },
+  thick: { name: 'Thick haze', skies: [0, 2, 3, 4], mix: () => ({ haze: 3, cloud: 2, wind: 0, sea: 0 }) }, rough: { name: 'Rough sea', skies: [0, 1, 3, 4], mix: () => ({ cloud: 2, wind: 3, sea: 3 }) },
+  any: { name: 'Any weather', skies: [0, 1, 2, 3, 4], mix: () => { const wet = pick([0, 0, 0, 0, 1, 2, 3]), wind = pick([0, 1, 1, 2, 2, 3]); return { cloud: wet ? pick([2, 3, 4]) : pick([0, 1, 1, 2, 3]), haze: pick([0, 0, 0, 1, 1, 2, 3]), wind, sea: Math.max(0, Math.min(4, wind + pick([-1, 0, 0, 1]))), wet, kind: pick(['rain', 'rain', 'snow', 'snow', 'sleet']), turn: pick(Object.keys(TURNS)) }; } },
+  own: { name: 'Mix your own' }
 };
-/* what it's like after so many miles: how far you can see, how hard it's snowing or raining, and how rough it is */
+const step5 = v => Math.max(0, Math.min(4, v));
+/* the weather for a trip of so many miles. from: where each thing starts; to: where it ends up; ph: where each is in its comings and goings */
+function brew(mix, miles) {
+  const T = TURNS[mix.turn], to = {}; for (const k in DIALS) to[k] = step5(mix[k] + (T.by ? T.by[k][0] : 0));
+  const same = mix.turn !== 'unsettled' && Object.keys(DIALS).every(k => to[k] === mix[k]), gust = roll(0, 6.28), o = { from: { ...mix }, to, span: miles, same, ph: { wind: gust, sea: gust - 0.7, cloud: roll(0, 6.28), haze: roll(0, 6.28) }, long: roll(2.8, 4), turn: same ? '' : T.turn };
+  o.ph.wet = o.ph.cloud - 0.5; o.a = weather(o, 0).vis; return o;
+}
+const ease = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+/* where each thing has got to, 0 to 4, after so many miles */
+function levels(wx, run) {
+  const { from, to, span } = wx, T = TURNS[from.turn], out = {};
+  for (const k in DIALS) out[k] = T.by ? from[k] + (to[k] - from[k]) * ease(T.by[k][1] * span, T.by[k][2] * span, run) : from.turn === 'unsettled' ? step5(from[k] + ease(0, 0.8, run) * (k === 'haze' ? 1.3 : 1.8) * Math.sin(run / wx.long * 6.28 + wx.ph[k])) : from[k];
+  out.cloud = Math.max(out.cloud, 2 * Math.min(1, out.wet)); return out;                /* nothing falls out of a clear sky */
+}
+/* what the steps mean. clear: how far you can see, as a share of a clear night. The last of these are as thick as it gets while most of the water still has two lights in sight */
+const SCALE = { clear: [1, 0.8, 0.62, 0.45, 0.32], cover: [0.70, 0.53, 0.42, 0.27, 0.06], dull: [0, 0, 0.12, 0.45, 0.80], wind: [0, 0.22, 0.48, 0.78, 1.15], rough: [0, 0.25, 0.5, 0.78, 1], swell: [0.28, 0.68, 1.20, 1.95, 2.80], fall: [0, 0.18, 0.42, 0.72, 1], through: { rain: [1, 0.92, 0.82, 0.68, 0.55], sleet: [1, 0.89, 0.76, 0.60, 0.46], snow: [1, 0.86, 0.70, 0.52, 0.38] } }, MURK = 0.28;
+const at = (a, v) => { const i = Math.min(3, Math.floor(v)); return a[i] + (a[i + 1] - a[i]) * (v - i); };
+function mixed(wx, run) {
+  const L = levels(wx, run), k = wx.from.kind, fall = at(SCALE.fall, L.wet), T = SCALE;
+  return { vis: Math.max(MURK, at(T.clear, L.haze) * at(T.through[k], L.wet)), rain: k === 'rain' ? fall : k === 'sleet' ? fall * 0.6 : 0, snow: k === 'snow' ? fall : k === 'sleet' ? fall * 0.5 : 0, pelt: 0.85 + 0.35 * fall, thick: 1 + fall, rough: at(T.rough, L.sea), swell: at(T.swell, L.sea), wind: at(T.wind, L.wind), cover: at(T.cover, L.cloud), dull: at(T.dull, L.cloud), f: wx.same ? 0 : ease(0, wx.span * 0.35, run) };
+}
+/* what it's like after so many miles: how far you can see, how hard it's snowing or raining, and how rough it is. Deliveries and the lesson have a simpler weather than the mix: a is how clear it is at first, b what it turns to, at so many miles run, over so many more; back is when it lifts again; r is how rough the sea is */
 function weather(wx, run) {
-  const s = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-  let f = s(wx.at, wx.at + wx.over, run); if (wx.back) f *= 1 - s(wx.at + wx.back, wx.at + wx.back + wx.over, run);
+  if (wx.from) return mixed(wx, run); const s = ease; let f = s(wx.at, wx.at + wx.over, run); if (wx.back) f *= 1 - s(wx.at + wx.back, wx.at + wx.back + wx.over, run);
   const thick = wx.a < 0.5 && !wx.snow ? 0.15 : 0; return { vis: wx.a + (wx.b - wx.a) * f, snow: wx.snow ? f : 0, rain: wx.rain ? f : 0, rough: Math.min(1, Math.max(0.05, (wx.r === undefined ? 0.35 - thick : wx.r) + (wx.snow || wx.rain ? 0.3 * f : 0))), f };
 }
 
@@ -78,19 +108,31 @@ function startFor(id, vis) {
 }
 
 let last = '';
-function deal(where, night) {
+function deal(where, night, own) {
   let to = where; if (to === 'any') do to = pick(PLACES).id; while (to === last); last = to;
-  const D = WORDS[to], N = NIGHTS[night], sky = pick(N.skies), wx = SPELLS[pick(N.wx)](), hours = Math.round(roll(...D.hours) * 12) / 12, notices = troubles(to), tide = { flow: Math.random() < 0.5 ? 1 : -1, k: roll(0.65, 1.25), top: hours + roll(-2, 2.5) };
-  tonight(notices, tide); const s = startFor(to, wx.a), by = Math.ceil((hours + s.miles / 7 + 0.42) * 4) / 4;
-  return { to, night, sky, wx, look: looks(sky, wx), hours, by, notices, tide, x: s.x, y: s.y, miles: s.miles };
+  const D = WORDS[to], N = NIGHTS[night], mix = { ...PLAIN, ...(night === 'own' ? own : N.mix()) }, sky = pick(night === 'own' ? MOON[mix.moon].skies : N.skies), hours = Math.round(roll(...D.hours) * 12) / 12, notices = troubles(to), tide = { flow: Math.random() < 0.5 ? 1 : -1, k: roll(0.65, 1.25), top: hours + roll(-2, 2.5) }; mix.moon = moonOf(sky);
+  tonight(notices, tide); const s = startFor(to, brew(mix, 5).a);
+  return settle({ to, night, sky, look: { cover: 0.5, aurora: moonOf(sky) === 'none' && Math.random() < 0.45 ? roll(0.55, 1) : 0, frost: Math.random() < 0.35 ? roll(0.45, 0.85) : 0, sea: 1 }, hours, notices, tide }, mix, s);
+}
+/* put a mix of weather and a starting place into a trip. There's already some snow lying if it's snowing when you start */
+const settle = (p, mix, s) => ({ ...p, wx: brew(mix, s.miles), fallen: mix.kind === 'snow' && mix.wet ? 0.15 + 0.15 * mix.wet : 0, by: Math.ceil((p.hours + s.miles / 7 + 0.42) * 4) / 4, x: s.x, y: s.y, miles: s.miles });
+/* the same trip in different weather. If you couldn't see two lights from where it starts any more, it starts somewhere else */
+function remix(p, mix) {
+  const vis = brew(mix, p.miles).a, sky = moonOf(p.sky) === mix.moon ? p.sky : pick(MOON[mix.moon].skies), seen = LIGHTS.filter(L => L.x === L.cx && L.y === L.cy && reach(L, p.x, p.y, 2.5, vis) > 0.15).length;
+  return settle({ ...p, night: 'own', sky, look: { ...p.look, aurora: mix.moon === 'none' ? p.look.aurora : 0 } }, mix, seen > 1 ? p : startFor(p.to, vis));
 }
 /* the guided trip is always the same one */
 const FIRST = { to: 'enough', night: 'moon', sky: 0, wx: { a: 1, b: 1, at: 99, over: 1 }, look: { cover: 0.5, aurora: 0, frost: 0, sea: 0.9 }, hours: 17.75, by: 19, notices: [], tide: { flow: 1, k: 1, top: 17.6 }, x: 3.9, y: 4.6, miles: 5 };
 /* the weather in plain words, from the weather at the start and what it'll turn into */
-const forecast = P => { const w = P.wx, soon = w.at < 3 ? 'within the hour' : 'later', now = w.a > 0.8 ? 'Clear' : w.a > 0.55 ? 'Hazy' : 'Thick haze'; return `${now}${w.r > 0.75 ? ', with a rough sea' : ''}${w.at > 8 ? '' : w.rain ? `, with rain ${soon}` : w.snow ? `, with snow ${soon}` : w.b > w.a ? `, clearing ${soon}` : `, with haze ${soon}`}. The tide is running ${P.tide.flow > 0 ? 'north-east' : 'south-west'}${P.tide.k > 1.08 ? ', strongly' : P.tide.k < 0.7 ? ', weakly' : ''}.`; };
+const tideSaid = t => `The tide is running ${t.flow > 0 ? 'north-east' : 'south-west'}${t.k > 1.08 ? ', strongly' : t.k < 0.7 ? ', weakly' : ''}.`, and = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0];
+function mixSaid(w) {
+  const m = w.from, S = k => DIALS[k].said[m[k]], bits = [S('haze'), m.wet && `${S('wet')} ${m.kind}`, S('wind'), S('sea')].filter(Boolean);
+  return `${S('cloud')}, with ${and(bits)}.${w.same ? '' : ` ${TURNS[m.turn].said}`}`;
+}
+const forecast = P => { if (P.wx.from) return `${mixSaid(P.wx)} ${tideSaid(P.tide)}`; const w = P.wx, soon = w.at < 3 ? 'within the hour' : 'later', now = w.a > 0.8 ? 'Clear' : w.a > 0.55 ? 'Hazy' : 'Thick haze'; return `${now}${w.r > 0.75 ? ', with a rough sea' : ''}${w.at > 8 ? '' : w.rain ? `, with rain ${soon}` : w.snow ? `, with snow ${soon}` : w.b > w.a ? `, clearing ${soon}` : `, with haze ${soon}`}. ${tideSaid(P.tide)}`; };
 const brief = P => `Sail to ${place(P.to).name.replace(/^The /, 'the ')} by ${clock(P.by)}.`;
-const outlook = P => `${DAYS[P.sky]}, ${clock(P.hours)}, ${MOONS[P.sky]}${P.look && P.look.aurora ? ' and northern lights' : ''}. ${forecast(P)}${P.notices.length ? ` ${P.notices.length === 1 ? 'One light isn’t' : 'Two lights aren’t'} working as listed tonight.` : ''}`;
+const outlook = P => `${DAYS[P.sky]}, ${clock(P.hours)}, ${MOONS[P.sky]}${P.look && P.look.aurora && !(P.wx.from && (P.wx.from.cloud > 2 || P.wx.from.haze > 2)) ? ' and northern lights' : ''}. ${forecast(P)}${P.notices.length ? ` ${P.notices.length === 1 ? 'One light isn’t' : 'Two lights aren’t'} working as listed tonight.` : ''}`;
 const verdict = P => { const m = Math.round((P.by - P.hours) * 60); return m >= 1 ? `You arrived ${m === 1 ? 'one minute' : m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} h ${m % 60} min`} early.` : m >= -1 ? 'You arrived right on time.' : `You arrived ${-m < 60 ? `${-m} minutes` : `${Math.floor(-m / 60)} h ${-m % 60} min`} late.`; };
 
-window.Passages = { troubles, looks, PLACES, WORDS, NIGHTS, FIRST, deal, brief, outlook, forecast, verdict, weather, water, place, clock };
+window.Passages = { DIALS, KINDS, MOON, TURNS, remix, levels, troubles, looks, PLACES, WORDS, NIGHTS, FIRST, deal, brief, outlook, forecast, verdict, weather, water, place, clock };
 })();

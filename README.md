@@ -7,7 +7,7 @@ A night-sailing game for the browser. You're in a small boat with a compass, a p
 There are two ways to play:
 
 - **Deliveries:** five nights of carrying goods and passengers between seven harbours for money. It saves in the browser each time you reach a harbour.
-- **Single trip:** one trip to a harbour you choose, in the weather you choose.
+- **Single trip:** one trip to a harbour you choose, in the weather you choose. Pick a ready-made night, or **Mix your own**: five steps each of cloud, haze, wind, sea, and rain, sleet or snow, with the moon you like. It can stay the same, get worse, clear up or keep changing on the way.
 
 "Show me how to play" is a guided first trip.
 
@@ -54,7 +54,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `game.js` | The boat, bearings, steering, the autopilot, the lesson, arrivals |
 | `world.js` | The islands, depths, lighthouses, harbours, the way in to each one, and tide |
 | `chart.js` | The printed chart and the pencil marks on it |
-| `passages.js` | Single trips: destinations, weather, faulty lights |
+| `passages.js` | Single trips: destinations, the weather mixer and how weather changes on the way, faulty lights |
 | `round.js` | Deliveries: the jobs, the pay and the story that runs through them |
 | `route.js` | Finds a safe way by water for the autopilot and Plot course |
 | `radio.js`, `songs.js` | The radio, and the notes it plays |
