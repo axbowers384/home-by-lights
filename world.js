@@ -202,14 +202,15 @@ for (const L of LIGHTS) if (!L.buoy && !/pier/.test(L.id) && elevAt(L.x, L.y) < 
 LIGHTS.forEach((L, i) => { L.i = i; L.cx = L.x; L.cy = L.y; L.was = { T: L.T, seq: L.seq }; L.ph = hash(i, 7, 99) * L.T; L.ground = L.buoy ? 0 : Math.max(1, elevAt(L.x, L.y)); if (!L.buoy && !/pier/.test(L.id)) L.h = Math.max(L.h, Math.round(L.ground + L.tower)); });
 
 /* ---------- places to go. x, y is where you fetch up; az is the way you're facing; homes: x, y, how many, how far spread ---------- */
+/* bell: the note of the bell at the landing, in Hz. No two are the same */
 const PLACES = [
-  { id: 'enough', name: 'Port Merrin', light: 'front', x: HARBOUR.x, y: HARBOUR.y, az: 50, r: 0.17, on: [HARBOUR.x + 0.13 * Math.sin(50 * D2R), HARBOUR.y + 0.13 * Math.cos(50 * D2R)] },
-  { id: 'thoughts', name: 'Calder Haven', light: 'thoughts', x: 2.45, y: 5.57, az: 288, r: 0.19, on: [2.4, 5.59], homes: [[2.17, 5.7, 13, 0.16], [2.12, 5.62, 5, 0.08]] },
-  { id: 'interim', name: 'Stennay', light: 'interim', x: 4.58, y: 6.48, az: 318, r: 0.18, on: [4.57, 6.52], homes: [[4.6, 6.7, 7, 0.16]] },
-  { id: 'biscuit', name: 'Gull Island', light: 'biscuit', x: 1.3, y: 2.37, az: 268, r: 0.19, on: [1.25, 2.37], homes: [[1.08, 2.4, 2, 0.06]] },
-  { id: 'aunts', name: 'The Sisters', light: 'aunts', x: 2.95, y: 1.97, az: 186, r: 0.17, on: [2.95, 1.92], manor: [2.955, 1.775] },
-  { id: 'nearly', name: 'Dunlin Bay', light: 'jetty', x: 8.35, y: 2.1, az: 160, r: 0.19, on: [8.36, 2.06], homes: [[8.6, 1.92, 12, 0.13], [8.18, 1.92, 5, 0.1]] },
-  { id: 'far', name: 'Seal Rock', light: 'far', x: 6.72, y: 5.5, az: 356, r: 0.17, on: [6.72, 5.54], homes: [[6.68, 5.67, 1, 0.04]] }
+  { id: 'enough', name: 'Port Merrin', bell: 330, light: 'front', x: HARBOUR.x, y: HARBOUR.y, az: 50, r: 0.17, on: [HARBOUR.x + 0.13 * Math.sin(50 * D2R), HARBOUR.y + 0.13 * Math.cos(50 * D2R)] },
+  { id: 'thoughts', name: 'Calder Haven', bell: 392, light: 'thoughts', x: 2.45, y: 5.57, az: 288, r: 0.19, on: [2.4, 5.59], homes: [[2.17, 5.7, 13, 0.16], [2.12, 5.62, 5, 0.08]] },
+  { id: 'interim', name: 'Stennay', bell: 440, light: 'interim', x: 4.58, y: 6.48, az: 318, r: 0.18, on: [4.57, 6.52], homes: [[4.6, 6.7, 7, 0.16]] },
+  { id: 'biscuit', name: 'Gull Island', bell: 587, light: 'biscuit', x: 1.3, y: 2.37, az: 268, r: 0.19, on: [1.25, 2.37], homes: [[1.08, 2.4, 2, 0.06]] },
+  { id: 'aunts', name: 'The Sisters', bell: 494, light: 'aunts', x: 2.95, y: 1.97, az: 186, r: 0.17, on: [2.95, 1.92], manor: [2.955, 1.775] },
+  { id: 'nearly', name: 'Dunlin Bay', bell: 370, light: 'jetty', x: 8.35, y: 2.1, az: 160, r: 0.19, on: [8.36, 2.06], homes: [[8.6, 1.92, 12, 0.13], [8.18, 1.92, 5, 0.1]] },
+  { id: 'far', name: 'Seal Rock', bell: 659, light: 'far', x: 6.72, y: 5.5, az: 356, r: 0.17, on: [6.72, 5.54], homes: [[6.68, 5.67, 1, 0.04]] }
 ];
 
 

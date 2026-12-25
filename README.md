@@ -56,7 +56,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `round.js` | Deliveries: the jobs, the pay and the story that runs through them |
 | `route.js` | Finds a safe way by water for the autopilot and Plot course |
 | `radio.js`, `songs.js` | The radio, and the notes it plays |
-| `sound.js` | Sea, wind, rain, hull, engine and foghorn |
+| `sound.js` | Sea, wind, rain, hull, engine, foghorn and harbour bells |
 | `fine.js`, `water.js`, `models.js` | The full-detail picture |
 | `props.js` | Models of everything that moves: cargo, people, animals, ships and the wheelhouse |
 | `life.js` | Where those things are: the other boats and their lights, your deck, the landings |
