@@ -1,4 +1,4 @@
-/* sound.js: sea, wind, rain, the hull going through the water, a one-cylinder diesel, other ships and one foghorn. All the music comes from the radio (radio.js). */
+/* sound.js: sea, wind, rain, the hull going through the water, a one-cylinder diesel, other ships, one foghorn and the harbour bells. All the music comes from the radio (radio.js). */
 (function () {
 'use strict';
 let A = null;
@@ -33,12 +33,14 @@ function build(ctx) {
   /* a big ship's engines, somewhere near */
   const thrum = gain(0), tp = ctx.createStereoPanner(); { const a = gain(1); lfo(3.1, 0.35, a.gain); for (const [f, v] of [[36, 0.6], [72.6, 0.35], [109, 0.12]]) { const o = ctx.createOscillator(), g = gain(v); o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.connect(a); o.start(); } chain(a, thrum, tp, outside); }
   const hp = ctx.createStereoPanner(), hg = gain(0), hornIn = chain(filt('lowpass', 320), hg, hp, outside);
-  return { ctx, out, outside, wall, roar, wash, wind, rig, along, af, hiss, rainAir, rainWood, rf, eng, eg, ef, thrum, tp, hornIn, hg, hp, white, on: true, horn: 0, lap: 0, creak: 0, load: 0, roll: 0, gain, filt };
+  /* the bell at the nearest harbour: thin and dull a long way off, clear close to */
+  const bp = ctx.createStereoPanner(), bg = gain(0), bf = filt('lowpass', 900, 0.4); chain(bf, bg, bp, outside);
+  return { ctx, out, outside, bf, bg, bp, bell: 0, wall, roar, wash, wind, rig, along, af, hiss, rainAir, rainWood, rf, eng, eg, ef, thrum, tp, hornIn, hg, hp, white, on: true, horn: 0, lap: 0, creak: 0, load: 0, roll: 0, gain, filt };
 }
 function fade(on) { if (!A) return; A.on = on; A.out.gain.setTargetAtTime(on ? 1.15 : 0, A.ctx.currentTime, 0.4); }
 /* called every frame.
    speed 0..1; rough, rain, snow 0..1; pit, roll: how the boat's lying, in radians; slap: the bow has just come down, how hard; house: you're indoors; quiet: tied up
-   horn, hornPan: the foghorn; ship: { d: miles, pan, big, toot } */
+   horn, hornPan: the foghorn; ship: { d: miles, pan, big, toot }; bell: the nearest harbour's, { d: miles, pan, note: Hz } */
 function tick(s) {
   if (!A) return; const t = A.ctx.currentTime, set = (p, v, c = 0.25) => p.setTargetAtTime(v, t, c), r = s.rough || 0, still = s.quiet ? 0.55 : 1, down = clamp(-(s.pit || 0) * 9, -0.5, 1);
   set(A.wall.frequency, s.house ? 1500 : 16000, 0.2);
@@ -53,6 +55,15 @@ function tick(s) {
   const b = s.ship; set(A.thrum.gain, b && b.big ? 0.30 * Math.max(0, 1 - b.d / 0.75) ** 2 : 0, 0.5); if (b) { set(A.tp.pan, b.pan, 0.3); if (b.toot) toot(b); }
   set(A.hg.gain, 0.5 * s.horn, 0.3); set(A.hp.pan, s.hornPan, 0.2);
   if (s.horn > 0.01 && t > A.horn) { A.horn = t + 30; blast([[92, .5], [92.7, .4], [184.6, .22], [277, .1]], 2.6, A.hornIn, 1); }
+  /* the swell rings it, so it never keeps time. Tied up, it's only now and then */
+  const h = s.bell, close = h ? clamp(1 - h.d / 1.5, 0, 1) : 0; set(A.bg.gain, BELL * close ** 1.5 * (s.quiet ? 0.4 : 1), 0.3);
+  if (close) { set(A.bp.pan, h.pan, 0.2); set(A.bf.frequency, 900 + 5600 * close * close, 0.3); if (t > A.bell) { A.bell = t + (s.quiet ? 9 + Math.random() * 11 : (2.4 + Math.random() * 3) / (0.8 + 0.5 * r)); ring(h.note); } }
+}
+/* one swing of the clapper, and often a softer one as it comes back. Each partial: how high above the note, how loud, how many seconds it lasts */
+const BELL = 0.42, PARTIALS = [[0.5, .22, 5], [1, .5, 3.6], [1.19, .3, 2.6], [1.5, .16, 1.9], [2, .4, 1.7], [2.51, .14, 1], [3.01, .16, 0.7], [4.17, .09, 0.4]];
+function ring(note) {
+  if (!A.on) return; const swing = (at, v) => { const t = A.ctx.currentTime + at; for (const [m, a, d] of PARTIALS) { const o = A.ctx.createOscillator(), g = A.gain(0); o.frequency.value = note * m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0004, t + d); o.connect(g); g.connect(A.bf); o.start(t); o.stop(t + d + 0.05); } };
+  swing(0, 0.65 + 0.35 * Math.random()); if (Math.random() < 0.6) swing(0.7 + Math.random() * 0.6, 0.3 + 0.25 * Math.random());
 }
 function blast(notes, long, to, k) { const t = A.ctx.currentTime; for (const [f, v] of notes) { const o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.97, t); o.frequency.linearRampToValueAtTime(f, t + 0.3); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * k, t + 0.35); g.gain.setValueAtTime(v * k, t + long); g.gain.linearRampToValueAtTime(0, t + long + 0.7); o.connect(g); g.connect(to); o.start(t); o.stop(t + long + 0.8); } }
 /* a passing ship lets you know she's seen you */
