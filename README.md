@@ -13,7 +13,7 @@ There are two ways to play:
 
 There are three views, on buttons at the top left (or press V):
 
-- **Wheelhouse:** you're at the wheel. Look down and the chart and the list of lights are on the table. This needs a window at least 861 pixels wide.
+- **Wheelhouse:** you're at the wheel. Press **Look at chart** (or C) and the chart and the list of lights are on the table. This needs a window at least 861 pixels wide.
 - **Boat only:** the open boat, with nothing in the way.
 - **Chart:** the chart and the list stay on screen.
 
@@ -59,6 +59,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `sound.js` | Sea, wind, rain, hull, engine, foghorn and harbour bells |
 | `fine.js`, `water.js`, `models.js` | The full-detail picture |
 | `props.js` | Models of everything that moves: cargo, people, animals, ships and the wheelhouse |
+| `figures.js` | Close-up models of the people, the ship's cat and the goose, for the full-detail picture |
 | `life.js` | Where those things are: the other boats and their lights, your deck, the landings |
 | `air.js` | How the boat rides the waves, and rain, snow, spray and wet windows |
 | `sea.js` | The light picture, for slower machines |
