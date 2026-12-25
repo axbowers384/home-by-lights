@@ -397,9 +397,16 @@ function create(canvas, sky, water) {
   const sd0 = []; for (const s of window.Models.smokes) for (let i = 0; i < 5; i++) sd0.push(...s, i); const smoke = { ...vao(P.smoke, [[QUAD, [['k', 2]]], [new Float32Array(sd0), [['a', 4, 1], ['b', 1, 1]]]]), n: sd0.length / 5 };
   const nStars = sky.stars.length + 3, star4 = (ra, dec, mag, bv) => [...unit(ra, dec), mag + 3 + 100 * Math.round((bv + 0.5) * 10)], sd = sky.stars.flatMap(s => star4(...s)); sd.push(...new Array(12).fill(0)); const stars = vao(P.star, [[new Float32Array(sd), [['s', 4]]]]); let planetsFor = -1;
   const GMAX = 220, gdata = new Float32Array(GMAX * 8), glows = vao(P.glow, [[QUAD, [['k', 2]]], [gdata, [['a', 4, 1], ['b', 4, 1]], gl.DYNAMIC_DRAW]]);
-  const weld = (d, solid) => { const n = d.length / 12, I = new Int32Array(d.buffer, d.byteOffset, d.length), size = 1 << Math.ceil(Math.log2(n * 2 + 2)), T = new Int32Array(size).fill(-1), ix = new Uint32Array(n), out = new Float32Array(d.length), O = new Int32Array(out.buffer); let m = 0;
-    for (let i = 0; i < n; i++) { const o = i * 12; let h = 0; for (let j = 0; j < 12; j++) h = Math.imul(h ^ I[o + j], 0x9E3779B1) ^ h >>> 15; h = (h ^ h >>> 13) & size - 1; for (;;) { const q = T[h]; if (q < 0) { T[h] = m; O.set(I.subarray(o, o + 12), m * 12); ix[i] = m++; break; } let same = true; for (let j = 0; j < 12; j++) if (O[q * 12 + j] !== I[o + j]) { same = false; break; } if (same) { ix[i] = q; break; } h = h + 1 & size - 1; } } return [out.slice(0, m * 12), ix]; };
-  const meshes = new Map(); let allNow = false; const mesh = (k, i) => { let id = k + ':' + i, q = meshes.get(id); if (q) return q; const c = window.Props.closeUp(k, allNow); if (!c && (q = meshes.get('~' + id))) return q; const w = (c || window.Props.parts(k))[i], d = w.data, [vs, ix] = weld(d); q = { ...vao(P.solid, [[vs, SOLID]], ix), n: d.length / 12, solid: w.solid || d.length / 12 }; meshes.set(c ? id : '~' + id, q); return q; }; for (const k of ['shipcat', 'goose']) window.Props.closeUp(k);
+  const weld = window.Props.weld;
+  /* a close-up model goes to the graphics card a part at a time, one a frame, and the simple one stands in until it's all there: sending a whole person at once makes the picture stick */
+  const meshes = new Map(), whole = new Set(); let allNow = false, room = 1;
+  const upload = (id, w) => { const d = w.data, [vs, ix] = w.weld || weld(d), q = { ...vao(P.solid, [[vs, SOLID]], ix), n: d.length / 12, solid: w.solid || d.length / 12 }; meshes.set(id, q); return q; };
+  const mesh = (k, i) => {
+    const id = k + ':' + i; if (whole.has(k)) return meshes.get(id); const c = window.Props.closeUp(k, allNow);
+    if (c) { const free = allNow || !window.Props.hasClose(k); let left = 0; c.forEach((w, j) => { if (meshes.has(k + ':' + j)) return; if (free || room-- > 0) upload(k + ':' + j, w); else left++; }); if (!left) { whole.add(k); return meshes.get(id); } }
+    return meshes.get('~' + id) || upload('~' + id, window.Props.parts(k)[i]);
+  };
+  for (const k of ['shipcat', 'goose']) window.Props.closeUp(k);
   const fall = vao(P.fall, [[QUAD, [['k', 2]]], [window.Air.seeds, [['a', 4, 1]]]]), sprayV = vao(P.spray, [[QUAD, [['k', 2]]], [window.Air.drops, [['a', 4, 1], ['b', 4, 1]], gl.DYNAMIC_DRAW]]), paneD = window.Air.glass(), glassV = { ...vao(P.glass, [[paneD, [['p', 3], ['u', 3]]]]), n: paneD.length / 6 };
   let hullPaint = ''; const repaint = c => { const key = c ? c.join() : ''; if (key === hullPaint) return; hullPaint = key; const d = window.Models.boat(c || undefined).data; gl.bindBuffer(gl.ARRAY_BUFFER, boat.b[0]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); };
   const bd = []; for (let i = 0; i <= 28; i++) bd.push(i / 28, -1, i / 28, 1); const beamV = vao(P.beam, [[new Float32Array(bd), [['k', 2]]]]);
@@ -446,7 +453,7 @@ function create(canvas, sky, water) {
   let shot = null, frame = 0, cast = null;
 
   function render(s) {
-    frame++; allNow = !!s.all; const N = sky.nights[s.night], w = canvas.width, h = canvas.height, asp = w / h, tv = Math.tan(s.fov * D2R / 2) / Math.sqrt(asp), th = tv * asp, t = s.t, seaK = SEA * (s.sea || 1), EQ = eqMatrix(s.hours, N), moon = moonDir(s.hours, N), sun = sunDir(s.hours, N), lit = moonLight(s.hours, N) * (1 - (s.dull || 0)), dusk = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 18.5) / 9)), px = Math.pow(h / 460, 0.8);
+    frame++; allNow = !!s.all; room = 1; const N = sky.nights[s.night], w = canvas.width, h = canvas.height, asp = w / h, tv = Math.tan(s.fov * D2R / 2) / Math.sqrt(asp), th = tv * asp, t = s.t, seaK = SEA * (s.sea || 1), EQ = eqMatrix(s.hours, N), moon = moonDir(s.hours, N), sun = sunDir(s.hours, N), lit = moonLight(s.hours, N) * (1 - (s.dull || 0)), dusk = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 18.5) / 9)), px = Math.pow(h / 460, 0.8);
     targets(w, h, s.ms || 4); if (planetsFor !== s.night) { planetsFor = s.night; gl.bindBuffer(gl.ARRAY_BUFFER, stars.b[0]); gl.bufferSubData(gl.ARRAY_BUFFER, (nStars - 3) * 16, new Float32Array(N.planets.flatMap(([ra, dec, mag], i) => star4(ra, dec, mag, [0.8, 0.6, 1.5][i])))); }
     shadeStep(moon, s.all ? NY : 26);
     /* the boat rides the big waves */
@@ -457,6 +464,7 @@ function create(canvas, sky, water) {
     const cam = [s.x * M, s.y * M, eye], rel = (x, y, z) => { const a = x - cam[0], b = y - cam[1], d = Math.max(Math.hypot(a, b) - 6200, 0); return [a, b, z - d * d / 14900000 - eye]; };
 
     const Z = s.scene ? s.scene({ heave, pit, rol }) : { aboard: [], ashore: [], lights: [], lantern: null }, near0 = [cam[0], cam[1], cam[2]], toCam = m => { const o = m.slice(); o[12] -= near0[0]; o[13] -= near0[1]; o[14] -= near0[2]; return o; }, aboard = p => [0, 1, 2].map(i => br[i] * p[0] + bf[i] * p[1] + bu[i] * p[2] + org[i]);
+    for (const k of Z.soon || []) mesh(k, 0);   // models that will be wanted shortly
     cast = { Fw, Rt, Up, th, tv, aboard }; const lan = Z.lantern && Z.lantern.d < 70 ? [...rel(...Z.lantern.p), Z.lantern.k * Math.min(1, (70 - Z.lantern.d) / 25)] : [0, 0, 0, 0], spA = s.spot ? s.spot.az * D2R : 0;
     /* what's lit, how brightly, and what it lights up */
     const on = new Float32Array(LIGHTS.length), hue = new Float32Array(LIGHTS.length * 3), wet = [], bp = new Float32Array(8), ba = new Float32Array(10), bc = new Int32Array(2), glow = new Float32Array(12); let n = 0; const zoom = Math.pow(60 / s.fov, 0.5);
