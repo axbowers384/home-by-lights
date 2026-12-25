@@ -250,6 +250,26 @@ function tapChart(px, py) {
   hud.addEventListener('pointerup', up); hud.addEventListener('pointercancel', () => { drag = null; });
   hud.addEventListener('wheel', e => { e.preventDefault(); if ((e.deltaY < 0) !== glass && Math.abs(e.deltaY) > 3) setGlass(e.deltaY < 0); }, { passive: false });
 }
+/* the arrow keys look round, and Q and E steer. A keyboard only sends a key a few times a second while it's held, so note what's down and move a little every frame instead: easing in, and easing to a stop.
+   However quick the tap, it counts as LEAST seconds, which is enough to get off a light that's in the sight */
+const KEYS = { arrowleft: ['x', -1], arrowright: ['x', 1], arrowup: ['y', 1], arrowdown: ['y', -1], q: ['w', -1], e: ['w', 1] }, LEAST = 0.1, EASE = 0.07;
+const press = new Map(), going = { x: 0, y: 0, w: 0 }; let settle = false, steered = null, pressedIn = '';      // what's down, and for how long; how fast each is going; look for a light once it stops; the course the keys last set
+function pressKey(k) { k = k.toLowerCase(); const p = press.get(k); if (p) p.up = false; else press.set(k, { t: 0, up: false }); }
+function liftKey(k) { const p = press.get(k.toLowerCase()); if (p) p.up = true; }
+function stopKeys() { press.clear(); going.x = going.y = going.w = 0; settle = false; steered = null; }
+function moveByKeys(dt) {
+  if (pressedIn !== G.phase || $('help').open) { pressedIn = G.phase; held = 0; stopKeys(); return; }
+  const go = { x: 0, y: 0, w: held }, ease = 1 - Math.exp(-dt / EASE);
+  for (const [k, p] of press) { const [way, s] = KEYS[k], d = p.up ? Math.min(dt, Math.max(0, LEAST - p.t)) : dt; go[way] += s * (dt > 0 ? d / dt : 0) * (way === 'w' ? 1 : p.t < 0.35 ? 0.3 : 0.55); p.t += dt; if (p.up && p.t >= LEAST) press.delete(k); }
+  for (const k in going) { going[k] += (Math.max(-1, Math.min(1, go[k])) - going[k]) * ease; if (!go[k] && Math.abs(going[k]) < 0.004) going[k] = 0; }
+  /* looking: so much of the width of the view a second, so it's finer through the binoculars */
+  if (going.x || going.y) {
+    const across = perPx() * vw * dt, dx = going.x * across, dy = going.y * across * 0.6; stirred = now;
+    if (G.phase === 'title') gazeBy(dx, dy); else { if (dx) { lock = null; settle = true; az = norm360(az + dx); } if (dy) pitch = Math.max(house ? -12 : -8, Math.min(80, pitch + dy)); }
+  } else if (settle) { settle = false; tryLock(0.02); }
+  /* steering. If something else sets the course while the wheel is easing to a stop, that wins */
+  if (going.w && G.phase === 'sail') { if (go.w || (steered === G.want && !G.auto && !G.inn)) { turnBy(going.w * 34 * dt); steered = G.want; } else going.w = 0; }
+}
 /* on the title screen you can drag from anywhere, the words included. Once it's a drag, letting go over a button doesn't press it, and the view stays where you leave it */
 const HOMEWARD = 55; let gaze = 0, tilt = 0, swayed = 0, gazing = false;      // degrees round from where it starts; degrees up; the slow drift, which waits while you drag
 const level = () => vw < vh * 0.8 ? -13 : 3;
@@ -313,18 +333,19 @@ $('bSwap').addEventListener('click', () => { const ids = R.stops(G.round, G).map
 for (const [id, k] of [['bPort', -1], ['bStar', 1]]) { const b = $(id); let wait = 0, long = false; b.addEventListener('pointerdown', () => { long = false; wait = setTimeout(() => { held = k; long = true; }, 260); }); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(n, () => { clearTimeout(wait); held = 0; }); b.addEventListener('click', () => { if (!long) turnBy(5 * k); long = false; }); } $('bSteer').addEventListener('click', () => { helm(az); if (!G.throttle) engine(G.pilot ? 2 : 1); });
 addEventListener('keydown', e => {
   if ((e.key === 'r' || e.key === 'R') && !e.metaKey && !e.ctrlKey && !e.altKey && !$('help').open) { e.preventDefault(); window.Radio.show(!window.Radio.open); return; }
-  if (G.phase === 'sail' && !$('help').open && !e.metaKey && !e.ctrlKey && !e.altKey && /^[qe]$/i.test(e.key)) { held = /q/i.test(e.key) ? -1 : 1; e.preventDefault(); return; }
+  if (G.phase === 'sail' && !$('help').open && !e.metaKey && !e.ctrlKey && !e.altKey && /^[qe]$/i.test(e.key)) { if (!e.repeat) pressKey(e.key); e.preventDefault(); return; }
   if (G.phase !== 'sail' && /^m$/i.test(e.key) && !e.repeat && !$('help').open && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); return flipSound(); }
   /* on the title, the arrows look round, except where they already choose a harbour or scroll the words */
-  if (G.phase === 'title' && /^Arrow/.test(e.key) && !$('help').open && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest('input')) { const x = { ArrowLeft: -1, ArrowRight: 1 }[e.key] || 0; if (!x && e.target.closest('#intro')) return; e.preventDefault(); return gazeBy(x * perPx() * vw * 0.035, x ? 0 : e.key === 'ArrowUp' ? 2 : -2); }
+  if (G.phase === 'title' && /^Arrow/.test(e.key) && !$('help').open && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest('input')) { const x = { ArrowLeft: -1, ArrowRight: 1 }[e.key] || 0; if (!x && e.target.closest('#intro')) return; e.preventDefault(); if (!e.repeat) pressKey(e.key); return; }
   if (G.phase !== 'sail' || $('help').open || e.metaKey || e.ctrlKey || e.altKey) return; const t = e.target, btn = t.closest && t.closest('button'), k = e.key; if ((k === ' ' || k === 'Enter') && btn) return;
-  const step = perPx() * vw * 0.035; let used = true;
-  if (k === 'ArrowLeft') { lock = null; az = norm360(az - step); } else if (k === 'ArrowRight') { lock = null; az = norm360(az + step); } else if (k === 'ArrowUp' && !btn) { if (desk) setDesk(0); else pitch = Math.min(80, pitch + 2); } else if (k === 'ArrowDown' && !btn) { pitch = Math.max(house ? -12 : -8, pitch - 2); }
+  let used = true;
+  if (k === 'ArrowUp' && desk && !btn) setDesk(0); else if (/^Arrow(Left|Right)$/.test(k) || (/^Arrow(Up|Down)$/.test(k) && !btn)) { if (!e.repeat) pressKey(k); }
   else if (k === ' ') takeBearing(); else if (k === 'g' || k === 'G') setGlass(!glass); else if (k === 'l' || k === 'L') setLamp(lamp === 'red' ? 'white' : 'red'); else if (k === 's' || k === 'S') { autopilot(false); engine(0); } else if (k === 'f' || k === 'F') engine(2); else if (k === 'b' || k === 'B') setView(wide ? (roomy.matches ? 'house' : 'panels') : 'wide', true); else if ((k === 'v' || k === 'V') && !G.pilot) { const o = roomy.matches ? ['house', 'wide', 'panels'] : ['wide', 'panels']; setView(o[(o.indexOf(house ? 'house' : wide ? 'wide' : 'panels') + 1) % o.length], true); } else if ((k === 'c' || k === 'C') && house) setDesk(!desk); else if (k === 'a' || k === 'A') $('bAuto').click(); else if (k === 'p' || k === 'P') plot(); else if (k === 'm' || k === 'M') $('bSound').click(); else if (k === '?') help(); else if (k === 'Escape') { if (desk) setDesk(0); else if (wide) setWide(false, true); closePop(); if (pending) cancelNaming(); } else used = false;
   if (used) e.preventDefault();
 });
-addEventListener('blur', () => { held = 0; });
-addEventListener('keyup', e => { if (/^[qe]$/i.test(e.key)) held = 0; if (G.phase === 'sail' && /Arrow(Left|Right)/.test(e.key)) tryLock(0.02); });
+addEventListener('blur', () => { held = 0; stopKeys(); });
+/* a Mac doesn't say when a key comes up if Command is down, so Command lets go of everything */
+for (const n of ['keydown', 'keyup']) addEventListener(n, e => { if (e.key === 'Meta') stopKeys(); else if (n === 'keyup') liftKey(e.key); });
 
 /* ---------- the start and the end ---------- */
 let next = null;                                                 // the passage on offer
@@ -452,10 +473,9 @@ function shove(dt, x, y) {
   touchedAt = now; if (!G.auto) { engine(0); G.course = null; G.way = []; G.plotted = 0; G.inn = 0; } G.speed = Math.min(G.speed, 1); return [G.x + bx * step, G.y + by * step];
 }
 function sail(dt) {
-  if (held) turnBy(held * 34 * dt);
   G.speed += Math.max(-3.2 * dt, Math.min(2.6 * dt, SPEED[G.throttle] - G.speed)); const way_ = Math.min(1, G.speed / 3), rate = 1 + (hurry() - 1) * way_, dh = dt * rate / 3600;
   if (G.auto || G.inn) autoSteer(); if (frame % 3 === 0) lookout();
-  const off = turn(G.heading, G.want), r = (17 + 13 * way_) * dt; G.heading = norm360(G.heading + Math.max(-r, Math.min(r, off))); G.hours += dh;
+  const off = turn(G.heading, G.want), r = (17 + 13 * way_) * dt; G.heading = norm360(G.heading + Math.max(-r, Math.min(r, G.auto || G.inn ? off : off * Math.min(1, dt * 5)))); G.hours += dh;
   const s = Math.sin(G.heading * D2R), c = Math.cos(G.heading * D2R), run = G.speed * dh, [u, v] = drift();
   offX += G.speed * 0.9 * dt * s; offY += G.speed * 0.9 * dt * c; G.run += run; let nx = G.x + s * run + u * dh, ny = G.y + c * run + v * dh, slid = null;
   if (nx < 0.06 || ny < 0.06 || nx > W - 0.06 || ny > H - 0.06) { nx = Math.min(W - 0.06, Math.max(0.06, nx)); ny = Math.min(H - 0.06, Math.max(0.06, ny)); if (G.throttle) { engine(0); G.speed = 0; G.course = null; say('That’s the edge of the chart. Turn round.', 9); } }
@@ -544,6 +564,7 @@ function tick(ms) {
 tick.hold = 0;
 const moored = () => G.phase === 'home' || G.phase === 'quay';
 function step(dt, draw = true) {
+  moveByKeys(dt);
   if (G.phase === 'sail') sail(dt); else if (G.phase === 'title') { if (!calm && !gazing) swayed += dt; pitch = level() + tilt; az = norm360(HOMEWARD + gaze + 4 * Math.sin(swayed * 0.05)); put('bHear', audible() ? 'Mute sound' : 'Turn on sound'); } else if (moored()) { az = norm360(az + turn(az, bound.az + (vw > 860 ? 3 : 14)) * Math.min(1, dt * 0.9)); pitch += (0.5 - pitch) * Math.min(1, dt); if (glide) comeIn(dt); }
   if (frame % 2 === 0) look(); const t = now;
   downT = Math.max(0, Math.min(1, downT + (desk ? 1 : -1) * dt / (calm ? 0.01 : 0.75))); down = downT * downT * (3 - 2 * downT);
