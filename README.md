@@ -11,6 +11,8 @@ There are two ways to play:
 
 "Show me how to play" is a guided first trip.
 
+On the title screen, drag or use the left and right arrow keys to look round. The sea, the wind and a distant harbour bell start at your first click or key press, because browsers keep a page silent until then. **Mute sound** (or M) turns them off, and the radio waits until you open it.
+
 There are three views, on buttons at the top left (or press V):
 
 - **Wheelhouse:** you're at the wheel. Press **Look at chart** (or C) and the chart and the list of lights are on the table. This needs a window at least 861 pixels wide.

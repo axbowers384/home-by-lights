@@ -12,7 +12,8 @@ const STATIONS = [
   { id: 'beacon', at: 90, name: 'Beacon', line: 'The navigation beacon at Seal Rock.' }
 ];
 const GAP = 5, AB = Array.from({ length: 92 }, (_, i) => String.fromCharCode(35 + i)).filter(c => c !== '\\' && c !== '`'), AT = Object.fromEntries(AB.map((c, i) => [c, i]));
-let R = null, set = { on: true, at: 10, vol: 0.55 }, goal = null, open = false, sky = 0, sig = 1, lists = {}, told = '', aired = '', airUntil = 0;
+let R = null, set = { on: true, at: 10, vol: 0.55 }, goal = null, open = false, sky = 0, sig = 1, lists = {}, told = '', aired = '', airUntil = 0, held = false, asked = false;      // held: kept quiet on the title screen; asked: you've opened it since the page loaded
+const playable = () => set.on && !held;
 /* the dial was laid out differently before carols had a station: keep the volume, and whether it was on */
 try { const s = JSON.parse(localStorage.getItem('enough.dial')), old = JSON.parse(localStorage.getItem('enough.radio')); if (s) set = Object.assign(set, s); else if (old) { set.on = !!old.on; set.vol = old.vol || set.vol; } } catch (e) {}
 const keep = () => { try { localStorage.setItem('enough.dial', JSON.stringify(set)); } catch (e) {} };
@@ -74,36 +75,37 @@ const DIT = 0.11, MORSE = (() => { const o = []; let t = 0; for (const c of ['..
 function send(t) { if (R.beat > t + 30) R.beat = 0; if (R.beat < t - 18) R.beat = t + 0.2; while (R.beat < t + 1) { for (const [a, d] of MORSE) { const g = R.key.gain, u = R.beat + a; g.setValueAtTime(0, u); g.linearRampToValueAtTime(1, u + 0.008); g.setValueAtTime(1, u + d); g.linearRampToValueAtTime(0, u + d + 0.01); } R.beat += 18; } }
 
 /* ---------- called every frame ----------
-   sky: which night; vis, snow: the weather; off: degrees between where you're looking and the beacon; d: miles from it */
+   hold: stay silent, whatever the switch says; sky: which night; vis, snow: the weather; off: degrees between where you're looking and the beacon; d: miles from it */
 const near = () => STATIONS.reduce((a, b) => Math.abs(b.at - set.at) < Math.abs(a.at - set.at) ? b : a), clean = s => clamp(1.25 - Math.abs(set.at - s.at) / 4, 0, 1);
 const loudness = off => 1 - Math.exp(-((off / 17) ** 2));
 function tick(o, dt) {
+  if (!!o.hold !== held) { held = !!o.hold; face(); } const on = playable();
   if (goal !== null) { const k = Math.sign(goal - set.at), step = Math.max(12, Math.abs(goal - set.at) * 2.4) * dt; if (Math.abs(goal - set.at) <= step) { set.at = goal; goal = null; keep(); } else set.at += k * step; face(); }
   if (o.sky !== sky) { sky = o.sky; if (R) { R.st = null; R.base = R.ctx.currentTime; } }
-  const n = near(), q = clean(n); sig = set.on ? q * (n.id === 'beacon' ? loudness(o.off) : 0.55 + 0.45 * o.vis) * (R ? R.drift : 1) : 0;
+  const n = near(), q = clean(n); sig = on ? q * (n.id === 'beacon' ? loudness(o.off) : 0.55 + 0.45 * o.vis) * (R ? R.drift : 1) : 0;
   const S = window.Sound.node && window.Sound.node();
-  if (S && (set.on || R)) {
+  if (S && (on || R)) {
     if (!R || R.ctx !== S.ctx) R = build(S.ctx, S.out); const t = R.ctx.currentTime, ramp = (p, v, c = 0.12) => p.setTargetAtTime(v, t, c);
     if (Math.random() < dt * 0.35) R.aim = o.aerial ? 0.94 + 0.06 * Math.random() : 0.62 + 0.38 * Math.random(); R.drift += (R.aim - R.drift) * Math.min(1, dt * 0.7);
-    ramp(R.set.gain, set.on ? 1.15 * set.vol * set.vol : 0, 0.25); const talk = n.id === 'beacon';
+    ramp(R.set.gain, on ? 1.15 * set.vol * set.vol : 0, 0.25); const talk = n.id === 'beacon';
     ramp(R.fade.gain, talk ? 0 : q * R.drift); ramp(R.loop.gain, talk ? q * 0.30 * loudness(o.off) : 0, 0.09); ramp(R.hiss.gain, (0.010 + 0.05 * (1 - o.vis) + 0.05 * o.snow + 0.015 * (1 - R.drift)) * (o.aerial ? 0.25 : 1) + 0.20 * (1 - q), 0.06);
     const gap = Math.abs(set.at - n.at); ramp(R.wo.frequency, 90 + gap * 330, 0.04); ramp(R.whistle.gain, gap > 0.4 && gap < 8 ? 0.05 * Math.sin(Math.PI * gap / 8) : 0, 0.06);
-    if (set.on && q > 0) { if (talk) { if (R.st !== 'beacon') { hush(); R.st = 'beacon'; } send(t); } else perform(n.id, t); } else if (R.st) { hush(); R.st = null; }
+    if (on && q > 0) { if (talk) { if (R.st !== 'beacon') { hush(); R.st = 'beacon'; } send(t); } else perform(n.id, t); } else if (R.st) { hush(); R.st = null; }
   }
   tell(n, q);
 }
 /* who and what */
-function playing() { if (!set.on) return null; const n = near(); if (clean(n) <= 0 || n.id === 'beacon' || !R || !R.item) return null; const t = (R.ctx.currentTime - R.base) % (programme(n.id) || { total: 1 }).total; return t >= R.item.from - 0.1 && t <= R.item.to ? window.Songs[R.item.id] : null; }
+function playing() { if (!playable()) return null; const n = near(); if (clean(n) <= 0 || n.id === 'beacon' || !R || !R.item) return null; const t = (R.ctx.currentTime - R.base) % (programme(n.id) || { total: 1 }).total; return t >= R.item.from - 0.1 && t <= R.item.to ? window.Songs[R.item.id] : null; }
 function tell(n, q) {
   const s = playing(), a = !set.on ? 'Switched off' : q <= 0 ? 'Between stations' : n.id === 'beacon' ? 'Seal Rock radio beacon' : s ? s.t : n.name, b = !set.on ? 'Choose a station to switch it on.' : q <= 0 ? 'Turn the dial, or choose a station.' : n.id === 'beacon' ? 'This is for navigation, not music. Turn the view until the tone fades out. You’re now facing Seal Rock, so press Take bearing. It works in any weather.' : s ? s.by[0].toUpperCase() + s.by.slice(1) + '.' : n.line;
   if (a + b !== told) { told = a + b; $('airWhat').textContent = a; $('airWho').textContent = b; if (s && set.on && a !== aired) { aired = a; airUntil = performance.now() + 7000; $('air').textContent = `Radio: ${s.t}`; } }
-  $('air').hidden = open || performance.now() > airUntil || !set.on; if (open) $('meter').style.transform = `scaleX(${clamp(sig, 0.02, 1).toFixed(2)})`;
+  $('air').hidden = open || performance.now() > airUntil || !playable(); if (open) $('meter').style.transform = `scaleX(${clamp(sig, 0.02, 1).toFixed(2)})`;
 }
 
 /* ---------- the front panel ---------- */
-function face() { $('needle').style.left = set.at + '%'; if (document.activeElement !== $('dial') || goal !== null) $('dial').value = set.at; const n = near(), on = set.on && Math.abs(n.at - (goal === null ? set.at : goal)) < 0.6; for (const b of $('presets').children) b.setAttribute('aria-pressed', on && b.dataset.s === n.id); $('dial').setAttribute('aria-valuetext', on ? n.name : 'Between stations'); $('bAir').setAttribute('aria-pressed', set.on); $('bOff').textContent = set.on ? 'Switch off' : 'Switch on'; }
+function face() { $('needle').style.left = set.at + '%'; if (document.activeElement !== $('dial') || goal !== null) $('dial').value = set.at; const n = near(), on = set.on && Math.abs(n.at - (goal === null ? set.at : goal)) < 0.6; for (const b of $('presets').children) b.setAttribute('aria-pressed', on && b.dataset.s === n.id); $('dial').setAttribute('aria-valuetext', on ? n.name : 'Between stations'); $('bAir').setAttribute('aria-pressed', playable()); $('bOff').textContent = set.on ? 'Switch off' : 'Switch on'; }
 function tune(id) { const s = STATIONS.find(x => x.id === id); if (!s) return; window.Sound.start(); if (!set.on) { set.on = true; set.at = clamp(s.at - 9, 0, 100); } goal = s.at; keep(); face(); }
-function show(v) { open = v; $('wireless').hidden = !v; $('bAir').setAttribute('aria-expanded', v); if (v) { face(); told = ''; } }
+function show(v) { open = v; if (v) asked = true; $('wireless').hidden = !v; $('bAir').setAttribute('aria-expanded', v); if (v) { face(); told = ''; } }
 $('stops').innerHTML = STATIONS.map(s => `<i style="left:${s.at}%"></i>`).join('') + Array.from({ length: 41 }, (_, i) => `<s style="left:${i * 2.5}%"></s>`).join('');
 $('presets').innerHTML = STATIONS.map(s => `<button data-s="${s.id}">${s.name}</button>`).join('');
 $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) tune(b.dataset.s); });
@@ -113,5 +115,5 @@ $('bOff').addEventListener('click', () => { set.on = !set.on; if (set.on) window
 $('bAir').addEventListener('click', () => show(!open)); $('bShut').addEventListener('click', () => { show(false); $('bAir').focus(); });
 $('wireless').addEventListener('keydown', e => { if (e.key === 'Escape') { show(false); $('bAir').focus(); } e.stopPropagation(); });
 face();
-window.Radio = { STATIONS, tick, tune, show, playing, programme, get open() { return open; }, get on() { return set.on; }, beacon: () => set.on && near().id === 'beacon' && clean(near()) > 0.5 && goal === null, forecast: t => { if ($('forecast').textContent !== t) $('forecast').textContent = t; }, get set() { return set; }, get R() { return R; } };
+window.Radio = { STATIONS, tick, tune, show, playing, programme, get open() { return open; }, get on() { return set.on; }, get asked() { return asked; }, beacon: () => set.on && near().id === 'beacon' && clean(near()) > 0.5 && goal === null, forecast: t => { if ($('forecast').textContent !== t) $('forecast').textContent = t; }, get set() { return set; }, get R() { return R; } };
 })();
