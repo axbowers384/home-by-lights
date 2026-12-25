@@ -52,6 +52,11 @@ button[aria-pressed="true"] { background: #23404e; border-color: #4d7689; }
 #ship:not(.fresh) #premise { display: none; }
 #intro #brief { font: 600 21px/1.3 var(--sans); margin-bottom: 7px; max-width: 40ch; } #intro #outlook { font-size: 16px; line-height: 1.4; color: #cfdadb; margin: 0; } #offer { min-height: 118px; }
 #go { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; } #go button { min-height: 48px; } #go button:not(.solid) { background: rgba(7, 16, 22, .55); border-color: rgba(233, 238, 236, .4); }
+/* mixing your own weather: the rest of the title steps aside so you can see the sea */
+#bMixed, .rounding #mixer { display: none; } .mixing :is(#premise, #modes, #wheres, #bOther, #bLed) { display: none !important; } .mixing #bMixed { display: block; } .mixing #intro h1 { display: none; } .mixing #go { position: sticky; bottom: -4px; z-index: 1; margin-top: 8px; padding: 10px 0 4px; }
+#mixer { margin-top: 12px; padding: 10px 14px 13px; border: 1px solid rgba(233, 238, 236, .22); border-radius: 4px; background: rgba(7, 16, 22, .62); text-shadow: none; }
+.dial { display: grid; grid-template-columns: 96px minmax(0, 1fr) 118px; align-items: center; gap: 12px; min-height: 36px; } .dial input { width: 100%; height: 36px; margin: 0; accent-color: #f3dc92; cursor: pointer; } .dial output { color: #f3dc92; }
+#mixer .pips { display: flex; align-items: center; margin: 4px 0; gap: 6px; } #mixer .pips legend { float: left; width: 102px; margin: 0; } #mixer .pips span { min-height: 32px; padding: 0 10px; font-size: 15px; }
 .fresh #bLed { background: #f3dc92 !important; border-color: #f3dc92 !important; color: #0b1419; font-weight: 600; } .fresh #bOther { display: none; }
 #bGo { min-height: 50px; padding: 0 26px; font-size: 18px; text-shadow: none; }
 #home { bottom: auto; top: max(7vh, 20px); width: min(720px, calc(100% - 40px)); }
@@ -196,6 +201,8 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 }
 @media (max-height: 620px) and (min-width: 861px) { #hint { padding-block: 5px; min-height: 32px; } #helm { padding-block: 6px; } #strip { height: 34px; } }
 @media (prefers-reduced-motion: reduce) { .point { box-shadow: 0 0 0 4px #f3dc92; } #list .point, #pop .point { box-shadow: inset 0 0 0 4px var(--magenta); } *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (max-width: 560px) { .dial { grid-template-columns: 84px minmax(0, 1fr) 104px; gap: 8px; } #mixer .pips legend { width: 86px; } #mixer .pips:last-child legend { width: 100%; } #mixer .pips span { padding: 0 9px; } }
+@media (max-height: 700px) { .mixing #offer { min-height: 0; } .mixing #go { background: linear-gradient(transparent, rgba(4, 11, 16, .9) 30%); } #mixer { padding-block: 6px; } .dial { min-height: 31px; } .dial input { height: 31px; } }
 @media (max-width: 560px) and (max-height: 720px) { #intro h1 { font-size: 34px; margin-bottom: 9px; } #ship #premise { display: none; } #intro #brief { font-size: 17px; margin-bottom: 4px; } #intro #outlook { font-size: 14px; } .chips { margin-top: 7px; } .chips legend { margin-bottom: 3px; } .chips span { min-height: 34px; } #go button { min-height: 44px; } }
 @media (max-height: 500px) { #peek { display: none; } }
 #sea { transition: opacity .4s ease; }

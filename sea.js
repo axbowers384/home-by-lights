@@ -10,7 +10,7 @@ const LAT = 58.2 * D2R;
 const COMMON = `#version 300 es
 precision highp float; precision highp int;
 uniform vec3 uF, uR, uU; uniform vec2 uTan; uniform vec2 uRes;
-uniform float uTime, uExp, uVis, uDusk, uLit; uniform vec3 uMoon, uSun;   /* uLit: how much light the moon is giving, 0 to 1 */
+uniform float uTime, uExp, uVis, uDusk, uLit; uniform vec3 uMoon, uSun; uniform vec4 uAir;   /* uAir: how broken the cloud is (higher is clearer), how far it has drifted, how thick it is, how high the waves are.  uLit: how much light the moon is giving, 0 to 1 */
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 float fb(vec2 p){ float a=.5,r=0.; for(int i=0;i<5;i++){ r+=a*vn(p); p=mat2(1.6,1.2,-1.2,1.6)*p+7.3; a*=.5; } return r; }
@@ -56,11 +56,11 @@ void main(){
       float band=exp(-g*g*26.)*(.42+.30*l)+exp(-g*g*150.)*.42;
       c+=vec3(.0125,.0148,.0205)*band*(.35+1.5*smoothstep(.30,.75,n))*1.75*(1.-.75*rift)*(1.-uLit/.7)*smoothstep(-.02,.26,d.z)*clamp(uVis*1.6-.6,0.,1.)*(1.-uDusk); }
     /* thin high cloud */
-    vec2 q=d.xy/(d.z+.16); float t=uTime*.0035;
+    vec2 q=d.xy/(d.z+.16); float t=uAir.y*.0035;
     float a=fb(q*vec2(1.1,2.3)+vec2(t,-t)+3.1), b=fb(q*3.6+a*1.7-t*2.);
-    float cl=smoothstep(.44,.86,a*.72+b*.36)*smoothstep(.02,.16,d.z);
+    float cl=smoothstep(uAir.x-.06,uAir.x+.36,a*.72+b*.36)*smoothstep(.02,.16,d.z);
     float m=max(dot(d,uMoon),0.);
-    c=mix(c,vec3(.0125,.0185,.029)*(.32+.68*uLit)+uLit*vec3(.34,.38,.42)*(.13*pow(m,5.)+.34*pow(m,42.)),cl*(.42+.20*uLit));
+    c=mix(c,vec3(.0125,.0185,.029)*(.32+.68*uLit)+uLit*vec3(.34,.38,.42)*(.13*pow(m,5.)+.34*pow(m,42.)),cl*min(.94,.42+.20*uLit+.6*uAir.z));
     /* the moon, lit from where the sun is */
     float R=.0083, cm=dot(d,uMoon);
     if(cm>.999){
@@ -69,7 +69,7 @@ void main(){
       float mare=fb(mq*1.9+vec2(4.2,1.7)); mare=smoothstep(.46,.68,mare+.13*mq.y-.09*mq.x);
       float shade=(1.-.42*mare)*(.93+.12*fb(mq*9.))*(1.-.22*pow(min(r,1.),6.));
       vec3 ball=e1*mq.x+e2*mq.y-uMoon*sqrt(max(1.-min(r*r,1.),0.)); shade*=.022+smoothstep(-.06,.16,dot(ball,uSun));
-      c+=vec3(1.,.955,.87)*shade*1.15*(1.-cl*.35)*disc;
+      c+=vec3(1.,.955,.87)*shade*1.15*(1.-cl*.35)*(1.-clamp((uAir.z-.1)/.6,0.,1.))*disc;
       c+=vec3(.5,.52,.55)*.05*exp(-max(r-1.,0.)*1.1)*(1.-disc)*uLit;
     }
   } else {
@@ -80,7 +80,7 @@ void main(){
     gA=vn(P*.13+3.); gB=vn(P*.43-uTime*.05+31.);
     P+=1.6*vec2(vn(P*.07),vn(P*.07+19.))+.55*vec2(vn(P*.31),vn(P*.31+7.))+.10*vec2(vn(P*1.7),vn(P*1.7+5.));
     ${waveGLSL}
-    S*=gust; V2*=gust;
+    S*=gust*uAir.w; V2*=gust*uAir.w*uAir.w;
     vec3 n=normalize(vec3(-S,1.)); vec3 view=-d;
     float cv=max(dot(n,view),.015);
     float F=.02+.98*pow(1.-cv,5.)/(1.+18.*V2);
@@ -97,6 +97,8 @@ void main(){
       vec3 h=normalize(L+view); vec2 s=-h.xy/h.z-S; float D=exp(-dot(s,s)/(2.*V2))/(6.283*V2);
       float fh=.02+.98*pow(1.-max(dot(h,view),0.),5.);
       c+=uLC[i]*min(fh*D/(4.*gv+.05),30.)*.021*min(tot*tot/(q*q+900.),5.); }
+    /* white water on the crests, once it's rough enough */
+    if(uAir.w>1.12){ float crest=smoothstep(.10,.34,dot(S,vec2(.62,.78))*.5+.42*vn(P*.21+vec2(uTime*.22,-uTime*.3))+.10*uAir.w-.32), lace=smoothstep(.42,.66,fb(P*vec2(1.3,.9)+S*2.)); c+=vec3(.34,.38,.42)*(.10+.90*uLit)*crest*lace*smoothstep(1.12,1.75,uAir.w)*.55*exp(-t/200.); }
     float far=1.-exp(-t/(uVis*9000.));
     c=mix(c,skyAt(vec3(vd*.9999,.004)),far*far*.9);
   }
@@ -111,7 +113,7 @@ void main(){
   float mag=mod(s.w,100.)-3., bv=floor(s.w/100.)/10.-.5;
   float b=pow(2.512,-(mag-1.2))*ext*mix(.35,1.,clamp(uVis,0.,1.));
   float tw=1.+.38*(1.-d.z)*sin(uTime*(5.+3.*fract(s.x*91.))+s.y*400.);
-  b*=tw; float moon=1.-.75*uLit*pow(max(dot(d,uMoon),0.),6.);
+  b*=tw*(1.-clamp((uAir.z-.1)/.6,0.,1.)); float moon=1.-.75*uLit*pow(max(dot(d,uMoon),0.),6.);
   vec3 col=mix(vec3(.70,.82,1.),vec3(1.,.95,.86),clamp(bv*1.4,0.,1.)); col=mix(col,vec3(1.,.70,.42),clamp((bv-.8)*1.1,0.,1.));
   float a=pow(clamp(b,0.,9.),.50)*moon*(uExp*uExp); a*=1.+.55*(1.-uLit); vc=col*min(a*1.7,2.2);
   gl_PointSize=uPx*(3.0+3.0*clamp(a,0.,2.6)); gl_Position=(z>0.&&d.z>0.)?vec4(q,0.,1.):vec4(9,9,9,1);
@@ -337,9 +339,9 @@ function create(canvas, sky) {
     const az = s.az * D2R, rl = az - hd, give = s.fov < 30 ? 0.05 : 0.30 + 0.70 * (s.steady || 0), pt = (s.raw === undefined ? s.pitch : s.raw) * D2R + (Math.cos(rl) * pit + Math.sin(rl) * rol) * give, tilt = (Math.cos(rl) * rol - Math.sin(rl) * pit) * give, cz = Math.cos(az), sz = Math.sin(az), cp = Math.cos(pt), sp = Math.sin(pt), cr = Math.cos(tilt), sr = Math.sin(tilt);
     const F = [sz * cp, cz * cp, sp], R0 = [cz, -sz, 0], U0 = [-sz * sp, -cz * sp, cp];
     const R = R0.map((v, i) => v * cr + U0[i] * sr), U = U0.map((v, i) => v * cr - R0[i] * sr);
-    const EQ = eqMatrix(s.hours, N), moon = moonDir(s.hours, N), sun = sunDir(s.hours, N), lit = moonLight(s.hours, N), dusk = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 18.5) / 9)), eye = heave + arm[2], cam = [s.x * M, s.y * M, eye], I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    const EQ = eqMatrix(s.hours, N), moon = moonDir(s.hours, N), sun = sunDir(s.hours, N), lit = moonLight(s.hours, N) * (1 - (s.dull || 0)), dusk = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 18.5) / 9)), eye = heave + arm[2], cam = [s.x * M, s.y * M, eye], I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     const px = Math.pow(h / 460, 0.7);
-    const set = pr => { gl.useProgram(pr.p); const u = pr.u; if (u.uF) gl.uniform3fv(u.uF, F); if (u.uR) gl.uniform3fv(u.uR, R); if (u.uU) gl.uniform3fv(u.uU, U); if (u.uTan) gl.uniform2f(u.uTan, th, tv); if (u.uRes) gl.uniform2f(u.uRes, w, h); if (u.uTime) gl.uniform1f(u.uTime, s.t % 3600); if (u.uExp) gl.uniform1f(u.uExp, s.adapt * (1 + 0.5 * (1 - lit))); if (u.uLit) gl.uniform1f(u.uLit, lit); if (u.uSun) gl.uniform3fv(u.uSun, sun); if (u.uGP) gl.uniform3fv(u.uGP, mul(EQ, unit(192.86, 27.13))); if (u.uGC) gl.uniform3fv(u.uGC, mul(EQ, unit(266.4, -28.94))); if (u.uVis) gl.uniform1f(u.uVis, s.vis); if (u.uDusk) gl.uniform1f(u.uDusk, dusk); if (u.uMoon) gl.uniform3fv(u.uMoon, moon); if (u.uCam) gl.uniform3fv(u.uCam, cam); if (u.uEye) gl.uniform1f(u.uEye, eye); return u; };
+    const set = pr => { gl.useProgram(pr.p); const u = pr.u; if (u.uF) gl.uniform3fv(u.uF, F); if (u.uR) gl.uniform3fv(u.uR, R); if (u.uU) gl.uniform3fv(u.uU, U); if (u.uTan) gl.uniform2f(u.uTan, th, tv); if (u.uRes) gl.uniform2f(u.uRes, w, h); if (u.uTime) gl.uniform1f(u.uTime, s.t % 3600); if (u.uExp) gl.uniform1f(u.uExp, s.adapt * (1 + 0.5 * (1 - lit))); if (u.uLit) gl.uniform1f(u.uLit, lit); if (u.uSun) gl.uniform3fv(u.uSun, sun); if (u.uGP) gl.uniform3fv(u.uGP, mul(EQ, unit(192.86, 27.13))); if (u.uGC) gl.uniform3fv(u.uGC, mul(EQ, unit(266.4, -28.94))); if (u.uVis) gl.uniform1f(u.uVis, s.vis); if (u.uDusk) gl.uniform1f(u.uDusk, dusk); if (u.uMoon) gl.uniform3fv(u.uMoon, moon); if (u.uCam) gl.uniform3fv(u.uCam, cam); if (u.uEye) gl.uniform1f(u.uEye, eye); if (u.uAir) gl.uniform4f(u.uAir, s.cover === undefined ? 0.5 : s.cover, (s.over === undefined ? s.t : s.over) % 90000, s.dull || 0, Math.max(0.3, Math.min(1.9, Math.pow(s.sea || 1, 0.7)))); return u; };
     const rel = (x, y, z) => { const a = x - cam[0], b = y - cam[1], d = Math.hypot(a, b), o = Math.max(d - 6200, 0); return [a, b, z - o * o / 14900000 - eye]; };
 
     const Z = s.scene ? s.scene({ heave, pit, rol }) : { aboard: [], ashore: [], lights: [], lantern: null }, aboard = p => [0, 1, 2].map(i => br[i] * p[0] + bf[i] * p[1] + bu[i] * p[2] + org[i]); cast = { F, R, U, th, tv, aboard };
@@ -393,11 +395,11 @@ function create(canvas, sky) {
     set(glow); gl.bindVertexArray(vGlow); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
     gl.disable(gl.BLEND); gl.depthMask(true);
 
-    const air = { uShift: [s.offX, s.offY, eye], uWind: s.wind || [0, 0], uRot: rot, uOrg: org, uHullAt: [org[0], org[1], -eye], uIn: s.house ? 1 : 0, uLan: lan, uSpP: kit.uSpP, uSpD: kit.uSpD };
+    const air = { uShift: [s.offX, s.offY, eye], uWind: s.wind || [0, 0], uBlown: s.blown || [0, 0, s.t, 1], uRot: rot, uOrg: org, uHullAt: [org[0], org[1], -eye], uIn: s.house ? 1 : 0, uLan: lan, uSpP: kit.uSpP, uSpD: kit.uSpD };
     if (s.showBoat) { gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); const g = hull(s.paint); more(solid, { ...kit, uBoat: 1, uRot: rot, uOrg: org }); show(g, I4); for (const q of Z.aboard) show(prop(q.k, q.i), q.m); }
     gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
     { let m = 0; for (const q of Z.lights) if (q.boat) { const p = aboard(q.boat), l = Math.hypot(...p); gdata.set([p[0] / l, p[1] / l, p[2] / l, 11 * zoom * px, ...q.c.map(v => Math.min(1, v) * 0.5), -1], m++ * 8); } if (m && s.showBoat) { gl.disable(gl.DEPTH_TEST); gl.bindBuffer(gl.ARRAY_BUFFER, gb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, gdata.subarray(0, m * 8)); set(glow); gl.bindVertexArray(vGlow); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m); if (s.showBoat) gl.enable(gl.DEPTH_TEST); } }
-    for (const [k, sn] of [[s.rain || 0, 0], [s.snow || 0, 1]]) if (k > 0.02) { more(fallP, { ...air, uSnow: sn }); gl.bindVertexArray(vFall.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.round(window.Air.DROPS * Math.min(1, k) * 0.7)); }
+    for (const [k, sn] of [[s.rain || 0, 0], [s.snow || 0, 1]]) if (k > 0.02) { more(fallP, { ...air, uSnow: sn }); gl.bindVertexArray(vFall.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.round(window.Air.DROPS * Math.min(2, k) * 0.7)); }
     if (s.showBoat && window.Air.alive) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindBuffer(gl.ARRAY_BUFFER, vSpray.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, window.Air.drops); more(sprayP, air); gl.bindVertexArray(vSpray.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, window.Air.MAX); }
     if (s.house && s.showBoat && s.wet > 0.02) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); more(glassP, { uRot: rot, uOrg: org, uWet: Math.min(1, s.wet), uWipe: s.wipe === undefined ? -1 : s.wipe, uWarm: s.lamp }); gl.bindVertexArray(vGlass.v); gl.drawArrays(gl.TRIANGLES, 0, paneD.length / 6); }
     gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.DEPTH_TEST);

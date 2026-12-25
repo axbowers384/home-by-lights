@@ -39,10 +39,11 @@ vec3 lantern(vec3 p,vec3 n){ vec3 c=vec3(0);
   if(uLan.w>0.){ vec3 q=uLan.xyz-p; float d=dot(q,q); c+=vec3(1.,.60,.24)*uLan.w*1.5/(d+.7)*(.25+.75*max(dot(n,q)/sqrt(d+1e-3),0.)); }
   if(uSpP.w>0.){ vec3 q=p-uSpP.xyz; float d=length(q); q/=max(d,1e-3); float k=dot(q,uSpD); c+=vec3(1.,.95,.82)*uSpP.w*(smoothstep(.988,.9992,k)+.10*smoothstep(.93,.995,k))/(1.+d*d/16000.)*(.2+.8*max(dot(n,-q),0.)); }
   return c; }`;
+/* uBlown: how far the wind has carried things so far, east and north; how long they've been falling; how fast they're falling now. These are added up as the game goes along, so a change of wind doesn't move every drop at once */
 const FALL_VS = LANT + `
-in vec2 k; in vec4 a; uniform float uSnow, uIn; uniform vec2 uWind; uniform vec3 uShift, uOrg; uniform mat3 uRot; out vec2 q; out vec3 vc; out float al;
+in vec2 k; in vec4 a; uniform float uSnow, uIn; uniform vec2 uWind; uniform vec4 uBlown; uniform vec3 uShift, uOrg; uniform mat3 uRot; out vec2 q; out vec3 vc; out float al;
 void main(){
-  vec3 B=uSnow>.5?vec3(12.,12.,9.):vec3(20.,20.,13.), v=uSnow>.5?vec3(uWind*.45,-1.15-.5*a.w):vec3(uWind*1.1,-8.4-2.*a.w), p=mod(a.xyz*B+v*uTime-uShift,B)-B*.5; if(uSnow>.5) p+=vec3(sin(uTime*.9+a.x*40.),cos(uTime*.8+a.y*40.),0.)*.22;
+  vec3 B=uSnow>.5?vec3(12.,12.,9.):vec3(20.,20.,13.), v=uSnow>.5?vec3(uWind*.45,-1.15-.5*a.w):vec3(uWind*1.1,-8.4-2.*a.w), go=vec3(uBlown.xy*(uSnow>.5?.45:1.1),v.z*uBlown.z), p=mod(a.xyz*B+go-uShift,B)-B*.5; v.z*=uBlown.w; if(uSnow>.5) p+=vec3(sin(uTime*.9+a.x*40.),cos(uTime*.8+a.y*40.),0.)*.22;
   float d=length(p); q=k; vec3 b=transpose(uRot)*(p-uOrg); bool house=uIn>.5&&abs(b.x)<1.03&&b.y>-3.22&&b.y<-1.04&&b.z<3.05; vec3 c=p; float px=2.*uTan.y/uRes.y*d;
   if(uSnow>.5){ float s=(.008+.010*a.w); al=min(1.,s/px*.8); s=max(s,px*.9); c+=(uR*k.x+uU*k.y)*s; }
   else { float w=.0016+.0012*a.w; al=min(1.,w/px*1.2)*.60; w=max(w,px*.80); c+=normalize(cross(v,p))*k.x*w+v*.013*k.y; }
@@ -71,8 +72,8 @@ void main(){
   { float cw=.036, cx=u.x/cw, id=floor(cx), sp=.05+.16*h21(vec2(id,2.)), ph=h21(vec2(id,8.))*7., y=u.y/.70, run=fract(ph+uTime*sp), hd=1.-run*1.25, on=step(1.-w*.55,h21(vec2(id,floor(ph+uTime*sp)))); float wob=.5+.24*sin(y*13.+id*4.)*h21(vec2(id,5.)), dx=(fract(cx)-wob)*cw, dy=(y-hd)*.70; float r=.0062, tr=smoothstep(r*.55,r*.2,abs(dx))*step(0.,dy)*smoothstep(.34,.0,dy); float hdm=smoothstep(r,r*.7,length(vec2(dx,dy*.7))); float a=on*max(hdm,tr*.45); if(a>m){ m=a; n=hdm>tr*.45?vec2(dx,dy*.7)/r:vec2(dx/r*1.6,0.); } }
   vec3 d=normalize(vd); vec3 r=normalize(vec3(d.xy+vec2(-d.y,d.x)*n.x*-1.3,.16-n.y*.42)); vec3 c=n.y>.25?SKY(normalize(vec3(d.xy,.01)))*.12:SKY(normalize(vec3(r.xy,abs(r.z))))*.95; c+=uWarm*.05*smoothstep(.45,.0,length(n-vec2(-.3,.45))); float al=m*(.35+.45*dot(n,n));
   o=KEEP(mix(c*al,vec3(.004),blade),max(al,blade*.96)); }`;
-/* where each drop starts: the same scatter for rain and snow */
-const DROPS = 2600, seeds = (() => { const a = new Float32Array(DROPS * 4); let s = 12345; const r = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; for (let i = 0; i < a.length; i++) a[i] = r(); return a; })();
+/* where each drop starts: the same scatter for rain and snow. There's enough for twice the usual, for the heaviest weather you can mix */
+const DROPS = 2600, seeds = (() => { const a = new Float32Array(DROPS * 8); let s = 12345; const r = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; for (let i = 0; i < a.length; i++) a[i] = r(); return a; })();
 const glass = () => { const o = []; window.Props.PANES.forEach(([c, a, b], i) => { const la = Math.hypot(...a), lb = Math.hypot(...b), P = (s, t) => [c[0] + a[0] * s + b[0] * t, c[1] + a[1] * s + b[1] * t, c[2] + a[2] * s + b[2] * t, s * la + i * 0.0, t * lb, i]; o.push(...P(0, 0), ...P(1, 0), ...P(1, 1), ...P(0, 0), ...P(1, 1), ...P(0, 1)); }); return new Float32Array(o); };
 window.Air = { ride, move, spray, burst, drops: D, MAX, get alive() { return alive; }, get wet() { return wet; }, DROPS, seeds, glass, GLSL: { LANT, FALL_VS, FALL_FS, SPRAY_VS, SPRAY_FS, GLASS_VS, GLASS_FS } };
 })();

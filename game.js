@@ -20,6 +20,7 @@ let az = 55, pitch = 3, lock = null, glass = false, fov = 62, lamp = 'white', ad
 let flashes = 0, wasOn = false, guide = null;                  // flashes counted from the light in the sight; what the pilot is pointing at
 let bound = P.place('enough'), sky = window.Sky.nights[0], wx = { vis: 1, snow: 0, f: 0 };   // tonight's harbour, sky and weather
 const samples = []; const K = LIGHTS.map(() => ({ k: 0, d: 99 }));
+let blown = [0, 0, 0, 1], over = 0;                              // how far the wind has carried the rain, how long it's been falling and how fast; the same for the clouds, in seconds of an ordinary wind
 let baked = null, wetness = 0, shelter = 1, glide = null, metShip = '', metAt = -99;      // the waves, once they're worked out; how wet the windows are; how sheltered it is; coming alongside; the last ship to sound her horn
 let danger = null, turnFirst = null, touchedAt = -99, held = 0;      // land ahead; turn before going on; when you last touched something; a steering button or key held down
 let sea = null, chart = null, pace = 0, last = 0, now = 0, frame = 0, quality = 1, slow = 0;
@@ -256,7 +257,7 @@ const level = () => vw < vh * 0.8 ? -13 : 3;
 function gazeBy(dx, dy) { const p = level(); gaze = norm360(gaze + dx); tilt = Math.max(Math.min(-8, p), Math.min(80, p + tilt + dy)) - p; $('peek').classList.add('done'); }
 {
   const box = $('view'); let d = null, ended = -1e9;
-  box.addEventListener('pointerdown', e => { if (G.phase !== 'title' || !e.isPrimary || e.button || e.target.closest('#tools, #wireless')) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  box.addEventListener('pointerdown', e => { if (G.phase !== 'title' || !e.isPrimary || e.button || e.target.closest('#tools, #wireless, #mixer')) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
   box.addEventListener('pointermove', e => {
     if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (!gazing) { if (Math.hypot(dx, dy) <= 7) return; gazing = true; box.setPointerCapture(d.id); box.classList.add('gazing'); }
     d.x = e.clientX; d.y = e.clientY; const k = perPx() * 1.15; gazeBy(-dx * k, dy * k);
@@ -346,7 +347,24 @@ function begin(led) {
 }
 /* back to the title, with something new on offer */
 const chosen = n => document.querySelector(`[name=${n}]:checked`).value;
-function offer() { next = P.deal(chosen('where'), chosen('night')); showOffer(); }
+function offer() { next = P.deal(chosen('where'), chosen('night'), ownMix()); showOffer(); }
+/* mixing your own weather for a single trip. The sea behind changes as you do, and the last mix you made is kept */
+const MIXED = 'enough.mix', mixNow = () => ({ ...next.wx.from });
+function ownMix() {
+  let m = null; try { m = JSON.parse(localStorage.getItem(MIXED)); } catch (e) {}
+  const ok = m && Object.keys(P.DIALS).every(k => Number.isInteger(m[k]) && m[k] >= 0 && m[k] <= 4) && P.KINDS[m.kind] && P.TURNS[m.turn] && P.MOON[m.moon]; return ok ? m : next && next.wx.from ? mixNow() : { cloud: 2, haze: 1, wind: 2, sea: 2, wet: 0, kind: 'rain', turn: 'steady', moon: 'full' };
+}
+function setMixer(open) { if (open === !$('mixer').hidden) return; $('mixer').hidden = !open; ship.classList.toggle('mixing', open); $('intro').scrollTop = 0; }
+function showMix() {
+  const m = next.wx.from; if (!m) return; for (const k in P.DIALS) { const r = $('d-' + k), word = P.DIALS[k].steps[m[k]], said = k === 'wet' && m.wet ? `${word} ${m.kind}` : word; r.value = m[k]; r.setAttribute('aria-valuetext', said); $('o-' + k).textContent = said; }
+  for (const k of ['moon', 'kind', 'turn']) $(`${k}-${m[k]}`).checked = true;
+}
+function stir(e) {
+  const m = mixNow(), t = e.target; if (t.type === 'range') m[t.name] = +t.value; else m[t.name] = t.value;
+  if (t.name === 'cloud' && m.cloud < 2) m.wet = 0; else if (m.wet && m.cloud < 2) m.cloud = 2;                /* rain needs a cloud */
+  try { localStorage.setItem(MIXED, JSON.stringify(m)); } catch (e) {} $('n-own').checked = true; const was = next.sky; next = P.remix(next, m);
+  sayOffer(); Object.assign(G, { sky: next.sky, wx: next.wx, look: next.look, by: next.by, fallen: next.fallen }); if (next.sky !== was) setNight(G); wx = P.weather(G.wx, 0); look(true);
+}
 /* what you're doing now, in one line */
 const resetHelm = () => { $('bAuto').setAttribute('aria-pressed', false); $('bAuto').textContent = 'Autopilot'; $('bPlot').hidden = false; };
 function goalNow() {
@@ -355,12 +373,13 @@ function goalNow() {
   { const e = !danger && !G.auto && !G.inn && !G.pilot && entry(); $('bNudge').hidden = !danger && !e; put('bNudge', danger ? 'Turn away from land' : e && e.last ? 'Steer for the landing' : 'Steer for the way in'); }
   $('bSwap').hidden = !G.round || R.stops(G.round, G).length < 2; $('bPlot').disabled = !G.dr;
 }
-function showOffer() { $('brief').textContent = P.brief(next); $('outlook').textContent = P.outlook(next); G = Object.assign(fresh(), { to: next.to, sky: next.sky, wx: next.wx, look: next.look, hours: next.hours, by: next.by, tide: next.tide }); setNight(G); look(true); }
-function toTitle() { G.phase = 'title'; gaze = tilt = swayed = 0; glide = null; setDesk(0); unpinTable(); ship.className = 'title'; $('home').hidden = $('log').hidden = true; $('book').hidden = false; lock = null; setGlass(false); setLamp('white'); marks(); R.manifest(null); $('quay').hidden = true; mode === 'round' ? showRound() : offer(); }
+function sayOffer() { $('brief').textContent = P.brief(next); $('outlook').textContent = P.outlook(next); showMix(); }
+function showOffer() { sayOffer(); G = Object.assign(fresh(), { to: next.to, sky: next.sky, wx: next.wx, look: next.look, hours: next.hours, by: next.by, tide: next.tide, fallen: next.fallen || 0 }); setNight(G); look(true); }
+function toTitle() { G.phase = 'title'; setMixer(false); gaze = tilt = swayed = 0; glide = null; setDesk(0); unpinTable(); ship.className = 'title'; $('home').hidden = $('log').hidden = true; $('book').hidden = false; lock = null; setGlass(false); setLamp('white'); marks(); R.manifest(null); $('quay').hidden = true; mode === 'round' ? showRound() : offer(); }
 function marks() { let n = 0; for (const r of document.querySelectorAll('[name=where]')) { const got = !!log[r.value]; n += got; r.nextElementSibling.classList.toggle('got', got); } $('reached').textContent = n ? `Where to? You’ve reached ${n === P.PLACES.length ? 'all 7 harbours' : `${n} of 7 harbours`}.` : 'Where to?'; ship.classList.toggle('fresh', !n); }
 
 /* ---------- the winter round: from quay to quay (round.js knows what's wanted where) ---------- */
-function setMode(m) { mode = m; try { localStorage.setItem('enough.mode', m); } catch (e) {} ship.classList.toggle('rounding', m === 'round'); $('m-' + m).checked = true; if (G.phase === 'title') m === 'round' ? showRound() : offer(); }
+function setMode(m) { mode = m; setMixer(false); try { localStorage.setItem('enough.mode', m); } catch (e) {} ship.classList.toggle('rounding', m === 'round'); $('m-' + m).checked = true; if (G.phase === 'title') m === 'round' ? showRound() : offer(); }
 let kept = null;
 function showRound() {
   kept = R.load(); ship.classList.add('rounding'); $('brief').textContent = kept ? R.where(kept) : 'Carry goods and passengers between seven harbours.'; $('outlook').textContent = kept ? `${kept.count === 1 ? 'One delivery' : `${kept.count} deliveries`} so far, ${kept.good} on time.` : 'Choose jobs at each harbour and deliver them on time. You have five nights to earn as much as you can.';
@@ -549,7 +568,8 @@ function step(dt, draw = true) {
   downT = Math.max(0, Math.min(1, downT + (desk ? 1 : -1) * dt / (calm ? 0.01 : 0.75))); down = downT * downT * (3 - 2 * downT);
   { const busy = !(wide || house) || desk || G.phase !== 'sail' || G.run < 0.02 || now - stirred < 3.5 || glass || guide || window.Radio.open || (note && now < note.until) || $('band').contains(document.activeElement) && document.activeElement.matches(':focus-visible'); document.body.classList.toggle('idle', !busy); dim += ((busy ? 1 : 0) - dim) * Math.min(1, dt * 5); if ((G.auto && now - stirred > 4 || G.inn && now - stirred > 1.2) && G.phase === 'sail' && lock === null) { az = norm360(az + turn(az, G.heading) * Math.min(1, dt * 0.5)); pitch += (3 - pitch) * Math.min(1, dt * 0.5); } }
   /* the sea's state, and how the boat's riding it. It's calmer close in */
-  shelter += ((moored() ? 0.36 : Math.min(1, 0.45 + dist(G.x, G.y, ...way(bound.id).end) * 1.2)) - shelter) * Math.min(1, dt * (dt > 0.5 ? 9 : 0.7)); const swell = (G.look.sea || 1) * (0.55 + 2.0 * Math.pow(wx.rough, 1.35)) * shelter, wind = [6 * (0.25 + wx.rough), 2.6 * (0.25 + wx.rough)];
+  shelter += ((moored() ? 0.36 : Math.min(1, 0.45 + dist(G.x, G.y, ...way(bound.id).end) * 1.2)) - shelter) * Math.min(1, dt * (dt > 0.5 ? 9 : 0.7)); const swell = (wx.swell === undefined ? (G.look.sea || 1) * (0.55 + 2.0 * Math.pow(wx.rough, 1.35)) : wx.swell) * shelter, blow = wx.wind === undefined ? wx.rough : wx.wind, wind = [6 * (0.25 + blow), 2.6 * (0.25 + blow)], pelt = wx.pelt || 1;
+  blown = [blown[0] + wind[0] * dt, blown[1] + wind[1] * dt, blown[2] + pelt * dt, pelt]; over += dt * (wx.wind === undefined ? 1 : 0.5 + 2 * blow);
   Air.move({ t, dt, offX, offY, heading: G.heading, sea: swell * 0.6, speed: G.speed, still: calm, water: baked }); const rainy = (wx.rain || 0) * (calm ? 0.5 : 1); wetness = calm ? 0 : Air.spray({ dt, h: G.heading * D2R, speed: G.speed, wind, rain: wx.rain || 0 });
   Life.traffic(G.sky * 24 + G.hours, G.x, G.y);
   fov += ((glass ? 13 : 62) - fov) * Math.min(1, dt * 9); if (lock !== null) { const L = LIGHTS[lock]; if (K[lock].k < 0.02) lock = null; else { az = norm360(az + turn(az, bearing(G.x, G.y, L.x, L.y)) * Math.min(1, dt * 9)); if (pitch > 10) pitch += (6 - pitch) * dt * 3; } }
@@ -567,12 +587,12 @@ function step(dt, draw = true) {
   { const F = LIGHTS[10], hd = dist(G.x, G.y, F.x, F.y), pan = Math.sin(turn(az, bearing(G.x, G.y, F.x, F.y)) * D2R) * 0.8; window.Radio.tick({ sky: G.sky, vis: wx.vis, snow: Math.max(wx.snow, wx.rain || 0), off: beaconOff(), aerial: gear().aerial, hold: G.phase === 'title' && !window.Radio.asked }, dt);
     const near = Life.ships.reduce((a, b) => !a || b.d < a.d ? b : a, null), side = near ? Math.sin(turn(az, bearing(G.x, G.y, near.x, near.y)) * D2R) : 0, hail = near && near.d < 0.2 && G.phase === 'sail' && (metShip !== near.id || now - metAt > 60); if (near && near.d < 0.3) { if (hail) metShip = near.id; metAt = hail || metShip === near.id ? now : metAt; }
     const port = PLACES.map(p => { const [x, y] = way(p.id).end; return { d: dist(G.x, G.y, x, y), note: p.bell, x, y }; }).reduce((a, b) => b.d < a.d ? b : a), bell = { d: port.d, note: port.note, rest: G.phase === 'title' ? 2.5 : 1, pan: Math.sin(turn(az, bearing(G.x, G.y, port.x, port.y)) * D2R) * 0.8 * Math.min(1, port.d / 0.05) };
-    window.Sound.tick({ bell, rough: wx.rough * shelter, rain: wx.rain || 0, snow: wx.snow, pit: Air.ride.pit, roll: Air.ride.rol, slap: Air.ride.slap, house: house && G.phase === 'sail', quiet: moored() && !glide, title: G.phase === 'title', ship: near && { d: near.d, pan: side * 0.8, big: near.kind !== 'fisher', toot: hail }, engine: G.phase === 'sail' || !!glide, speed: G.speed / 8, horn: (G.phase === 'sail' || G.phase === 'title') && wx.vis < 0.9 ? Math.max(0.05, 1 / (1 + hd * hd * 0.5)) * (G.phase === 'title' ? 0.45 : 1) : 0, hornPan: pan }); }
+    window.Sound.tick({ bell, rough: wx.rough * shelter, wind: wx.wind, rain: wx.rain || 0, snow: wx.snow, pit: Air.ride.pit, roll: Air.ride.rol, slap: Air.ride.slap, house: house && G.phase === 'sail', quiet: moored() && !glide, title: G.phase === 'title', ship: near && { d: near.d, pan: side * 0.8, big: near.kind !== 'fisher', toot: hail }, engine: G.phase === 'sail' || !!glide, speed: G.speed / 8, horn: (G.phase === 'sail' || G.phase === 'title') && wx.vis < 0.9 ? Math.max(0.05, 1 / (1 + hd * hd * 0.5)) * (G.phase === 'title' ? 0.45 : 1) : 0, hornPan: pan }); }
   if (!draw) return;
   const inside = house && G.phase === 'sail', cAz = norm360(az + turn(az, G.heading) * down), cP = pitch + (-60.5 - pitch) * down, cF = fov + (deskFov() - fov) * down, lit = lamp === 'red' ? [.75, .07, .03] : [.95, .72, .45], glow = inside ? 0.10 + 0.50 * down : 1, g = gear(), lamps = G.phase === 'sail' ? lit.map(v => v * glow) : [0, 0, 0], under = G.phase === 'sail';
   const beamOn = g.spot && lamp !== 'red' && (under ? dist(G.x, G.y, ...way(bound.id).end) < 0.8 : glide) && !down, showBoat = !glass && fov > 30 && (G.phase !== 'title' || !!(sea && sea.fine)), Rd = window.Radio.set;
-  sea && sea.render({ t, dt, x: G.x, y: G.y, heading: G.heading, az: cAz, pitch: cP, fov: cF, raw: cP, speed: G.speed, still: calm, ms: quality > 0.75 ? 4 : quality > 0.55 ? 2 : 1, cover: G.look.cover - 0.10 * (wx.rain || 0), aurora: G.look.aurora * Math.max(0, wx.vis * 1.6 - 0.6), frost: Math.max(G.look.frost, G.fallen || 0), sea: swell, hours: G.hours, night: G.sky, vis: wx.vis, adapt, offX, offY, lights, showBoat, lamp: lamps,
-    scene: motion => Life.scene({ G, T: G.round, gear: g, t, dt, motion, house: inside, az: cAz, calm, dockIn: glide ? BERTH - (now - glide.t) : 0 }), house: inside, steady: down, dial: [Rd.at / 100, Rd.on ? 1 : 0, 0], paint: R.paint(G.round), spot: beamOn ? { at: inside ? [0, -0.95, 3.24] : [0, 3.85, 1.68], az: G.heading + Math.max(-75, Math.min(75, turn(G.heading, cAz))) } : null, rain: rainy, snow: wx.snow, wind, wet: wetness, wipe: wx.rain > 0.05 || wetness > 0.3 ? t : -1 });
+  sea && sea.render({ t, dt, x: G.x, y: G.y, heading: G.heading, az: cAz, pitch: cP, fov: cF, raw: cP, speed: G.speed, still: calm, ms: quality > 0.75 ? 4 : quality > 0.55 ? 2 : 1, cover: wx.cover === undefined ? G.look.cover - 0.10 * (wx.rain || 0) : wx.cover, dull: wx.dull || 0, over, blown, aurora: G.look.aurora * Math.max(0, wx.vis * 1.6 - 0.6) * (1 - (wx.dull || 0)), frost: Math.max(G.look.frost, G.fallen || 0), sea: swell, hours: G.hours, night: G.sky, vis: wx.vis, adapt, offX, offY, lights, showBoat, lamp: lamps,
+    scene: motion => Life.scene({ G, T: G.round, gear: g, t, dt, motion, house: inside, az: cAz, calm, dockIn: glide ? BERTH - (now - glide.t) : 0 }), house: inside, steady: down, dial: [Rd.at / 100, Rd.on ? 1 : 0, 0], paint: R.paint(G.round), spot: beamOn ? { at: inside ? [0, -0.95, 3.24] : [0, 3.85, 1.68], az: G.heading + Math.max(-75, Math.min(75, turn(G.heading, cAz))) } : null, rain: rainy * (wx.thick || 1), snow: wx.snow * (wx.thick || 1), wind, wet: wetness, wipe: wx.rain > 0.05 || wetness > 0.3 ? t : -1 });
   if (house && sea) pinTable();
   drawHud(); if (G.phase === 'sail') drawTape();
   if (chart && (G.phase === 'sail' || G.phase === 'truth')) { if (G.phase === 'truth' && reveal < 1) { reveal = Math.min(1, reveal + dt / 3.4); chart.touch(); } if ((G.lines.length > 1 || (guide && guide.aim)) && G.phase === 'sail' && frame % 3 === 0) chart.touch(); chart.draw(G, { t: now, mark: marked, lit: litRow >= 0 ? [litRow] : null, red: lamp === 'red' && G.phase === 'sail', aim: guide && guide.aim, bound: [bound.x, bound.y], entry: G.phase === 'sail' ? bound.id : '', rings: G.phase === 'sail' ? G.round ? ringsNow : [{ x: bound.x, y: bound.y, first: true, label: `Arrive by ${clock(G.by)}` }] : null, reveal, fonts: fontsIn }); }
@@ -580,6 +600,11 @@ function step(dt, draw = true) {
 
 $('wheres').insertAdjacentHTML('beforeend', [...P.PLACES, { id: 'any', name: 'Anywhere' }].map(p => `<label><input type="radio" autocomplete="off" name="where" id="w-${p.id}" value="${p.id}"><span>${p.name}</span></label>`).join(''));
 $('nights').insertAdjacentHTML('beforeend', Object.entries(P.NIGHTS).map(([k, n]) => `<label><input type="radio" autocomplete="off" name="night" id="n-${k}" value="${k}"><span>${n.name}</span></label>`).join(''));
+{
+  const pips = (n, o, title) => `<fieldset class="chips pips"><legend>${title}</legend>${Object.entries(o).map(([k, v]) => `<label><input type="radio" autocomplete="off" name="${n}" id="${n}-${k}" value="${k}"><span>${v.name || v}</span></label>`).join('')}</fieldset>`;
+  $('mixer').innerHTML = pips('moon', P.MOON, 'Moon') + Object.entries(P.DIALS).map(([k, d]) => `<div class="dial"><label for="d-${k}">${d.name}</label><input type="range" autocomplete="off" id="d-${k}" name="${k}" min="0" max="4" step="1"><output id="o-${k}" for="d-${k}"></output></div>`).join('') + pips('kind', P.KINDS, 'Falling as') + pips('turn', P.TURNS, 'On the way');
+  $('mixer').addEventListener('input', stir); $('n-own').addEventListener('click', () => setMixer(true)); $('bMixed').addEventListener('click', () => { setMixer(false); $('n-own').focus(); });
+}
 marks(); { const first = ship.classList.contains('fresh'); $(first ? 'w-enough' : 'w-any').checked = $(first ? 'n-moon' : 'n-any').checked = true; }
 for (const r of document.querySelectorAll('[name=where],[name=night]')) r.addEventListener('change', offer);
 for (const r of document.querySelectorAll('[name=mode]')) r.addEventListener('change', () => { $('bGo').textContent = 'Start'; $('bOther').textContent = 'Different trip'; $('bOther').hidden = false; delete $('bOther').dataset.sure; setMode(r.value); });
@@ -592,7 +617,7 @@ function boot(kept) {
   try { sea = window.Sea.create($('sea'), window.Sky); } catch (e) { console.error(e); }
   if (!sea) { $('intro').insertAdjacentHTML('beforeend', '<p style="margin-top:14px">This browser can’t run the game, because it needs WebGL 2. Try a different one.</p>'); $('bGo').textContent = 'Can’t start'; return; }
   lightSea = sea; $('sea').addEventListener('webglcontextlost', e => { e.preventDefault(); sea = lightSea = fineSea = null; }); $('sea').addEventListener('webglcontextrestored', () => { sea = lightSea = window.Sea.create($('sea'), window.Sky); if (detail === 'full') raiseFine(); });
-  if (ship.classList.contains('fresh')) { next = { ...P.deal('enough', 'moon'), sky: 0, hours: 17.75, by: 19, notices: [] }; tonight([], next.tide); showOffer(); $('m-single').checked = true; } else { let m = 'round'; try { m = localStorage.getItem('enough.mode') || m; } catch (e) {} setMode(m === 'single' ? 'single' : 'round'); }
+  if (ship.classList.contains('fresh')) { next = { ...P.deal('enough', 'moon'), sky: 0, hours: 17.75, by: 19, notices: [] }; next.wx.from.moon = 'full'; tonight([], next.tide); showOffer(); $('m-single').checked = true; } else { let m = 'round'; try { m = localStorage.getItem('enough.mode') || m; } catch (e) {} setMode(m === 'single' ? 'single' : 'round'); }
   look(true); $('bGo').disabled = $('bLed').disabled = false; applyView();
   if (kept && kept.G && kept.G.phase === 'quay' && kept.G.round) atQuay(kept.G.round); else if (kept && kept.G && kept.G.phase === 'sail') { G = Object.assign(fresh(), kept.G); az = kept.az; setNight(G); G.auto = 0; G.way = []; G.plotted = 0; G.course = null; R.manifest(G.round); heads(); goalNow(); ship.className = G.pilot ? 'piloted' : ''; if (G.pilot) PAGE.t = now; applyView(); engine(0); for (const i in G.named) rows[i].querySelector('u').textContent = 'Bearing ' + G.named[i]; look(true); hintNow(); }
   Promise.all(['16px "Old Standard TT"', 'italic 16px "Old Standard TT"', 'bold 16px "Old Standard TT"', '16px "Sofia Sans Semi Condensed"', '16px Kalam'].map(f => document.fonts.load(f))).then(() => { fontsIn = 1; chart.touch(); }).catch(() => {});
