@@ -82,7 +82,7 @@
   </section>
 
   <section id="band" aria-label="Helm">
-    <div id="goal"><p><b id="goalWhat"></b> <span id="goalHow"></span></p><div><button id="bNudge" hidden>Steer for the way in</button><button id="bEbb" hidden>Wait for low water</button><button id="bDesk" title="C">Look at chart</button><button id="bSwap">Change stop</button><button id="bPlot" title="P">Plot course</button><button id="bAuto" aria-pressed="false" title="A">Autopilot</button></div></div>
+    <div id="goal"><p><b id="goalWhat"></b> <span id="goalHow"></span></p><div><button id="bNudge" hidden>Steer for the way in</button><button id="bEbb" hidden>Wait for low water</button><button id="bDesk" title="C">Look at chart</button><button id="bSwap">Change stop</button><button id="bPorts" hidden>Landings</button><button id="bPlot" title="P">Plot course</button><button id="bAuto" aria-pressed="false" title="A">Autopilot</button></div></div>
     <div id="advice"><p id="hint" aria-live="polite"></p><button id="bAshore">Skip the lesson</button></div>
     <div id="strip"><canvas id="tape" aria-hidden="true"></canvas><span id="inSight"></span></div>
     <div id="helm">
@@ -147,7 +147,7 @@
   <p>Choose up to four jobs at a harbour, then deliver each one before its deadline. Late jobs pay half. Harbours close at midnight, and there are five nights. Your progress is saved each time you reach a harbour. You can spend your earnings on the boat at Port Merrin, Dunlin Bay and Calder Haven.</p>
   <h3>Exploring</h3>
   <p><b>Explore</b> has no destination and no deadline. Pick a harbour to start from, go where you like, and land wherever you want. There are eight things out there to find. Some you’ll come across. For others you’ll need a clue: the people on the docks hear things, so land and talk to them, and there may be something faint on the radio. The logbook keeps your clues and what you’ve found, and it’s still there next time you play.</p>
-  <p>Click the chart and choose <b>Autopilot to here</b> to be taken to any place on the water. Some things only show near low water, which is given at the top of the controls.</p>
+  <p>Click the chart and choose <b>Autopilot to here</b> to be taken to any place on the water. Or press <b>Landings</b> and pick one from the list, and the autopilot will take you there and tie up. Some things only show near low water, which is given at the top of the controls.</p>
   <h3>Other boats</h3>
   <p>At night you can tell which way a boat is going from its lights. Red is on its left side and green is on its right. If you see both, it’s coming towards you. If you see only white, it’s going away. They’ll keep clear of you.</p>
   <h3>Radio</h3>
@@ -168,6 +168,13 @@
   <ul id="bookFound"></ul>
   <p id="bookTip" class="small"></p>
   <div class="row"><button id="bForget">Start a new logbook</button><button id="bShutBook" class="solid">Close</button></div>
+</dialog>
+
+<dialog id="ports" aria-labelledby="portsTitle">
+  <h2 id="portsTitle">Landings</h2>
+  <p>Pick one and the autopilot will take you there.</p>
+  <ul id="portList"></ul>
+  <div class="row"><button id="bShutPorts" class="solid">Close</button></div>
 </dialog>
 
 <script src="world.js"></script>
