@@ -181,7 +181,10 @@ function steerFor(x, y) { const n = through(...G.dr, x, y); if (n >= 0) return s
 const target = () => G.free && G.spot ? G.spot : bound.id, where = () => G.free && G.spot ? 'the place you picked' : nm(bound.id);
 const nowhere = () => G.free && !G.spot && !G.left && (say(`${TAP} a place on the chart first, then choose Autopilot to here.`, 8), true);
 function goTo(p) {
-  if (!window.Route.reaches(G.x, G.y, p)) return say('The boat can’t get there. It’s land, or too close to it.', 7);
+  /* on a landing, or on the land right by one: go in to that harbour */
+  const ok = window.Route.reaches(G.x, G.y, p), off = q => dist(...p, ...way(q.id).end), port = PLACES.reduce((a, b) => off(b) < off(a) ? b : a);
+  if (off(port) < (ok ? 0.078 : 0.2)) { bound = port; G.to = port.id; G.near = null; G.spot = null; G.left = true; if (!G.auto) return autopilot(true); G.way = []; autoSteer(true); chart.touch(); note = null; hintNow(); return goalNow(); }
+  if (!ok) return say('The boat can’t get there. It’s land, or too close to it.', 7);
   G.spot = p; if (!G.auto) return autopilot(true); G.way = []; autoSteer(true); chart.touch(); note = null; hintNow(); goalNow();
 }
 /* a course round the land to the next stop, from where you think you are. It makes no allowance for the tide */
@@ -461,7 +464,8 @@ function putOut() {
 /* once a frame, under way */
 function roaming() {
   if (G.hours >= Finds.DAWN) { autopilot(false); engine(0); Finds.sleep(G); G.lines = []; look(true); dip(); say('It’s getting light, so you anchor and sleep until dusk. It’s now 17:30.', 12); }
-  if (!G.left && dist(G.x, G.y, ...way(G.from).end) > dist(...way(G.from).gate, ...way(G.from).end) + 0.4) G.left = true;
+  /* you set out from the outer buoys. Once you're well clear of them, or have turned back in past them, the harbour you came from is somewhere you can land, like any other */
+  if (!G.left) { const w = way(G.from), off = dist(G.x, G.y, ...w.end), out = dist(...w.gate, ...w.end); if (off > out + 0.4 || off < out - 0.05) G.left = true; }
   /* the harbour that matters is the nearest one, unless you're on your way into one */
   if (frame % 20 === 0 && !G.inn && (G.spot || (!G.auto && !G.plotted))) { const off = p => dist(G.x, G.y, ...way(p.id).end), p = PLACES.reduce((a, b) => off(b) < off(a) ? b : a); if (p.id !== bound.id && off(p) < off(bound) - 0.15) { bound = p; G.to = p.id; G.near = null; } }
   if (G.spot && G.auto && dist(G.x, G.y, ...G.spot) < 0.03) { G.spot = null; autopilot(false); engine(0); say('You’re at the place you picked.', 7); }
