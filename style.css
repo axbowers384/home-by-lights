@@ -209,8 +209,13 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 
 /* ---------- exploring ---------- */
 #bLogbook, .roaming #bOther { display: none; } .roaming #bLogbook { display: block; } .mixing #bLogbook { display: none !important; }
+/* talking to somebody on a dock */
+#talk:not([hidden]) { display: block; } #talk { position: absolute; left: max(4vw, 20px); top: 50%; transform: translateY(-50%); width: min(500px, calc(100% - 40px)); max-height: calc(100% - 120px); overflow-y: auto; padding: 18px 20px; border: 1px solid rgba(233, 238, 236, .22); border-radius: 4px; background: rgba(9, 18, 24, .86); }
+#talk h2 { font: 400 30px/1.1 var(--serif); } #talkJob { margin-top: 3px; font-size: 15px; color: #b9c6c8; } #talkText { margin: 14px 0 16px; } #talkText i { display: block; margin-bottom: 8px; color: #f3dc92; } #talkText p { font: 20px/1.42 var(--serif); } #talkText p + p { margin-top: 9px; } #talkNote { margin: -6px 0 14px; font-size: 15px; color: #f3dc92; }
+#talkAsks { display: grid; gap: 7px; } #talkAsks button { min-height: 42px; padding: 8px 13px; text-align: left; white-space: normal; line-height: 1.3; } #talkAsks .old { color: #93a3a7; }
 #found { position: absolute; z-index: 5; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 62px); transform: translateX(-50%); width: min(520px, calc(100% - 32px)); padding: 15px 18px 13px; border: 1px solid #f3dc92; border-radius: 4px; background: rgba(9, 18, 24, .92); }
 #found h2 { font: 400 27px/1.1 var(--serif); } #found p { font-size: 17px; line-height: 1.42; margin-top: 7px; } #found div { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 11px; color: #f3dc92; }
 #logbook ul { list-style: none; } #bookNews li, #bookFound li { padding: 10px 0 11px; border-bottom: 1px solid #c9c6b8; } #bookNews p, #bookFound p { margin-top: 3px; font: 17px/1.42 var(--serif); } #bookFound { margin-top: 14px; } #bookFound b { font: 700 18px/1.2 var(--serif); } #bookFound i { float: right; font: 15px/1.5 var(--hand); color: #3c4046; } #bookNews button { margin-top: 8px; } #bookNews i { display: block; font-size: 15px; color: #4c5559; margin-top: 4px; }
 #bEbb { background: #23404e; border-color: #4d7689; }
+@media (max-width: 860px) { #talk { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 26px); left: 50%; transform: translateX(-50%); max-height: 62%; } #talkText p { font-size: 18px; } }
 @media (max-width: 560px) { #tools { flex-wrap: wrap; } #found p { font-size: 16px; } #found h2 { font-size: 23px; } }

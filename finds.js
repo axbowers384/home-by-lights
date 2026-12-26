@@ -42,19 +42,19 @@ const FINDS = [
     told: 'At {place} there’s talk of a small light drifting about in the South Channel, and of something honking at it.',
     text: 'It must have slid off somebody’s deck. There’s a lantern on one arm of it, still lit, and a goose sitting in the middle. The goose has plainly been at sea for some time and doesn’t want to be rescued.' }
 ];
-const find = id => FINDS.find(f => f.id === id), RUMOURS = ['whales', 'sofa', 'seals', 'light', 'gleam'];
+const find = id => FINDS.find(f => f.id === id);
 /* the bearing of a light from a thing, as you'd write it down */
 const bears = (f, id) => { const L = light(id); return Math.round(bearing(...f.at(), L.cx, L.cy)) % 360; }, deg = b => String(b).padStart(3, '0') + '°';
 const fill = (s, id, place) => s.replace(/\{(\w+)\}/g, (_, k) => k === 'place' ? place || 'the harbour' : deg(bears(find(id === 'float' ? 'wreck' : id), k)));
 
-/* ---------- the logbook ---------- found: when. heard: where you heard of it. ruled: how many of the lines from the radio you've put on the chart */
-const KEY = 'enough.finds', blank = () => ({ found: {}, heard: {}, ruled: 0 }); let book = blank();
+/* ---------- the logbook ---------- found: when. heard: where you heard of it. ruled: how many of the lines from the radio you've put on the chart. said: what you've asked the people on the docks */
+const KEY = 'enough.finds', blank = () => ({ found: {}, heard: {}, said: {}, ruled: 0 }); let book = blank();
 try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && b.found && b.heard) book = Object.assign(blank(), b); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(book)); } catch (e) {} };
 const got = id => !!book.found[id], count = () => FINDS.filter(f => got(f.id)).length;
 function hear(id, place = '') { if (book.heard[id] !== undefined || got(id)) return false; book.heard[id] = place; save(); return true; }
-/* what they tell you when you land. One thing each time, until there's nothing left you haven't heard */
-function rumour(place) { const id = RUMOURS.find(k => !got(k) && book.heard[k] === undefined); if (id) { hear(id, place); return fill(find(id).told, id, place); } return got('steeple') || book.heard.steeple !== undefined ? '' : 'Somebody here has heard tapping on the radio, very faint, between the carols and the beacon.'; }
+/* something you've said to somebody on a dock (talk.js) */
+function note(k) { if (!book.said[k]) { book.said[k] = 1; save(); } }
 const heard = () => FINDS.filter(f => !got(f.id) && book.heard[f.id] !== undefined).map(f => ({ id: f.id, text: fill(f.told, f.id, book.heard[f.id]), left: f.id === 'steeple' ? 2 - book.ruled : 0 }));
 /* the lines on your chart, for things you've been told of and haven't found: a light and its bearing */
 const lines = () => FINDS.filter(f => f.lines && !got(f.id) && book.heard[f.id] !== undefined).flatMap(f => f.lines.slice(0, f.id === 'steeple' ? book.ruled : 2).map(id => ({ i: light(id).i, b: bears(f, id), for: f.id })));
@@ -153,5 +153,5 @@ function scene(G, o, put, lamps) {
 }
 KINDS.netlamp = () => [part('body', k => { k.turn(0, 0, [[.09, 0], [.10, .03], [.07, .05]], 10, C.iron, 4); k.turn(0, 0, [[.06, .05], [.07, .16], [.06, .26]], 10, [5.5, 3.0, 1.1], 10); k.turn(0, 0, [[.09, .26], [.05, .33], [.01, .38]], 10, C.iron, 4); })];
 
-window.Finds = { FINDS, DUSK, DAWN, watch, near, slow, fend, gleam, stray, inSight, scene, setOut, sleep, waitLow, nextLow, bare, height, hear, heard, rumour, lines, unruled, rule, drawn, got, count, fill, get book() { return book; }, forget() { book = blank(); try { localStorage.removeItem(KEY); } catch (e) {} } };
+window.Finds = { FINDS, DUSK, DAWN, watch, near, slow, fend, gleam, stray, inSight, scene, setOut, sleep, waitLow, nextLow, bare, height, hear, heard, note, lines, unruled, rule, drawn, got, count, fill, get book() { return book; }, forget() { book = blank(); try { localStorage.removeItem(KEY); } catch (e) {} } };
 })();
