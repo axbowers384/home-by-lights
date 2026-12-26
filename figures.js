@@ -76,7 +76,7 @@ const low = .44;
 const crease = (x, y, z, s) => { const w = noise(x * 5 + s, y * 5, z * 5) * 1.6; return sin((z * 1.0 + abs(x) * .55 + y * .3) * 58 + w * 3 + s) * .5 + noise(x * 17 + s, y * 17, z * 26) * .5; };
 /* plain: fewer triangles, for people who are always about, like the dockhands */
 function person(o, sat) {
-  const coat = o.coat || C.navy, skin = SKIN[(o.skin || 0) % SKIN.length], hair = o.hair || C.brown, legs = o.legs || C.black, H = o.tall || 1, dz = sat ? -low : 0, fem = !!o.skirt, id = (coat[0] * 91 + (o.skin || 0) * 7 + H * 31) % 10, seam = dim(coat, .55), plain = o.plain ? 1.35 : 1, some = o.plain ? .36 : 1;
+  const coat = o.coat || C.navy, skin = SKIN[(o.skin || 0) % SKIN.length], hair = o.hair || C.brown, legs = o.legs || C.black, H = o.tall || 1, dz = sat ? -low : 0, fem = !!o.skirt, id = o.face || (coat[0] * 91 + (o.skin || 0) * 7 + H * 31) % 10, seam = dim(coat, .55), plain = o.plain ? 1.35 : 1, some = o.plain ? .36 : 1;
   const body = part('body', (k, done) => {
     const b = new Blob(), w = fem ? .90 : 1, Z = v => v + dz;
     b.egg([0, -.022, Z(1.235)], [.160 * w, .112, .185], coat, 16, .05).egg([0, .004, Z(1.06)], [.142 * w, .112, .17], coat, 16, .09).egg([0, -.02, Z(.945)], [.178, .142, .115], coat, 16, .09); if (o.short && !sat) b.egg([0, -.012, .850], [.158, .118, .095], legs, 16, .02);
@@ -93,7 +93,7 @@ function person(o, sat) {
     b.paint = (x, y, z, n, c, m) => m === 16 && c === coat && y < 0 && abs(x) < .0035 && z > Z(.86) && z < Z(1.42) ? [seam, 16] : null;
     b.skin(k, .012 * plain);
     if (!fem) for (let i = 0; i < 4; i++) k.ball([.012, .118 - (i === 0 ? -.004 : 0), Z(1.02 + i * .10)], .0105, C.brass, 4, 8); for (const s of [-1, 1]) k.ball([s * .098, -.108, waist], .010, C.brass, 4, 8);
-    if (o.scarf) scarf(k, o.scarf, dz); done();
+    if (o.scarf) scarf(k, o.scarf, dz); if (o.wear) o.wear(k); done();
   }, [0, 0, 0]);
   const arm = (name, s, pose) => part(name, k => {
     const S = [s * .172, -.012, 1.352 + dz], E = pose === 'lap' ? [s * .245, -.02, 1.115 + dz] : pose === 'up' ? [s * .33, .16, 1.42 + dz] : pose === 'hold' ? [s * .262, .06, 1.10 + dz] : [s * .232, -.02, 1.095 + dz], F = pose === 'lap' ? [s * .105, .235, 1.055 + dz] : pose === 'up' ? [s * .305, .275, 1.585 + dz] : pose === 'hold' ? [s * .125, .265, 1.10 + dz] : [s * .235, .055, .875 + dz], d = unit([F[0] - E[0], F[1] - E[1], F[2] - E[2]]), P = (t, u = 0, v = 0) => { const a = unit(cross(d, abs(d[2]) > .8 ? [1, 0, 0] : [0, 0, 1])), c = cross(a, d); return [0, 1, 2].map(i => F[i] + d[i] * t + a[i] * u + c[i] * v); }, h = o.glove || skin, hm = o.glove ? 16 : 21, b = new Blob();
