@@ -251,7 +251,7 @@ $('pHere').addEventListener('click', () => {
   cv.addEventListener('pointermove', e => { const o = P.get(e.pointerId); if (!o) return; const q = at(e); if (P.size === 1) { moved += Math.hypot(q[0] - o[0], q[1] - o[1]); if (moved > 7) { chart.pan(q[0] - o[0], q[1] - o[1]); if (popAt) closePop(); } } P.set(e.pointerId, q); if (P.size === 2) { const [a, b] = [...P.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap > 0) chart.zoom(g / gap, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); gap = g; closePop(); } });
   const up = e => { if (!P.has(e.pointerId)) return; P.delete(e.pointerId); if (e.type === 'pointerup' && moved <= 7) tapChart(...at(e)); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = at(e); chart.zoom(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.004), x, y); closePop(); }, { passive: false });
-  $('bIn').addEventListener('click', () => { chart.zoom(1.5); closePop(); }); $('bOut').addEventListener('click', () => { chart.zoom(1 / 1.5); closePop(); });
+  $('bIn').addEventListener('click', () => { chart.zoom(1.5); closePop(); }); $('bFar').addEventListener('click', () => { chart.zoom(1 / 1.5); closePop(); });
 }
 function tapChart(px, py) {
   let best = -1, bd = 20; for (const L of LIGHTS) { const d = Math.hypot(chart.X(L.x) - px, chart.Y(L.y) - py); if (d < bd) { bd = d; best = L.i; } }

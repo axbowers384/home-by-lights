@@ -63,7 +63,7 @@ function lighthouse(k, L, x, y, z, lampZ) {
 /* ---------- buoys, drawn about their own waterline so that they can bob ---------- */
 function buoy(k, L) {
   const [a, b] = { S: [C.yellow, C.black], W: [C.yellow, C.black], A: [C.white, C.red] }[L.buoy];
-  k.turn(0, 0, [[0.3, -1.6], [1.0, -1.1], [1.32, -0.3], [1.36, 0.35], [1.28, 0.62], [0.9, 0.72], [0.02, 0.74]], 20, b, 0); k.turn(0, 0, [[1.4, 0.05], [1.4, 0.2]], 20, C.tar, 0);
+  k.turn(0, 0, [[0.3, -1.6], [1.0, -1.1], [1.32, -0.3], [1.36, 0.35], [1.28, 0.62], [0.9, 0.72], [0.02, 0.74]], 44, b, 33); k.turn(0, 0, [[1.4, 0.05], [1.4, 0.2]], 44, C.tar, 33);
   for (let i = 0; i < 4; i++) { const t = i / 4 * TAU + 0.4, u = t + TAU / 4, P = (q, r, z) => [Math.cos(q) * r, Math.sin(q) * r, z]; k.rod(P(t, 0.85, 0.7), P(t, 0.34, 3.2), 0.06, a, 0, 5); for (let j = 0; j < 3; j++) { const r = s => 0.85 - 0.51 * s, z = s => 0.7 + 2.5 * s, s0 = j / 3, s1 = (j + 1) / 3; k.rod(P(t, r(s0), z(s0)), P(u, r(s1), z(s1)), 0.03, a, 0, 4); k.rod(P(t, r(s1), z(s1)), P(u, r(s1), z(s1)), 0.035, a, 0, 4); } }
   for (let i = 0; i < 4; i++) { const t = i / 4 * TAU + 0.4, u = t + TAU / 4; k.quad([Math.cos(t) * 0.68, Math.sin(t) * 0.68, 1.5], [Math.cos(u) * 0.68, Math.sin(u) * 0.68, 1.5], [Math.cos(u) * 0.52, Math.sin(u) * 0.52, 2.3], [Math.cos(t) * 0.52, Math.sin(t) * 0.52, 2.3], L.buoy === 'W' ? a : b, 0); }
   k.turn(0, 0, [[0.4, 3.2], [0.4, 3.32], [0.16, 3.36], [0.16, 3.7]], 12, C.iron, 4); k.turn(0, 0, [[0.13, 3.7], [0.15, 3.85], [0.15, 4.1], [0.1, 4.2], [0.02, 4.24]], 12, [L.i, 0, 0], 9); for (const s of [-1, 1]) k.rod([s * 0.3, 0, 3.3], [s * 0.3, 0, 4.4], 0.025, C.iron, 4, 4); k.rod([-0.3, 0, 4.4], [0.3, 0, 4.4], 0.025, C.iron, 4, 4); k.rod([0, 0, 4.4], [0, 0, 5.9], 0.03, C.iron, 4, 4);

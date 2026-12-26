@@ -85,7 +85,7 @@ function card(heading, dt, rol, calm) {
 
 /* everything for this frame. o: {G, T, gear, t, dt, motion:{pit,rol,heave}, house, calm} */
 function scene(o) {
-  const { G, T, t, dt } = o, aboard = [], ashore = [], lights = [], gear = o.gear || {}, mo = o.motion || { pit: 0, rol: 0, heave: 0 }, bx = G.x * M, by = G.y * M, hd = G.heading * D2R; let lantern = null; if (T !== lastT) { lastT = T; window.Crew.reset(); }
+  const { G, T, t, dt } = o, aboard = [], ashore = [], lights = [], floats = [], gear = o.gear || {}, mo = o.motion || { pit: 0, rol: 0, heave: 0 }, bx = G.x * M, by = G.y * M, hd = G.heading * D2R; let lantern = null; if (T !== lastT) { lastT = T; window.Crew.reset(); }
   const boatM = [Math.cos(hd), -Math.sin(hd), 0, 0, Math.sin(hd), Math.cos(hd), 0, 0, 0, 0, 1, 0, bx, by, mo.heave, 1], onDeck = (k, i, m) => aboard.push({ k, i, m }), onLand = (k, i, m, big) => ashore.push({ k, i, m, big }); let wake = null;
   const moored = G.phase === 'quay' || G.phase === 'home', asleep = !G.free && G.hours >= 24.3;
   /* --- the jobs: crew.js moves them, and the people, on and off --- */
@@ -109,7 +109,7 @@ function scene(o) {
   /* --- the buoys that mark the way in. Where you're bound, a brighter flash runs up the channel towards the landing --- */
   for (const P of PLACES) {
     const w = way(P.id); if (dist(G.x, G.y, ...w.gate) > 1.7) continue; const bound = P.id === G.to, n = w.pairs.length;
-    w.pairs.forEach((q, i) => { for (const [at, kind, c] of [[q.l, 'redmark', R], [q.r, 'greenmark', GR]]) { const x = at[0] * M, y = at[1] * M, d = Math.hypot(x - bx, y - by), k = o.calm ? 0 : 1, m = sit(mo.afloat, x, y, 0, 1, Math.sin(t * 0.9 + x * 0.1) * 0.12 * k, Math.sin(t * 0.8 + y) * 0.07 * k, Math.sin(t * 0.67 + x) * 0.07 * k); if (d < 900) onLand(kind, 0, m, 1); const run = o.calm ? 0.5 : Math.max(0, 1 - Math.abs(((t * 0.8 - i / (n + 1)) % 1 + 1) % 1 - 0.15) / 0.15); lights.push({ p: apply(m, [0, 0, 2.5]), c, k: bound ? 0.62 + 0.75 * run : 0.5, r: 2.6, soft: 200 }); } });
+    w.pairs.forEach((q, i) => { for (const [at, kind, c] of [[q.l, 'redmark', R], [q.r, 'greenmark', GR]]) { const x = at[0] * M, y = at[1] * M, d = Math.hypot(x - bx, y - by), k = o.calm ? 0 : 1, m = mul4(sit(mo.afloat, x, y, 0, 1, Math.sin(t * 0.9 + x * 0.1) * 0.12 * k, Math.sin(t * 0.8 + y) * 0.07 * k, Math.sin(t * 0.67 + x) * 0.07 * k), mat(0, 0, -0.18)); if (d < 160) floats.push({ d, x, y, z: m[14] + 0.18, r: 1, top: 2.0, tip: c === R ? 0.55 : 0.12, c: c === R ? [.50, .042, .03] : [.032, .28, .105] }); if (d < 900) onLand(kind, 0, m, 1); const run = o.calm ? 0.5 : Math.max(0, 1 - Math.abs(((t * 0.8 - i / (n + 1)) % 1 + 1) % 1 - 0.15) / 0.15); lights.push({ p: apply(m, [0, 0, 2.5]), c, k: bound ? 0.62 + 0.75 * run : 0.5, r: 2.6, soft: 200 }); } });
   }
   /* --- things money bought, and what the deliveries changed --- */
   const steer = clamp(turn(G.heading, G.want), -40, 40);
@@ -127,7 +127,7 @@ function scene(o) {
   if (gear.bulbs) for (const b of railing().bulbs) lights.push({ boat: b, c: BULB[b[3]], k: 0.05, r: 0.35, soft: 30, dry: 1 });
   /* --- what there is to find, when you're exploring --- */
   if (G.free) window.Finds.scene(G, { t, calm: o.calm, vis: o.vis, mat, mul4, tilt, living, sit: (...a) => sit(mo.afloat, ...a), pan: p => Math.sin(turn(o.az, bearing(G.x, G.y, p[0], p[1])) * D2R) * 0.8 }, onLand, lights);
-  return { aboard, ashore, lights, lantern, wake, soon: T ? window.Crew.soon(T) : [] };
+  return { aboard, ashore, lights, floats, lantern, wake, soon: T ? window.Crew.soon(T) : [] };
 }
 window.Life = { traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };
 })();
