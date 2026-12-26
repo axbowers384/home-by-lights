@@ -412,7 +412,7 @@ function create(canvas, sky, water) {
   let hullPaint = ''; const repaint = c => { const key = c ? c.join() : ''; if (key === hullPaint) return; hullPaint = key; const d = window.Models.boat(c || undefined).data; gl.bindBuffer(gl.ARRAY_BUFFER, boat.b[0]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); };
   const bd = []; for (let i = 0; i <= 28; i++) bd.push(i / 28, -1, i / 28, 1); const beamV = vao(P.beam, [[new Float32Array(bd), [['k', 2]]]]);
   /* the sea is a disc of rings about you, finest close in */
-  const NA = 420, NR = 196, sea = (() => { const p = new Float32Array(NA * NR * 3), ix = new Uint32Array(NA * (NR - 1) * 6); for (let a = 0; a < NA; a++) for (let r = 0; r < NR; r++) p.set([Math.sin(a / NA * 6.2831853), Math.cos(a / NA * 6.2831853), 0.7 * Math.exp(r / (NR - 1) * Math.log(52000 / 0.7))], (a * NR + r) * 3); let k = 0; for (let a = 0; a < NA; a++) for (let r = 0; r < NR - 1; r++) { const i = a * NR + r, j = (a + 1) % NA * NR + r; ix[k++] = i; ix[k++] = i + 1; ix[k++] = j; ix[k++] = j; ix[k++] = i + 1; ix[k++] = j + 1; } return vao(P.sea, [[p, [['g', 3]]]], ix); })();
+  const NA = 420, NR = 196, R0 = 0.7, FAR = Math.log(52000 / R0), sea = (() => { const p = new Float32Array(NA * NR * 3), ix = new Uint32Array(NA * (NR - 1) * 6); for (let a = 0; a < NA; a++) for (let r = 0; r < NR; r++) p.set([Math.sin(a / NA * 6.2831853), Math.cos(a / NA * 6.2831853), R0 * Math.exp(r / (NR - 1) * FAR)], (a * NR + r) * 3); let k = 0; for (let a = 0; a < NA; a++) for (let r = 0; r < NR - 1; r++) { const i = a * NR + r, j = (a + 1) % NA * NR + r; ix[k++] = i; ix[k++] = i + 1; ix[k++] = j; ix[k++] = j; ix[k++] = i + 1; ix[k++] = j + 1; } return vao(P.sea, [[p, [['g', 3]]]], ix); })();
 
   /* ---------- textures and targets ---------- */
   const tex = (target, set) => { const t = gl.createTexture(); gl.bindTexture(target, t); const q = (k, v) => gl.texParameteri(target, k, v); q(gl.TEXTURE_MIN_FILTER, gl.LINEAR); q(gl.TEXTURE_MAG_FILTER, gl.LINEAR); q(gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); q(gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); set(t, q); return t; };
@@ -452,6 +452,19 @@ function create(canvas, sky, water) {
   const SAMPLERS = new Set([gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW]); for (const k in P) { gl.useProgram(P[k].p); for (const n in P[k].u) if (SAMPLERS.has(P[k].u[n][1])) { if (!(n in unitOf)) unitOf[n] = units++; gl.uniform1i(P[k].u[n][0], unitOf[n]); } }
   const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1], I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nz = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   let shot = null, frame = 0, cast = null;
+  /* where the drawn sea is at a spot, a and b metres east and north of you: the same sums as WATER_VS, between the same corners. (The waves are drawn more coarsely further off, so working from the real ones would leave things above or below the water you see.)
+     Gives the height over a circle r metres across the middle, and how it slopes east and north. Anything that floats should use this */
+  function floating(s, t, seaK) {
+    const step = (lo, hi, v) => { const k = Math.min(1, Math.max(0, (v - lo) / (hi - lo))); return k * k * (3 - 2 * k); }, Q = water.tiles, fr = Q.map(q => (t / q.T % 1) * water.F), seen = new Map();
+    const corner = (i, j) => {
+      const id = i * NA + j; let D = seen.get(id); if (D) return D; const r = R0 * Math.exp(i / (NR - 1) * FAR), x = Math.sin(j / NA * 2 * Math.PI) * r, y = Math.cos(j / NA * 2 * Math.PI) * r, sp = r * 0.055, k = (0.18 + 0.82 * step(0, 7, -elevAt(s.x + x / M, s.y + y / M))) * seaK; D = [0, 0, 0];
+      [[0.76, 1700, 2600], [0.18, 200, 340]].forEach(([texel, near, far], n) => { if (r >= far) return; const m = window.Water.moved(water, n, (x + s.offX) / Q[n].L, (y + s.offY) / Q[n].L, fr[n], Math.log2(sp / texel)), w = k * (1 - step(near, far, r)); for (let c = 0; c < 3; c++) D[c] += m[c] * w; }); seen.set(id, D); return D;
+    };
+    const sheet = (x, y) => { const p = Math.min(NR - 1.001, Math.max(0, Math.log(Math.max(R0, Math.hypot(x, y)) / R0) / FAR * (NR - 1))), q = ((Math.atan2(x, y) / 2 / Math.PI * NA) % NA + NA) % NA, i = Math.floor(p), j = Math.floor(q) % NA, u = p - i, v = q - Math.floor(q), j1 = (j + 1) % NA, A = corner(i, j), B = corner(i + 1, j), C = corner(i, j1), E = corner(i + 1, j1); return A.map((a, c) => (a * (1 - u) + B[c] * u) * (1 - v) + (C[c] * (1 - u) + E[c] * u) * v); };
+    /* waves lean sideways as well as rising, so look for the bit of sea that has ended up here */
+    const height = (a, b) => { let D = sheet(a, b); for (let n = 0; n < 4; n++) D = sheet(a - D[0], b - D[1]); return D[2]; };
+    return (a, b, r = 1) => { const e = height(a + r, b), w = height(a - r, b), n = height(a, b + r), o = height(a, b - r); return [(e + w + n + o) / 4, (e - w) / 2 / r, (n - o) / 2 / r]; };
+  }
 
   function render(s) {
     frame++; allNow = !!s.all; room = 1; const N = sky.nights[s.night], w = canvas.width, h = canvas.height, asp = w / h, tv = Math.tan(s.fov * D2R / 2) / Math.sqrt(asp), th = tv * asp, t = s.t, seaK = SEA * (s.sea || 1), EQ = eqMatrix(s.hours, N), moon = moonDir(s.hours, N), sun = sunDir(s.hours, N), lit = moonLight(s.hours, N) * (1 - (s.dull || 0)), dusk = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 18.5) / 9)), px = Math.pow(h / 460, 0.8);
@@ -464,7 +477,8 @@ function create(canvas, sky, water) {
     const az = s.az * D2R, rl = az - hd, give = s.fov < 30 ? 0.05 : 0.30 + 0.70 * (s.steady || 0), pt = (s.raw === undefined ? s.pitch : s.raw) * D2R + (Math.cos(rl) * pit + Math.sin(rl) * rol) * give, tilt = (Math.cos(rl) * rol - Math.sin(rl) * pit) * give, cz = Math.cos(az), sz = Math.sin(az), cp = Math.cos(pt), sp = Math.sin(pt), Fw = [sz * cp, cz * cp, sp], R0 = [cz, -sz, 0], U0 = [-sz * sp, -cz * sp, cp], Rt = R0.map((v, i) => v * Math.cos(tilt) + U0[i] * Math.sin(tilt)), Up = U0.map((v, i) => v * Math.cos(tilt) - R0[i] * Math.sin(tilt));
     const cam = [s.x * M, s.y * M, eye], rel = (x, y, z) => { const a = x - cam[0], b = y - cam[1], d = Math.max(Math.hypot(a, b) - 6200, 0); return [a, b, z - d * d / 14900000 - eye]; };
 
-    const Z = s.scene ? s.scene({ heave, pit, rol }) : { aboard: [], ashore: [], lights: [], lantern: null }, near0 = [cam[0], cam[1], cam[2]], toCam = m => { const o = m.slice(); o[12] -= near0[0]; o[13] -= near0[1]; o[14] -= near0[2]; return o; }, aboard = p => [0, 1, 2].map(i => br[i] * p[0] + bf[i] * p[1] + bu[i] * p[2] + org[i]);
+    const ride = floating(s, t, seaK), afloat = (x, y, r) => ride(x - cam[0], y - cam[1], r);
+    const Z = s.scene ? s.scene({ heave, pit, rol, afloat }) : { aboard: [], ashore: [], lights: [], lantern: null }, near0 = [cam[0], cam[1], cam[2]], toCam = m => { const o = m.slice(); o[12] -= near0[0]; o[13] -= near0[1]; o[14] -= near0[2]; return o; }, aboard = p => [0, 1, 2].map(i => br[i] * p[0] + bf[i] * p[1] + bu[i] * p[2] + org[i]);
     for (const k of Z.soon || []) mesh(k, 0);   // models that will be wanted shortly
     cast = { Fw, Rt, Up, th, tv, aboard }; const lan = Z.lantern && Z.lantern.d < 70 ? [...rel(...Z.lantern.p), Z.lantern.k * Math.min(1, (70 - Z.lantern.d) / 25)] : [0, 0, 0, 0], spA = s.spot ? s.spot.az * D2R : 0;
     /* what's lit, how brightly, and what it lights up */
@@ -472,7 +486,7 @@ function create(canvas, sky, water) {
     const lamp = (p, size, c, k, soft) => { if (n < GMAX) gdata.set([...p, size * px, c[0] * k, c[1] * k, c[2] * k, soft], n++ * 8); };
     const near = s.lights.filter(q => q.L.rot && q.d < 1.6 && !q.L.out).sort((a, b) => a.d - b.d).slice(0, 2); near.forEach((q, i) => { const L = q.L, p = rel(L.x * M, L.y * M, L.lampZ); bp.set([...p, 0.55 * (1 - q.d / 1.6)], i * 4); bc[i] = Math.min(5, L.seq.length); L.seq.slice(0, 5).forEach(([a, d], j) => { ba[i * 5 + j] = ((t + L.ph - a - d / 2) / L.T % 1) * 2 * Math.PI; }); });
     const spots = {}; for (const q of s.lights) {
-      const L = q.L; hue.set(COLOUR[q.c], L.i * 3); on[L.i] = L.out ? 0 : L.rot ? Math.max(0.10, q.on) : q.on; let z = L.lampZ; if (L.buoy) { const a = (L.x - s.x) * M, b = (L.y - s.y) * M, close = Math.hypot(a, b) < 2500, hh = (dx, dy) => close ? window.Water.heightAt(water, s.offX + a + dx, s.offY + b + dy, t) * seaK : 0; let y0 = hh(0, 0); spots[L.id] = [a, b, y0, close ? (hh(2, 0) - y0) / 2 : 0, close ? (hh(0, 2) - y0) / 2 : 0]; y0 -= 0.22; spots[L.id][2] = y0; z = 4 + y0; }
+      const L = q.L; hue.set(COLOUR[q.c], L.i * 3); on[L.i] = L.out ? 0 : L.rot ? Math.max(0.10, q.on) : q.on; let z = L.lampZ; if (L.buoy) { const a = (L.x - s.x) * M, b = (L.y - s.y) * M, [y0, sx, sy] = Math.hypot(a, b) < 2500 ? ride(a, b, 1.2) : [0, 0, 0]; spots[L.id] = [a, b, y0 - 0.22, sx, sy]; z = 4 + y0 - 0.22; }
       if (q.on * q.k < 0.004) continue; const p = rel(L.x * M, L.y * M, z), d = Math.hypot(p[0], p[1]) / M, b = Math.min(1.9, Math.pow(L.r * s.vis / Math.max(d, 0.06), 0.55) * 0.34) * q.on * q.k * (0.5 + 0.5 * Math.min(1, s.adapt)), c = COLOUR[q.c];
       lamp(p, (30 + 30 * b) * zoom * (L.lead ? 0.55 : 1), c, (1.8 + Math.min(L.rot ? 1.5 : 1.12, b) ** 2 * 11) * (L.lead ? 0.4 : 1), 420); wet.push([b, p, c]);
     }

@@ -9,6 +9,9 @@ const mat = (x, y, z, ang = 0) => { const c = Math.cos(ang), s = Math.sin(ang); 
 const mul4 = (a, b) => { const o = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
 const tilt = (rx, ry, rz, at) => { const [a, b] = [Math.cos(rx), Math.sin(rx)], [c, d] = [Math.cos(ry), Math.sin(ry)], [e, f] = [Math.cos(rz), Math.sin(rz)], m = [e * c, f * c, -d, 0, e * d * b - f * a, f * d * b + e * a, c * b, 0, e * d * a + f * b, f * d * a - e * b, c * a, 0, 0, 0, 0, 1]; if (at) { const [x, y, z] = at; m[12] = x - (m[0] * x + m[4] * y + m[8] * z); m[13] = y - (m[1] * x + m[5] * y + m[9] * z); m[14] = z - (m[2] * x + m[6] * y + m[10] * z); } return m; };
 const apply = (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
+/* something floating, a and b metres across the world, turned by ang. In the full picture afloat gives the height and slope of the drawn water, so that it sits in the waves; r is how far out from its middle the water holds it up.
+   The light picture's sea is flat, so there it only bobs: z, rx and ry */
+const sit = (afloat, x, y, ang, r, z, rx, ry) => { let m = [z, rx, ry]; if (afloat) { const [h, sx, sy] = afloat(x, y, r); m = [h, Math.atan(sy) * 0.8, -Math.atan(sx) * 0.8]; } const o = mul4(mat(x, y, m[0]), tilt(m[1], m[2], 0)); return ang ? mul4(o, mat(0, 0, 0, ang)) : o; };
 /* something that wanders smoothly between -1 and 1 */
 const drift = (t, seed) => { const n = k => hash(Math.floor(t) + k, seed, 91) * 2 - 1, f = ease(t - Math.floor(t)); return n(0) * (1 - f) + n(1) * f; };
 
@@ -106,7 +109,7 @@ function scene(o) {
   /* --- the buoys that mark the way in. Where you're bound, a brighter flash runs up the channel towards the landing --- */
   for (const P of PLACES) {
     const w = way(P.id); if (dist(G.x, G.y, ...w.gate) > 1.7) continue; const bound = P.id === G.to, n = w.pairs.length;
-    w.pairs.forEach((q, i) => { for (const [at, kind, c] of [[q.l, 'redmark', R], [q.r, 'greenmark', GR]]) { const x = at[0] * M, y = at[1] * M, d = Math.hypot(x - bx, y - by), z = o.calm ? 0 : Math.sin(t * 0.9 + x * 0.1) * 0.12; if (d < 900) onLand(kind, 0, mul4(mat(x, y, z), tilt(o.calm ? 0 : Math.sin(t * 0.8 + y) * 0.07, o.calm ? 0 : Math.sin(t * 0.67 + x) * 0.07, 0)), 1); const run = o.calm ? 0.5 : Math.max(0, 1 - Math.abs(((t * 0.8 - i / (n + 1)) % 1 + 1) % 1 - 0.15) / 0.15); lights.push({ p: [x, y, 2.5 + z], c, k: bound ? 0.62 + 0.75 * run : 0.5, r: 2.6, soft: 200 }); } });
+    w.pairs.forEach((q, i) => { for (const [at, kind, c] of [[q.l, 'redmark', R], [q.r, 'greenmark', GR]]) { const x = at[0] * M, y = at[1] * M, d = Math.hypot(x - bx, y - by), k = o.calm ? 0 : 1, m = sit(mo.afloat, x, y, 0, 1, Math.sin(t * 0.9 + x * 0.1) * 0.12 * k, Math.sin(t * 0.8 + y) * 0.07 * k, Math.sin(t * 0.67 + x) * 0.07 * k); if (d < 900) onLand(kind, 0, m, 1); const run = o.calm ? 0.5 : Math.max(0, 1 - Math.abs(((t * 0.8 - i / (n + 1)) % 1 + 1) % 1 - 0.15) / 0.15); lights.push({ p: apply(m, [0, 0, 2.5]), c, k: bound ? 0.62 + 0.75 * run : 0.5, r: 2.6, soft: 200 }); } });
   }
   /* --- things money bought, and what the deliveries changed --- */
   const steer = clamp(turn(G.heading, G.want), -40, 40);
@@ -117,13 +120,13 @@ function scene(o) {
   if (T && T.done.flour) { const [hx, hy] = homely('biscuit'), d = Math.hypot(hx - bx, hy - by); if (d < 9000) for (let i = 0; i < 7; i++) { const a = i * 2.4, x = hx + Math.cos(a) * 26, y = hy + Math.sin(a) * 26; lights.push({ p: [x, y, Math.max(3, elevAt(x / M, y / M) * TALL) + 3], c: T.done.batch && i % 2 ? BULB[i % 4].map(v => v * .5) : [1, .62, .26], k: 0.28, r: 0.9, soft: 25, dry: 1 }); } }
   /* --- the fleet --- */
   for (const s of ships) {
-    if (s.d > 6) continue; const K = SHIPS[s.kind], a = -s.hd * D2R, roll = o.calm ? 0 : Math.sin(t * 0.7 + s.x * 9) * (s.kind === 'fisher' ? 0.07 : 0.018), m = mul4(mat(s.x * M, s.y * M, 0, a), tilt(o.calm ? 0 : Math.sin(t * 0.55 + s.y * 7) * 0.02, roll, 0)); if (s.d < 3) onLand(s.kind, 0, m, 1); if (s.moving && s.d < 1 && (!wake || s.d < wake.d)) wake = { d: s.d, x: s.x * M, y: s.y * M, a: s.hd * D2R, len: K.len, beam: s.kind === 'fisher' ? 4.6 : 10 };
+    if (s.d > 6) continue; const K = SHIPS[s.kind], a = -s.hd * D2R, roll = o.calm ? 0 : Math.sin(t * 0.7 + s.x * 9) * (s.kind === 'fisher' ? 0.07 : 0.018), pitch = o.calm ? 0 : Math.sin(t * 0.55 + s.y * 7) * 0.02, m = s.kind === 'fisher' ? sit(mo.afloat, s.x * M, s.y * M, a, 3, 0, pitch, roll) : mul4(mat(s.x * M, s.y * M, 0, a), tilt(pitch, roll, 0)); if (s.d < 3) onLand(s.kind, 0, m, 1); if (s.moving && s.d < 1 && (!wake || s.d < wake.d)) wake = { d: s.d, x: s.x * M, y: s.y * M, a: s.hd * D2R, len: K.len, beam: s.kind === 'fisher' ? 4.6 : 10 };
     const rel = turn(s.hd, bearing(s.x, s.y, G.x, G.y)); for (const [x, y, z, c, far, a0, a1] of K.lights) { const w = a0 >= 0 && a1 > 180 ? (rel < 0 ? rel + 360 : rel) : rel; if (w < a0 || w > a1) continue; lights.push({ p: apply(m, [x, y, z]), c, k: 1, r: far, soft: 200 }); }
     if (s.kind === 'ferry' && s.d < 3) for (let i = 0; i < 6; i++) lights.push({ p: apply(m, [i % 2 ? 4.5 : -4.5, -13 + i * 4.6, 4.4]), c: [1, .7, .38], k: 0.4, r: 1.2, soft: 14 });
   }
   if (gear.bulbs) for (const b of railing().bulbs) lights.push({ boat: b, c: BULB[b[3]], k: 0.05, r: 0.35, soft: 30, dry: 1 });
   /* --- what there is to find, when you're exploring --- */
-  if (G.free) window.Finds.scene(G, { t, calm: o.calm, vis: o.vis, mat, mul4, tilt, living, pan: p => Math.sin(turn(o.az, bearing(G.x, G.y, p[0], p[1])) * D2R) * 0.8 }, onLand, lights);
+  if (G.free) window.Finds.scene(G, { t, calm: o.calm, vis: o.vis, mat, mul4, tilt, living, sit: (...a) => sit(mo.afloat, ...a), pan: p => Math.sin(turn(o.az, bearing(G.x, G.y, p[0], p[1])) * D2R) * 0.8 }, onLand, lights);
   return { aboard, ashore, lights, lantern, wake, soon: T ? window.Crew.soon(T) : [] };
 }
 window.Life = { traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };
