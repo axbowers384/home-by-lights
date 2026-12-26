@@ -167,7 +167,7 @@ ${window.Props.CARD_GLSL}vec3 env(vec3 r,float l){ r.z=abs(r.z); return textureL
 /* tilt the surface by a height map h, in metres, without needing to know how it was laid on */
 vec3 bumpN(vec3 n,float h,float k){ vec3 a=dFdx(vp), b=dFdy(vp), r1=cross(b,n), r2=cross(n,a); float det=dot(a,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*k; g*=min(1.,1.2*abs(det)/max(length(g),1e-12)); return normalize(abs(det)*n-g); }
 void main(){
-  if(uBoat<.5&&vh<-1.) discard; int m=int(vt.z+.5); if(m==5&&vt.z<5.39&&uHours>21.+4.2*((vt.z-5.)/.8+.5)) m=6; vec3 n=normalize(vn_), v=-normalize(vp); float dist=length(vp); if(dot(n,v)<0.) n=-n; vec2 u=vt.xy; vec3 col=vc, em=vec3(0); float gl=22., sp=.10, near=exp(-dist/160.), lodr=4., soft=0., sheen=0.; vec3 n0=n;
+  if(uBoat<.5&&vh<-1.) discard; int m=int(vt.z+.5); if(m==5&&vt.z<5.39&&uHours>21.+4.2*((vt.z-5.)/.8+.5)) m=6; vec3 n=normalize(vn_), v=-normalize(vp); float dist=length(vp); if(dot(n,v)<0.) n=-n; vec2 u=vt.xy; vec3 col=vc, em=vec3(0); float gl=22., sp=.10, near=exp(-dist/160.), lodr=4., soft=0., sheen=0., shy=1.; vec3 n0=n;
   if(m==0){ float s=fb3(vec2(u.x*1.7,u.y*.35))*.6+vn(u*7.)*.4*near; col*=.80+.34*s; col=mix(col,col*vec3(.62,.52,.40),smoothstep(.62,.80,fb3(vec2(u.x*2.3,u.y*.22)))*.45*(1.-uBoat)); sp=.16; gl=50.; }
   else if(m==1||m==8||m==27){ float w=m==1?.16:m==27?.40:.115, k=u.y/w, pl=floor(k), f=fract(k), ph=h21(vec2(pl+floor(vc.r*97.),3.+floor(u.x/2.7+h21(vec2(pl,9.))))), y=f*w, fw=length(fwidth(u))+1e-6, fine_=smoothstep(.0024,.0008,fw), mid=smoothstep(.0085,.0022,fw);
     /* a board sawn from a log: rings cut on the slant, fibres, pores, and now and then a knot */
@@ -192,6 +192,9 @@ void main(){
   else if(m==3){ float r=u.y/.24, q=u.x/.30+.5*mod(floor(r),2.), k=h21(vec2(floor(q),floor(r))), far_=exp(-dist/180.); col*=mix(1.,(.62+.8*k)*mix(.45,1.,smoothstep(.0,.16,fract(r)))*mix(.6,1.,smoothstep(0.,.07,min(fract(q),1.-fract(q)))),far_); n=normalize(n+far_*.10*vec3(k-.5,fract(k*5.)-.5,0.)); sp=.34; gl=34.;
     /* snow on the roof: thick at the eaves, thin near the ridge, sliding off in patches, with an uneven edge */
     vec4 t1=texture(uGrain,u/9.+vc.xy), t2=texture(uGrain,u/2.3); float dp=uFrost*1.5+(.46-t1.r)*.75+(t1.a-.5)*1.1+(.45-t2.r)*.22-u.y*.035, sn=smoothstep(.12,.34,dp)*step(.02,uFrost); col=mix(col,vec3(.47,.522,.59)*(.88+.18*t1.a),sn); n=normalize(mix(n,n0,sn)-sn*.10*vec3(t1.gb-.5,0.)); sp*=1.-.9*sn; }
+  else if(m==33){ /* a buoy: chalky old paint with rust run down it, weed and wet where the water laps, .2 up from its own zero */
+    float a=atan(vo.y,vo.x), run=vn(vec2(a*11.,vo.z*.7))*vn(vec2(a*31.,vo.z*1.3)), h=vo.z-.2+(vn(vec2(a*9.,uTime*.55))-.5)*.10+(vn(vec2(a*26.,3.))-.5)*.05; col*=.74+.34*fb3(vec2(a*3.,vo.z*2.6)); col=mix(col,vec3(.10,.045,.02),smoothstep(.34,.62,run)*.45*near);
+    float wd=1.-smoothstep(.03,.12,h), weed=1.-smoothstep(-.03,.05,h+(vn(vec2(a*40.,vo.z*9.))-.5)*.10); col*=mix(1.,.42,wd); col=mix(col,vec3(.016,.022,.010),weed*.85); sp=mix(.14,1.3,wd); gl=mix(26.,140.,wd); lodr=mix(4.,2.,wd); shy=.38; }
   else if(m==4){ sp=.9; gl=60.; col*=.6+.7*vn(u*30.); }
   else if(m==5){ vec2 g=u; float fr=step(.07,g.x)*step(g.x,.93)*step(.05,g.y)*step(g.y,.95), bar=smoothstep(.018,.034,abs(g.x-.5))*smoothstep(.016,.030,abs(fract(g.y*2.)-.5)*.5+(.0)); bar=smoothstep(.018,.034,abs(g.x-.5))*smoothstep(.014,.026,abs(g.y-.5)); float cu=smoothstep(.30,.44,abs(g.x-.5)), room=.62+.5*vn(g*vec2(5.,4.)+vc.xy*9.)-.35*smoothstep(.55,1.,g.y)*vn(g*9.); em=vc*fr*bar*room*mix(1.,.55,cu)*1.05; col=vec3(.45)*(1.-fr*bar); }
   else if(m==6||m==14){ float fz=pow(1.-max(dot(n,v),0.),3.); if(m==14&&fz<.25) discard; em=env(reflect(-v,n),1.)*(.10+.9*fz); col=vc*.3; sp=1.; gl=300.; }
@@ -227,7 +230,7 @@ void main(){
     float wide=mix(.0011,.0058,bk/bn); for(int i=0;i<8;i++){ float a=float(i)*2.39996, r=sqrt((float(i)+.5)/8.)*wide; vec2 k=vec2(cos(a),sin(a))*r; k=vec2(k.x*cs.x-k.y*cs.y,k.x*cs.y+k.y*cs.x); s+=texture(uSMap,vec3(q.xy+k,q.z-.0022-wide*.18)); } s/=8.; } sh=s; sh*=texture(uShade,mapUV(uCam.xy)).r; if(inn<.5&&(m<19||m==23||m==25)) col=mix(col,vec3(.74,.79,.85),uFrost*smoothstep(.72,.96,n.z)*smoothstep(.42,.66,fb3(vl.xy*2.6)+.25*uFrost)*.9); }
   vec3 hv=normalize(v+uMoon); float l=max((dot(n,uMoon)+soft)/(1.+soft),0.)*sh, F=.04+.96*pow(1.-max(dot(n,v),0.),5.);
   float rim=pow(1.-max(dot(n,v),0.),3.);
-  vec3 c=col*(uLit*vec3(.86,.93,1.)*l*.62+ambient(n)*(1.-.72*inn)+beams(vp,n)*1.4*(1.-inn)+lantern(vp,n)*(1.-inn)+(uBoat>.5?vec3(0):village(vp,n)*.8));
+  vec3 c=col*(uLit*vec3(.86,.93,1.)*l*.62+ambient(n)*(1.-.72*inn)+beams(vp,n)*1.4*(1.-inn)+lantern(vp,n)*shy*(1.-inn)+(uBoat>.5?vec3(0):village(vp,n)*.8));
   c+=uLit*vec3(1.,.96,.88)*sh*sp*pow(max(dot(n,hv),0.),gl)*(.35+gl*.012)*.35+env(reflect(-v,n),lodr)*F*sp*1.3*(1.-.85*inn);
   if(sheen>0.) c+=(col*.7+vec3(.035))*sheen*rim*(uLit*vec3(.86,.93,1.)*(.25+.75*sh)*(.35+.65*max(dot(-v,uMoon),0.))*.55+ambient(n)*1.5)*(1.-.8*inn);
   if(uBoat>.5){
@@ -258,7 +261,7 @@ void main(){ vec2 q=g.xy*g.z; float r=g.z; vb=-bed(q); float calm=mix(.18,1.,smo
   if(r<2600.){ float s=r*.055; D+=lay(uD0,q*uInv.x+uOf[0],uFr.x,max(0.,log2(s/.76))).xyz*(1.-smoothstep(1700.,2600.,r)); if(r<340.) D+=lay(uD1,q*uInv.y+uOf[1],uFr.y,max(0.,log2(s/.18))).xyz*(1.-smoothstep(200.,340.,r)); }
   D*=calm; vz=D.z; vq=q; vp=vec3(q+D.xy,D.z-uCam.z); gl_Position=proj(vp); }`;
 const WATER_FS = COMMON + LIGHT + WAVES + `
-in vec2 vq; in vec3 vp; in float vz, vb; out vec4 o; uniform sampler2D uEnv, uRefl; uniform int uN; uniform vec3 uLP[8], uLC[8]; uniform vec4 uHull, uShip; uniform float uWake, uGleam; uniform vec3 uShipL;
+in vec2 vq; in vec3 vp; in float vz, vb; out vec4 o; uniform sampler2D uEnv, uRefl; uniform int uN; uniform vec3 uLP[8], uLC[8]; uniform vec4 uHull, uShip; uniform float uWake, uGleam; uniform vec3 uShipL; uniform int uNB; uniform vec4 uBy[4], uByC[4], uByT;
 vec3 env(vec3 r,float l){ r.z=max(r.z,.0)+.002; return textureLod(uEnv,r.xy/(1.+r.z)*.5+.5,l).rgb; }
 void main(){
   float t=length(vp); vec3 d=vp/t; vec2 vd=normalize(d.xy), vs=vec2(vd.y,-vd.x), wp=vq+uCam.xy;
@@ -272,6 +275,10 @@ void main(){
   vec2 uv=gl_FragCoord.xy/uRes; float sr=dot(S,vd), sl=dot(S,vs), blur=sqrt(V)*1.30+.003, lod=clamp(log2(blur*.30/uTan.y*.25*uRes.y),0.,2.7); vec4 R=vec4(0); float ws=0.;
   for(int i=-6;i<=6;i++){ float q=float(i)*.33, w=exp(-q*q*.62); vec2 o2=uv+vec2(sl*2.*cv/uTan.x*.5+q*blur*.05/uTan.x,-(sr+q*blur)/uTan.y); vec4 s=textureLod(uRefl,vec2(clamp(o2.x,.001,.999),o2.y),lod); float in_=step(0.,o2.y); R+=s*w*in_; ws+=w; } R/=ws;
   vec3 mir=sky*(1.-R.a)+R.rgb;
+  /* buoys close by. The mirrored picture is too soft to join a thing to the water it's in, so look for each one along the ray the water throws back: sharp at its foot, breaking up further down.
+     uBy: where, how wide. uByC: colour, how wide at the top against the foot. uByT: how tall */
+  float lap=9.; for(int i=0;i<uNB;i++){ vec3 e=uBy[i].xyz-vp; float w=uBy[i].w, L=length(e.xy); if(L>9.*w) continue; lap=min(lap,L-w); vec3 q=reflect(d,normalize(vec3(-S*.8,1.))); q.z=abs(q.z)+.01; vec2 f=normalize(q.xy); float s=dot(e.xy,f), b0=abs(e.x*f.y-e.y*f.x), up=max(s-w,0.)*q.z/length(q.xy)-e.z, hi=up/uByT[i], foot=1.-smoothstep(.05*w,.45*w,up), soft_=.05+sqrt(V)*.9*max(s,0.), wide_=w*mix(mix(.80,uByC[i].w,clamp((hi-.1)/.9,0.,1.)),1.,foot), cov=smoothstep(wide_+soft_,wide_-soft_,b0)*step(0.,s)*smoothstep(1.+soft_/uByT[i],1.-soft_/uByT[i],hi);
+    vec3 bc=mix(uByC[i].rgb,vec3(.5),step(w,1.2)*step(.45,hi)*step(hi,.57)), bn=normalize(vec3(-f,.15)); mir=mix(mir,bc*(uLit*.24+ambient(bn)*.9+lantern(vp+q*max(s-w,0.),bn)*.20),cov*(.90-.30*clamp(hi,0.,1.))); }
   float sh=texture(uShade,mapUV(wp)).r, moonF=max(dot(vd,normalize(uMoon.xy+1e-5)),0.);
   vec3 body=mix(vec3(.0005,.0030,.0050),vec3(.0045,.0110,.0110),exp(-max(vb,0.)*.45))*(.35+.65*uLit)+uLit*sh*vec3(.004,.020,.022)*pow(moonF,3.)*clamp(vz*.9+.12,0.,1.)*(1.-F);
   vec3 c=mix(body,mir*.92,clamp(F,0.,1.));
@@ -283,6 +290,8 @@ void main(){
   vec2 hb=vp.xy-uHull.xy; vec2 bq=vec2(dot(hb,vec2(uHull.w,-uHull.z)),dot(hb,uHull.zw)); float ax_=abs(bq.x), hw=1.27*pow(max(0.,1.-pow(max(0.,(bq.y+.8)/5.4),2.35)),.74), skin=ax_-hw;
   if(bq.y<4.9&&bq.y>-90.){ float st=-3.4-bq.y, wk=uWake*(st>0.?smoothstep(1.25+st*.035,.3,ax_)*exp(-st*.045)*smoothstep(0.,.5,st):0.), arm=uWake*exp(-sq((ax_-1.0-max(0.,3.4-bq.y)*.30)/(.16+max(0.,3.4-bq.y)*.016)))*exp(-max(0.,3.4-bq.y)*.075)*smoothstep(4.9,3.6,bq.y), sk=bq.y>-3.6?exp(-max(skin,0.)*7.)*(.22+.75*uWake)*smoothstep(4.7,3.9,bq.y):0.; foam=max(foam,clamp((wk*.95+arm*.62)*smoothstep(.36,.70,lace+.10*fine_)+sk*smoothstep(.35,.6,lace+.15*fine_),0.,1.)); }
   if(uShipL.z>0.){ vec2 h=vp.xy-uShip.xy; vec2 b2=vec2(dot(h,vec2(uShip.w,-uShip.z)),dot(h,uShip.zw)); float ax=abs(b2.x), st=-uShipL.x*.5-b2.y, a0=max(0.,st+uShipL.x); if(st>-uShipL.x*1.05&&st<320.){ float wk=st>0.?smoothstep(uShipL.y*.55+st*.03,uShipL.y*.08,ax)*exp(-st/80.):0., arm=exp(-sq((ax-uShipL.y*.42-a0*.25)/(.7+a0*.03)))*exp(-a0/75.)*smoothstep(-.02,.06,a0/uShipL.x); foam=max(foam,uShipL.z*(wk*.95+arm*.7)*smoothstep(.34,.68,lace+.1*fine_)); } }
+  /* the water laps round a buoy: dark up against it, with a broken line of bubbles that comes and goes */
+  if(lap<3.){ float g=max(lap,0.), in_=.5+.5*sin(uTime*1.1-g*7.+vn(wp*1.3)*4.); c*=1.-.62*exp(-g*7.); foam=max(foam,smoothstep(.17+.10*in_+.25*(uSea>1.?1.:uSea),.0,g)*smoothstep(.34,.60,lace+.22*fine_)*(.35+.45*in_)); foam=max(foam,exp(-sq((g-.30-.55*fract(uTime*.35))/.05))*(1.-fract(uTime*.35))*smoothstep(.46,.66,lace+.15*fine_)*.30); }
   foam*=.72+.45*fine_; vec3 fn=normalize(vec3(-S*.6,1.));
   c=mix(c,vec3(.60,.66,.70)*(uLit*vec3(.86,.93,1.)*max(dot(fn,uMoon),0.)*sh*.62+ambient(fn)*1.4+beams(vp,fn)+lantern(vp,fn)+village(vp,fn)*.8),clamp(foam,0.,.92));
   /* where the water's full of living light, whatever breaks it shines: your wake most of all */
@@ -518,6 +527,7 @@ function create(canvas, sky, water) {
       for (const L of LIGHTS) if (L.buoy) { const [a, b, z, sx, sy] = spots[L.id]; if (Math.hypot(a, b) > 6000) continue; const U = nz([-sx * 0.8, -sy * 0.8, 1]), X = nz(cr([0, 1, 0], U)), Y = cr(U, X); put(P.solid.u, { uRot: [...X, ...Y, ...U], uOrg: [a, b, z - eye] }); gl.bindVertexArray(floats[L.id].v); gl.drawArrays(gl.TRIANGLES, 0, floats[L.id].n); }
       put(P.solid.u, { uRot: I3, uOrg: [0, 0, 0] }); for (const q of Z.ashore) { if (flip < 0 && !q.big) continue; const g = mesh(q.k, q.i); put(P.solid.u, { uL: toCam(q.m) }); gl.bindVertexArray(g.v); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); } put(P.solid.u, { uL: I4 });
     };
+    const by = LIGHTS.filter(L => L.buoy).map(L => ({ L, p: spots[L.id] })).filter(q => q.p && Math.hypot(q.p[0], q.p[1]) < 160).map(({ L, p }) => ({ d: Math.hypot(p[0], p[1]), a: p[0], b: p[1], z: p[2] + 0.22, r: 1.36, top: 3.4, tip: 0.25, c: L.buoy === 'A' ? [.36, .08, .06] : [.075, .06, .022] })).concat((Z.floats || []).map(q => ({ ...q, a: q.x - cam[0], b: q.y - cam[1] }))).sort((p, q) => p.d - q.d).slice(0, 4), uBy = new Float32Array(16), uByC = new Float32Array(16), uByT = new Float32Array(4).fill(1); by.forEach((q, i) => { uBy.set([q.a, q.b, q.z - eye, q.r], i * 4); uByC.set([...q.c, q.tip], i * 4); uByT[i] = q.top; });
     const lampsLit = flip => { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); use(P.pane, { uFlip: flip }); gl.bindVertexArray(panes.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, panes.n); gl.depthMask(true); gl.disable(gl.BLEND); };
 
     /* the world upside down, at half size, for the water */
@@ -532,7 +542,7 @@ function create(canvas, sky, water) {
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); scenery(1);
     if (s.showBoat) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.colorMask(false, false, false, false); gl.depthMask(false); use(P.lid, { uRot: rot, uOrg: org }); gl.bindVertexArray(lid.v); gl.drawArrays(gl.TRIANGLES, 0, lid.n); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); }
     { const Q = water.tiles, of = Q.flatMap(q => [(s.offX / q.L) % 1, (s.offY / q.L) % 1]), o2 = [org[0], org[1]]; bind('uD0', gl.TEXTURE_2D_ARRAY, D0); bind('uD1', gl.TEXTURE_2D_ARRAY, D1); bind('uS0', gl.TEXTURE_2D_ARRAY, S0); bind('uS1', gl.TEXTURE_2D_ARRAY, S1); bind('uS2', gl.TEXTURE_2D_ARRAY, S2); bind('uGround', gl.TEXTURE_2D, ground); bind('uRefl', gl.TEXTURE_2D, T.refl.t); bind('uEnv', gl.TEXTURE_2D, dome.t);
-      use(P.sea, { uFr: Q.map(q => (t / q.T % 1) * water.F), uInv: Q.map(q => 1 / q.L), uOf: of, uSea: seaK, uGleam: s.gleam || 0, uN: nw, uLP: lp, uLC: lc, uHull: [...o2, f0[0], f0[1]], uWake: s.showBoat ? Math.min(1, s.speed / 7) : 0, uShip: Z.wake ? [Z.wake.x - cam[0], Z.wake.y - cam[1], Math.sin(Z.wake.a), Math.cos(Z.wake.a)] : [0, 0, 0, 1], uShipL: Z.wake ? [Z.wake.len, Z.wake.beam, 1] : [1, 1, 0] }); if (!s.showBoat) put(P.sea.u, { uHull: [1e6, 1e6, 0, 1] });
+      use(P.sea, { uFr: Q.map(q => (t / q.T % 1) * water.F), uInv: Q.map(q => 1 / q.L), uOf: of, uSea: seaK, uGleam: s.gleam || 0, uNB: by.length, uBy, uByC, uByT, uN: nw, uLP: lp, uLC: lc, uHull: [...o2, f0[0], f0[1]], uWake: s.showBoat ? Math.min(1, s.speed / 7) : 0, uShip: Z.wake ? [Z.wake.x - cam[0], Z.wake.y - cam[1], Math.sin(Z.wake.a), Math.cos(Z.wake.a)] : [0, 0, 0, 1], uShipL: Z.wake ? [Z.wake.len, Z.wake.beam, 1] : [1, 1, 0] }); if (!s.showBoat) put(P.sea.u, { uHull: [1e6, 1e6, 0, 1] });
       gl.bindVertexArray(sea.v); const halfA = Math.min(Math.PI, Math.atan(Math.hypot(th, tv)) + Math.abs(pt) * 1.2 + 0.12), wide = pt < -0.6 || halfA > 2.6, per = (NR - 1) * 6; if (wide) gl.drawElements(gl.TRIANGLES, NA * per, gl.UNSIGNED_INT, 0); else { const a = Math.floor((az - halfA) / (2 * Math.PI) * NA), c = Math.ceil(2 * halfA / (2 * Math.PI) * NA) + 1, st = ((a % NA) + NA) % NA, c1 = Math.min(c, NA - st); gl.drawElements(gl.TRIANGLES, c1 * per, gl.UNSIGNED_INT, st * per * 4); if (c > c1) gl.drawElements(gl.TRIANGLES, (c - c1) * per, gl.UNSIGNED_INT, 0); } gl.disable(gl.STENCIL_TEST); }
     gl.enable(gl.BLEND); gl.depthMask(false); if (near.length || glow[3] > 0) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); use(P.smoke); gl.bindVertexArray(smoke.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, smoke.n); }
     gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(beamV.v); use(P.beam);
