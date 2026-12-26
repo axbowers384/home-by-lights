@@ -79,5 +79,23 @@ function heightAt(W, x, y, t) {
   const s = o => (H[o + j * N + i] * (1 - a) + H[o + j * N + i1] * a) * (1 - b) + (H[o + j1 * N + i] * (1 - a) + H[o + j1 * N + i1] * a) * b;
   return s(f0 * N * N) * (1 - ft) + s(f1 * N * N) * ft;
 }
-window.Water = { bake, get, heightAt };
+/* how far the drawn sea has moved from flat at a spot, as [east, north, up], blurred the way the picture blurs it further off: each level of lod is twice as coarse.
+   n: which tile. u, v: where, in tiles. f: which moment, 0 to F. It gives what the water shader reads from the same tile, so things can sit in the water that's drawn */
+let halves = null; const slices = new Map();
+function unhalf() { halves = new Float32Array(65536); for (let i = 0; i < 65536; i++) { const e = i >> 10 & 31, m = i & 1023; halves[i] = (i & 0x8000 ? -1 : 1) * (e ? 2 ** (e - 15) * (1 + m / 1024) : m * 2 ** -24); } }
+function levels(W, n, k) {
+  const id = n * 64 + k; let L = slices.get(id); if (L) return L; if (!halves) unhalf(); if (slices.size > 11) slices.delete(slices.keys().next().value);
+  let N = W.N, a = new Float32Array(N * N * 3); const src = W.tiles[n].disp, o = k * N * N * 4; for (let i = 0; i < N * N; i++) for (let c = 0; c < 3; c++) a[i * 3 + c] = halves[src[o + i * 4 + c]];
+  L = [a]; while (N > 1) { const H = N >> 1, b = new Float32Array(H * H * 3); for (let y = 0; y < H; y++) for (let x = 0; x < H; x++) for (let c = 0; c < 3; c++) { const q = (y * 2 * N + x * 2) * 3 + c; b[(y * H + x) * 3 + c] = (a[q] + a[q + 3] + a[q + N * 3] + a[q + N * 3 + 3]) / 4; } L.push(b); a = b; N = H; }
+  slices.set(id, L); return L;
+}
+function moved(W, n, u, v, f, lod) {
+  const out = [0, 0, 0], f0 = Math.floor(f), top = Math.log2(W.N), l = Math.min(top, Math.max(0, lod)), l0 = Math.floor(l);
+  for (const [k, wk] of [[f0 % W.F, 1 - f + f0], [(f0 + 1) % W.F, f - f0]]) for (const [j, wj] of [[l0, 1 - l + l0], [Math.min(top, l0 + 1), l - l0]]) {
+    if (wk * wj < 1e-6) continue; const N = W.N >> j, a = levels(W, n, k)[j], x = (u - Math.floor(u)) * N - 0.5 + N, y = (v - Math.floor(v)) * N - 0.5 + N, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    for (let d = 0; d < 4; d++) { const w = wk * wj * (d & 1 ? fx : 1 - fx) * (d & 2 ? fy : 1 - fy), q = ((y0 + (d >> 1)) % N * N + (x0 + (d & 1)) % N) * 3; for (let c = 0; c < 3; c++) out[c] += a[q + c] * w; }
+  }
+  return out;
+}
+window.Water = { bake, get, heightAt, moved };
 })();
