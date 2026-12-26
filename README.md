@@ -7,7 +7,7 @@ A night-sailing game for the browser. You're in a small boat with a compass, a p
 There are three ways to play:
 
 - **Deliveries:** five nights of carrying goods and passengers between seven harbours for money. It saves in the browser each time you reach a harbour.
-- **Single trip:** one trip to a harbour you choose, in the weather you choose. Pick a ready-made night, or **Mix your own**: five steps each of cloud, haze, wind, sea, and rain, sleet or snow, with the moon you like. It can stay the same, get worse, clear up or keep changing on the way.
+- **Single trip:** one trip to a harbour you choose, in the weather you choose. Pick a ready-made night, or **Mix your own**: five steps each of cloud, haze, wind, sea, and rain, sleet or snow, with the moon you like. **Randomize** picks a mix for you. It can stay the same, get worse, clear up or keep changing on the way.
 - **Explore:** no destination and no deadline. Start from any harbour, in any weather, and go where you like. There are eight things to find, some by following clues across the chart, and a logbook that remembers them in the browser.
 
 "Show me how to play" is a guided first trip.

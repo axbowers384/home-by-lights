@@ -404,6 +404,9 @@ function showMix() {
 function stir(e) {
   const m = mixNow(), t = e.target; if (t.type === 'range') m[t.name] = +t.value; else m[t.name] = t.value;
   if (t.name === 'cloud' && m.cloud < 2) m.wet = 0; else if (m.wet && m.cloud < 2) m.cloud = 2;                /* rain needs a cloud */
+  mixTo(m);
+}
+function mixTo(m) {
   try { localStorage.setItem(MIXED, JSON.stringify(m)); } catch (e) {} $('n-own').checked = true; const was = next.sky; next = P.remix(next, m);
   sayOffer(); Object.assign(G, { sky: next.sky, wx: next.wx, look: next.look, by: next.by, fallen: next.fallen }); if (next.sky !== was) setNight(G); wx = P.weather(G.wx, 0); look(true);
 }
@@ -697,7 +700,7 @@ $('nights').insertAdjacentHTML('beforeend', Object.entries(P.NIGHTS).map(([k, n]
 {
   const pips = (n, o, title) => `<fieldset class="chips pips"><legend>${title}</legend>${Object.entries(o).map(([k, v]) => `<label><input type="radio" autocomplete="off" name="${n}" id="${n}-${k}" value="${k}"><span>${v.name || v}</span></label>`).join('')}</fieldset>`;
   $('mixer').innerHTML = pips('moon', P.MOON, 'Moon') + Object.entries(P.DIALS).map(([k, d]) => `<div class="dial"><label for="d-${k}">${d.name}</label><input type="range" autocomplete="off" id="d-${k}" name="${k}" min="0" max="4" step="1"><output id="o-${k}" for="d-${k}"></output></div>`).join('') + pips('kind', P.KINDS, 'Falling as') + pips('turn', P.TURNS, 'On the way');
-  $('mixer').addEventListener('input', stir); $('n-own').addEventListener('click', () => setMixer(true)); $('bMixed').addEventListener('click', () => { setMixer(false); $('n-own').focus(); });
+  $('mixer').addEventListener('input', stir); $('n-own').addEventListener('click', () => setMixer(true)); $('bChance').addEventListener('click', () => mixTo(P.chance())); $('bMixed').addEventListener('click', () => { setMixer(false); $('n-own').focus(); });
 }
 marks(); { const first = ship.classList.contains('fresh'); $(first ? 'w-enough' : 'w-any').checked = $(first ? 'n-moon' : 'n-any').checked = true; }
 for (const r of document.querySelectorAll('[name=where],[name=night]')) r.addEventListener('change', offer);
