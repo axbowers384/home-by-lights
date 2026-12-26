@@ -461,7 +461,8 @@ function putOut() {
 /* once a frame, under way */
 function roaming() {
   if (G.hours >= Finds.DAWN) { autopilot(false); engine(0); Finds.sleep(G); G.lines = []; look(true); dip(); say('It’s getting light, so you anchor and sleep until dusk. It’s now 17:30.', 12); }
-  if (!G.left && dist(G.x, G.y, ...way(G.from).end) > dist(...way(G.from).gate, ...way(G.from).end) + 0.4) G.left = true;
+  /* you set out from the outer buoys. Once you're well clear of them, or have turned back in past them, the harbour you came from is somewhere you can land, like any other */
+  if (!G.left) { const w = way(G.from), off = dist(G.x, G.y, ...w.end), out = dist(...w.gate, ...w.end); if (off > out + 0.4 || off < out - 0.05) G.left = true; }
   /* the harbour that matters is the nearest one, unless you're on your way into one */
   if (frame % 20 === 0 && !G.inn && (G.spot || (!G.auto && !G.plotted))) { const off = p => dist(G.x, G.y, ...way(p.id).end), p = PLACES.reduce((a, b) => off(b) < off(a) ? b : a); if (p.id !== bound.id && off(p) < off(bound) - 0.15) { bound = p; G.to = p.id; G.near = null; } }
   if (G.spot && G.auto && dist(G.x, G.y, ...G.spot) < 0.03) { G.spot = null; autopilot(false); engine(0); say('You’re at the place you picked.', 7); }
