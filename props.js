@@ -134,6 +134,29 @@ KINDS.spot = () => [part('body', k => { k.rod([0, 0, 0], [0, 0, .16], .02, C.iro
 
 /* ---------- the wheelhouse, in the boat's own measurements. Your eyes are at (0, -2.25, 2.45) ---------- */
 const HOUSE = { x: .93, front: -1.24, back: -3.12, sill: 2.10, head: 2.80, roof: 2.98, floor: .02, dash: 2.06, lip: -1.50, desk: { x: .69, y0: -1.545, z0: 1.985, y1: -2.12, z1: 1.64 }, posts: [-.93, -.33, .33, .93], sideA: -1.34, sideB: -3.06, sideSill: 2.02 };
+/* the compass card, printed: degrees round the edge, eight points inside, north in red. North is at the top, and letters stand with their feet to the middle, so whichever is at the lubber line reads upright */
+const DIAL = { y: -1.372, r: .100, z: HOUSE.dash + .094, at: null };
+function compassCard() {
+  if (DIAL.at) return DIAL.at; const N = 1024, cv = document.createElement('canvas'), c = cv.getContext('2d'), R = N / 2, INK = '#17140f', RED = '#b3200f', turn = (a, f) => { c.save(); c.translate(R, R); c.rotate(a * Math.PI / 180); f(); c.restore(); }; cv.width = cv.height = N; DIAL.at = cv;
+  c.fillStyle = '#f3ead2'; c.fillRect(0, 0, N, N); c.strokeStyle = INK; for (const [r, w] of [[.985, 7], [.60, 3], [.575, 1.5]]) { c.lineWidth = w; c.beginPath(); c.arc(R, R, R * r, 0, TAU); c.stroke(); }
+  c.fillStyle = INK; for (let a = 0; a < 360; a += 5) turn(a, () => { const w = a % 10 ? 5 : a % 30 ? 8 : 12, l = a % 10 ? .055 : a % 30 ? .085 : .115; c.fillRect(-w / 2, -R * .985, w, R * l); });
+  /* the rose: each point half dark, half light */
+  const point = (a, l, w, dark, pale) => turn(a, () => { for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, -R * l); c.lineTo(s * R * w, -R * w); c.lineTo(0, 0); c.closePath(); c.fillStyle = s < 0 ? dark : pale; c.fill(); c.lineWidth = 2.5; c.strokeStyle = dark; c.stroke(); } });
+  for (const a of [45, 135, 225, 315]) point(a, .47, .085, '#6b5f49', '#f3ead2'); for (const a of [90, 180, 270]) point(a, .565, .105, INK, '#d9ccab'); point(0, .565, .105, RED, '#e08a72');
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  for (let a = 0; a < 360; a += 30) turn(a, () => { const big = a % 90 === 0; c.fillStyle = a ? INK : RED; c.font = big ? `bold ${N * .142}px Georgia,"Times New Roman",serif` : `bold ${N * .080}px "Arial Narrow",Arial,sans-serif`; c.fillText(big ? 'NESW'[a / 90] : String(a).padStart(3, '0'), 0, -R * (big ? .625 : .685)); });
+  c.fillStyle = '#8a6a2c'; c.beginPath(); c.arc(R, R, R * .05, 0, TAU); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(R, R, R * .018, 0, TAU); c.fill(); return cv;
+}
+/* hand it to the graphics card, small copies and all, so it stays clear when it's seen edge on */
+function cardTexture(gl) {
+  const t = gl.createTexture(), A = gl.getExtension('EXT_texture_filter_anisotropic'), T = gl.TEXTURE_2D; gl.bindTexture(T, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texImage2D(T, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, compassCard()); gl.generateMipmap(T);
+  gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (A) gl.texParameterf(T, A.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, gl.getParameter(A.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); return t;
+}
+/* the card in the shaders: q is where you are on it, north up, the edge at 1. The boat's other compass, on the engine box, finds north from how the boat lies */
+const CARD_GLSL = `uniform sampler2D uCard; vec3 dialInk(vec2 q){ vec3 c=texture(uCard,vec2(.5+.5*q.x,.5-.5*q.y)).rgb; return c*c*step(length(q),1.); }
+vec2 northUp(vec2 q,mat3 boat){ vec2 n=normalize(vec2(boat[0].y,boat[1].y)); return vec2(dot(q,vec2(n.y,-n.x)),dot(q,n)); }
+`;
+
 KINDS.house = () => [part('body', k => {
   const h = HOUSE, V = [.30, .175, .085], D = [.20, .115, .058], W = [.55, .54, .48], t = .035, bx = (x0, x1, y0, y1, z0, z1, col = V, m = 8) => k.bev([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], [Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, Math.abs(z1 - z0) / 2], col, m, .005);
   bx(-h.x, h.x, h.front, h.front + t, .5, h.sill, V); bx(-h.x, h.x, h.front - .012, h.front + .05, h.sill - .03, h.sill + .012, D); bx(-h.x - .02, h.x + .02, h.front - .005, h.front + t + .02, h.head, h.roof, V);
@@ -143,11 +166,12 @@ KINDS.house = () => [part('body', k => {
   bx(-h.x - .10, h.x + .10, h.back - .08, h.front + .20, h.roof, h.roof + .035, W, 0); for (let y = h.back + .2; y < h.front; y += .36) bx(-h.x, h.x, y - .02, y + .02, h.roof - .055, h.roof, D); bx(-h.x, h.x, h.back, h.front, h.roof - .004, h.roof, W, 1);
   bx(-h.x, h.x, h.lip, h.front, h.dash - .03, h.dash, D); bx(-h.x, h.x, h.lip - .016, h.lip, h.dash - .055, h.dash + .012, V);                                                     // the shelf under the windows
   { const d = h.desk, a = [d.x + .10, d.y0 + .012, d.z0 + .012], b = [d.x + .10, d.y1 - .035, d.z1 - .032], n = 0; k.quad([-b[0], b[1], b[2] - .004], [b[0], b[1], b[2] - .004], [a[0], a[1], a[2] - .004], [-a[0], a[1], a[2] - .004], D, 8, [[-b[0], 0], [b[0], 0], [a[0], .7], [-a[0], .7]]); const lip = (p, q) => k.rod(p, q, .014, V, 8, 6); lip([-b[0], b[1], b[2]], [b[0], b[1], b[2]]); lip([-a[0], a[1], a[2]], [-b[0], b[1], b[2]]); lip([a[0], a[1], a[2]], [b[0], b[1], b[2]]); k.quad([-b[0], b[1], b[2]], [b[0], b[1], b[2]], [b[0], b[1] + .05, 1.1], [-b[0], b[1] + .05, 1.1], V, 8); bx(-h.x, -a[0], h.lip - .5, h.lip, h.dash - .20, h.dash - .17, D); bx(a[0], h.x, h.lip - .5, h.lip, h.dash - .20, h.dash - .17, D); }
-  { const ring = (pts, col, m, x = 0, y = -1.40, n = 64) => k.turn(x, y, pts, n, col, m), z = h.dash; ring([[.098, z], [.103, z + .002], [.106, z + .008], [.104, z + .015], [.092, z + .021], [.083, z + .030], [.079, z + .045], [.078, z + .080], [.080, z + .087], [.088, z + .090], [.093, z + .094], [.092, z + .099], [.086, z + .100]], C.brass, 4); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; k.ball([Math.cos(a) * .098, -1.40 + Math.sin(a) * .098, z + .016], .0045, C.brass, 4, 8); } }                      // the compass bowl and its glass
+  { const z = h.dash, y = DIAL.y, ring = (pts, col, m) => k.turn(0, y, pts, 72, col, m); ring([[.122, z], [.125, z + .003], [.125, z + .010], [.117, z + .018], [.106, z + .026], [.102, z + .040], [.103, z + .062], [.110, z + .076], [.118, z + .084], [.121, z + .092], [.120, z + .100], [.116, z + .103], [.112, z + .102]], C.brass, 4); ring([[.112, z + .102], [.108, z + .084], [.001, z + .080]], [.022, .020, .018], 0); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; k.ball([Math.cos(a) * .118, y + Math.sin(a) * .118, z + .019], .0045, C.brass, 4, 8); }
+    k.box([0, y + .1035, z + .1015], [.0032, .0125, .0022], [1.3, 1.2, .95], 10); }                      // the compass bowl, and the lubber line: a white mark at the front, fixed to the boat
   k.rod([.24, -1.40, h.dash], [.24, -1.40, h.dash + .05], .014, C.brass, 4, 8);
   k.rod([0, -1.82, h.roof - .02], [0, -1.82, h.roof - .15], .006, C.brass, 4, 5); k.ball([0, -1.82, h.roof - .215], .03, [1, 1, 1], 18, 10); k.turn(0, -1.82, [[.075, h.roof - .235], [.07, h.roof - .20], [.03, h.roof - .155], [.012, h.roof - .15]], 18, C.brass, 4);                                                                  // the lamp over the chart
   k.turn(-.27, -1.38, [[.033, h.dash + .001], [.039, h.dash + .003], [.041, h.dash + .010], [.0415, h.dash + .070], [.0425, h.dash + .076], [.0415, h.dash + .0785], [.0395, h.dash + .077], [.0385, h.dash + .070], [.038, h.dash + .058]], 40, [.10, .20, .34], 26); k.turn(-.27, -1.38, [[.0385, h.dash + .058], [.001, h.dash + .058]], 30, [.035, .018, .008], 0); { const p = []; for (let i = 0; i <= 18; i++) p.push([-.27 - .040 - Math.sin(i / 18 * Math.PI) * .024, -1.38, h.dash + .015 + i / 18 * .050]); k.path(p, .0048, [.10, .20, .34], 26, 10); }        // a mug of tea
-}), placed('card', k => k.turn(0, 0, [[.074, .0], [.001, .001]], 28, [1, 1, 1], 15), [0, -1.40, HOUSE.dash + .098]),
+}), placed('card', k => k.turn(0, 0, [[DIAL.r, 0], [.001, .0005]], 72, [1, 1, 1], 15), [0, DIAL.y, DIAL.z]),
   placed('lever', k => { k.rod([0, 0, 0], [0, 0, .12], .007, C.brass, 4, 7); egg(k, [0, 0, .13], [.019, .019, .019], C.red, 0, 10, 7); }, [.24, -1.40, HOUSE.dash + .045]),
   placed('wheel', k => { const p = []; for (let i = 0; i <= 28; i++) p.push([Math.cos(i / 28 * TAU) * .20, 0, Math.sin(i / 28 * TAU) * .20]); k.path(p, .015, [.30, .175, .085], 8, 8); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, r = [Math.cos(a), Math.sin(a)]; k.rod([r[0] * .03, 0, r[1] * .03], [r[0] * .27, 0, r[1] * .27], .011, [.24, .14, .07], 8, 7); } egg(k, [0, 0, 0], [.036, .03, .036], C.brass, 4, 10, 7); }, [-.80, -1.62, 1.72]),
   part('radio', k => { const x = .52, y = -1.375, z = HOUSE.dash; k.bev([x, y, z + .085], [.125, .07, .085], [.26, .13, .055], 27, .012, .32); }, [0, 0, 0]),
@@ -177,5 +201,5 @@ function hire() {
 }
 /* now: wait for it. Otherwise gives null until it's ready */
 const closeUp = (kind, now) => { if (close.has(kind)) return close.get(kind); if (!hasClose(kind.replace('sit_', ''))) { close.set(kind, parts(kind)); return close.get(kind); } const w = now ? null : hire(); if (w) { if (!asked.has(kind)) { asked.add(kind); w.postMessage(kind); } return null; } close.set(kind, makeClose(kind)); return close.get(kind); };
-window.Props = { C, egg, part, mark, bend, closeUp, makeClose, hasClose: k => hasClose(k.replace('sit_', '')), weld, parts, forJob, HOUSE, PANES, KINDS, CAST, string, railing, BULB };
+window.Props = { C, egg, part, mark, bend, closeUp, makeClose, hasClose: k => hasClose(k.replace('sit_', '')), weld, parts, forJob, HOUSE, DIAL, cardTexture, CARD_GLSL, PANES, KINDS, CAST, string, railing, BULB };
 })();

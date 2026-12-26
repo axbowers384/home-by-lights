@@ -169,12 +169,12 @@ void main(){ float e=exp(-si*si*3.2)*(1.-abs(si)); float a=e*(exp(-al*5.5)*.9+.1
 const meshShaders = () => [COMMON + PROJ + `
 in vec3 p, n, c, t; uniform mat4 uL; uniform mat3 uRot; uniform vec3 uOrg; out vec3 vp, vn_, vc, vt, vl, vo;
 void main(){ vec3 l=(uL*vec4(p,1.)).xyz; vo=p; vl=l; vp=uRot*l+uOrg; vn_=uRot*(mat3(uL)*n); vc=c; vt=t; gl_Position=proj(vp); }`, COMMON + DITHER + window.Air.GLSL.LANT + `
-in vec3 vp, vn_, vc, vt, vl, vo; uniform vec3 uLamp, uLampP, uDial; uniform float uBoat, uIn, uHours, uEye; out vec4 o;
-void main(){ if(uBoat<.5&&vl.z<-uEye-.04) discard; vec3 n=normalize(vn_); if(dot(n,vp)>0.) n=-n; int m=int(vt.z+.5); vec2 u=vt.xy; float d=length(vp), near=exp(-d/60.); vec3 col=vc, em=vec3(0); if(m==5&&vt.z<5.39&&uHours>21.+4.2*((vt.z-5.)/.8+.5)) m=6;
+in vec3 vp, vn_, vc, vt, vl, vo; uniform vec3 uLamp, uLampP, uDial; uniform float uBoat, uIn, uHours, uEye; uniform mat3 uRot; out vec4 o;
+${window.Props.CARD_GLSL}void main(){ if(uBoat<.5&&vl.z<-uEye-.04) discard; vec3 n=normalize(vn_); if(dot(n,vp)>0.) n=-n; int m=int(vt.z+.5); vec2 u=vt.xy; float d=length(vp), near=exp(-d/60.); vec3 col=vc, em=vec3(0); if(m==5&&vt.z<5.39&&uHours>21.+4.2*((vt.z-5.)/.8+.5)) m=6;
   if(m==1||m==8||m==27){ float w=m==1?.16:m==27?.40:.115, f=fract(u.y/w), k=h21(vec2(floor(u.y/w),3.)); col*=(.7+.4*k)*(.8+.3*vn(vec2(u.x*2.,u.y*40.)))*mix(1.,.45,(1.-smoothstep(0.,.06,min(f,1.-f)))*near); } else if(m==16) col*=.88+.24*mix(.5,vn(vec2(vo.x-vo.y,vo.z)*70.),near);
   if(m==5){ em=vc*.55*step(.05,u.x)*step(u.x,.95)*step(.04,u.y)*step(u.y,.96); col=vec3(.1); } else if(m==10){ em=min(vc*.6,vec3(1.6)); col=vec3(0); } else if(m==18){ em=uLamp*2.2; col=vec3(0); } else if(m==6||m==14){ if(m==14) discard; col=vc*.4; em=vec3(.004,.006,.009); }
   else if(m==17){ float nd=smoothstep(.012,.006,abs(u.x-uDial.x)), tk=step(.90,fract(u.x*14.))*step(u.y,.42); em=mix(mix(vec3(1.,.60,.20),vec3(.05,.02,.0),tk),vec3(.7,.05,.02),nd)*uDial.y*.55; col=vec3(.2,.16,.1); }
-  else if(m==15||m==13){ vec2 q=(vo.xy+vec2(0.,m==15?1.40:.75))/.074; float a=atan(q.x,q.y), r=length(q), tk=step(.86,fract(a*36./TAU_+.43))*step(.78,r)+step(.93,fract(a*4./TAU_+.465))*step(r,.7); em=(uLamp*.25+vec3(.07,.05,.03))*(1.-.85*min(tk,1.)); if(abs(q.x)*2.+(q.y-.62)<0.&&q.y>.42) em=vec3(.4,.03,.02); col=vec3(.03); }
+  else if(m==15||m==13){ vec2 q=m==15?vec2(vo.x,vo.y-(${window.Props.DIAL.y.toFixed(4)}))/${window.Props.DIAL.r.toFixed(4)}:northUp(vec2(vl.x,vl.y+.75)/.118,uRot); em=dialInk(q)*(uLamp*.30+vec3(.07,.05,.03)); col=vec3(.03); }
   float inn=uIn*uBoat*step(abs(vl.x),.945)*step(-3.13,vl.y)*step(vl.y,-1.225)*step(vl.z,2.99);
   vec3 c=col*(vec3(.85,.93,1.)*(max(dot(n,uMoon),0.)*.52*uLit*(1.-inn*.8))+vec3(.024,.040,.066)*(.42+.58*uLit)*(1.-.7*inn))+col*lantern(vp,n)*(1.-inn);
   if(uBoat>.5){ vec3 L=uLampP-vl; float q=dot(L,L); c+=col*uLamp*(.55/(q+.25))*(.25+.75*max(dot(n,normalize(vp+L)),n.z)); vec3 R=vec3(.545,-1.47,2.15)-vl; c+=col*vec3(1.,.55,.18)*uDial.y*inn*.010/(dot(R,R)+.012);
@@ -331,7 +331,7 @@ function create(canvas, sky) {
   const bv = []; for (let i = 0; i <= 24; i++) bv.push(i / 24, -1, i / 24, 1); const vBeam = vao(beam, new Float32Array(bv), [['k', 2]]);
 
   const vFall = inst(fallP, window.Air.seeds, ['a'], gl.STATIC_DRAW), vSpray = inst(sprayP, window.Air.drops, ['a', 'b'], gl.DYNAMIC_DRAW), paneD = window.Air.glass(), vGlass = vao(glassP, paneD, [['p', 3], ['u', 3]]);
-  let shot = null, cast = null; // a passing meteor; where things aboard were last drawn
+  const cardT = window.Props.cardTexture(gl); let shot = null, cast = null; // a passing meteor; where things aboard were last drawn
   function rebuild() { things = buildThings(); gl.bindBuffer(gl.ARRAY_BUFFER, vThings.b); gl.bufferData(gl.ARRAY_BUFFER, things, gl.STATIC_DRAW); }
   function render(s) {
     const N = sky.nights[s.night];
@@ -398,7 +398,7 @@ function create(canvas, sky) {
     gl.disable(gl.BLEND); gl.depthMask(true);
 
     const air = { uShift: [s.offX, s.offY, eye], uWind: s.wind || [0, 0], uBlown: s.blown || [0, 0, s.t, 1], uRot: rot, uOrg: org, uHullAt: [org[0], org[1], -eye], uIn: s.house ? 1 : 0, uLan: lan, uSpP: kit.uSpP, uSpD: kit.uSpD };
-    if (s.showBoat) { gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); const g = hull(s.paint); more(solid, { ...kit, uBoat: 1, uRot: rot, uOrg: org }); show(g, I4); for (const q of Z.aboard) show(prop(q.k, q.i), q.m); }
+    if (s.showBoat) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, cardT); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); const g = hull(s.paint); more(solid, { ...kit, uBoat: 1, uRot: rot, uOrg: org }); show(g, I4); for (const q of Z.aboard) show(prop(q.k, q.i), q.m); }
     gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
     { let m = 0; for (const q of Z.lights) if (q.boat) { const p = aboard(q.boat), l = Math.hypot(...p); gdata.set([p[0] / l, p[1] / l, p[2] / l, 11 * zoom * px, ...q.c.map(v => Math.min(1, v) * 0.5), -1], m++ * 8); } if (m && s.showBoat) { gl.disable(gl.DEPTH_TEST); gl.bindBuffer(gl.ARRAY_BUFFER, gb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, gdata.subarray(0, m * 8)); set(glow); gl.bindVertexArray(vGlow); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m); if (s.showBoat) gl.enable(gl.DEPTH_TEST); } }
     for (const [k, sn] of [[s.rain || 0, 0], [s.snow || 0, 1]]) if (k > 0.02) { more(fallP, { ...air, uSnow: sn }); gl.bindVertexArray(vFall.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.round(window.Air.DROPS * Math.min(2, k) * 0.7)); }
