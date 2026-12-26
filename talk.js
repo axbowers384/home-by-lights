@@ -7,7 +7,7 @@
 const Finds = window.Finds;
 const said = k => !!Finds.book.said[k], got = id => Finds.got(id);
 
-/* ---------- news ---------- things to find, as somebody on a dock would put it */
+/* ---------- news ---------- things to find, as anybody might put it. The people who know most about each have their own way of telling it, in tells */
 const NEWS = {
   whales: 'There are whales about. You can hear them at night, blowing, somewhere between Calder Head and the Anvil.',
   sofa: 'There’s a small light drifting about in the South Channel, and something honking at it. Make of that what you like.',
@@ -18,22 +18,25 @@ const NEWS = {
 };
 const ORDER = ['whales', 'sofa', 'seals', 'light', 'gleam', 'radio'];
 const fresh = id => id === 'radio' ? !got('steeple') && Finds.book.heard.steeple === undefined : !got(id) && Finds.book.heard[id] === undefined;
-/* what this person would tell you next: what they know best first, then whatever's going round. The tapping only comes round again when there's nothing else, and never twice from the same person */
-const news = id => { const p = PEOPLE[id], all = [...p.knows, ...ORDER].filter(k => fresh(k) && !(p.not || []).includes(k) && !(k === 'radio' && said(id + '.radio'))); return all.find(k => k !== 'radio' || !said('news.radio')) || all[0] || ''; };
+/* what this person would tell you next: what they know best first, then whatever's going round. The tapping only comes round again when there's nothing else, from somebody who has their own way of telling it */
+const news = id => { const p = PEOPLE[id], all = [...Object.keys(p.tells), ...ORDER].filter(k => fresh(k) && !(p.not || []).includes(k) && !(k === 'radio' && said('news.radio') && !p.tells.radio)); return all.find(k => k !== 'radio' || !said('news.radio')) || all[0] || ''; };
 
-/* ---------- the people ---------- seen: what you'd call them before you've met. knows: the news they'd tell first; not: news that's theirs to explain another way. lead: how they start a piece of news. again: how they greet you after the first time */
+/* ---------- the people ---------- seen: what you'd call them before you've met. news and leave: how you ask them for news and say goodnight, never the same for two people. tells: the news they'd give first, in their own words; not: news that's theirs to explain another way. lead: how they start a piece of news that's going round. again: how they greet you after the first time */
 const PEOPLE = {
   enough: {
-    name: 'Ned Pascoe', seen: 'the man on the dock', job: 'He takes the ropes at Port Merrin.', knows: ['gleam', 'whales'],
+    name: 'Ned Pascoe', seen: 'the man on the dock', job: 'He takes the ropes at Port Merrin.',
     hello: 'Evening. You’re very late or very early. I’ve stopped asking which. Ned Pascoe. I take the ropes.',
     again: ['You again. Rope, please.', 'Back already? The sea’s still there, then.', 'Evening. Mind the third plank. I keep meaning to.'],
+    news: 'What are the other boats saying?', leave: 'I’ll let you get on.', tells: {
+      gleam: 'There’s a lad who rowed home from east of Stennay last week. He says the water lit up at every stroke. He hadn’t been drinking. I asked.',
+      whales: 'The last boat in says that something breathed on them. Whales, they think, somewhere between Calder Head and the Anvil.' },
     lead: 'I only know what comes in on the boats.', none: 'Nothing tonight. You’re the only boat that’s come in.', bye: 'Mind how you go. I’ll be here. I’m always here.',
     asks: [
       { id: 'float', if: () => got('float'), once: 1, q: 'I found a bottle tied to a net float.', a: ['So somebody does read them. That one’s mine. I put one out whenever I think of it.', 'My great-grandfather was mate of the Constance. Nobody’s looked for her since, and I get seasick.'], then: [
         { id: 'sick', q: 'You work on a dock and you get seasick?', a: 'That’s why it’s a dock.' }] },
       { id: 'wreck', if: () => got('wreck'), once: 1, q: 'I found the Constance.', a: 'You never. Is the mast still up?', then: [
         { id: 'mast', q: 'There’s a stump of it left.', a: ['Then it was true. He always said he held on to that mast until morning.', 'We used to do him at Christmas, holding on to the hatstand. He laughed as well. He never once said, “But I did, though.”'] }] },
-      { id: 'why', q: 'Why are you out so late?', a: 'Somebody has to take the ropes. That’s what I tell my wife. The truth is that she snores, and the harbour doesn’t.' },
+      { id: 'why', q: 'Do you take the ropes all night?', a: 'Somebody has to. That’s what I tell my wife. The truth is that she snores, and the harbour doesn’t.' },
       { id: 'twin', q: 'Have you always lived here?', a: 'Always. My brother Ted went to Dunlin Bay. We haven’t spoken for nine years.', then: [
         { id: 'row', q: 'What happened?', a: 'He told somebody he was the better-looking one. We’re twins.' },
         { id: 'ladder', q: 'Shall I tell him anything from you?', a: 'You can tell him he’s still got my ladder.' }] },
@@ -42,9 +45,12 @@ const PEOPLE = {
     ]
   },
   thoughts: {
-    name: 'Ivy Kell', seen: 'the woman on the dock', job: 'She looks after the harbour at Calder Haven.', knows: ['whales', 'radio'],
+    name: 'Ivy Kell', seen: 'the woman on the dock', job: 'She looks after the harbour at Calder Haven.',
     hello: 'Shh. Sorry. Hello. I’m Ivy. I was listening, but it’s only you.',
     again: ['Hello again. No, nothing yet.', 'It’s you. I heard your engine a mile off, and I’d rather not have.', 'Hello, love. Quiet tonight.'],
+    news: 'Have you heard anything else tonight?', leave: 'I’ll leave you to listen.', tells: {
+      whales: 'Whales. They come up to breathe, somewhere between Calder Head and the Anvil. It’s like somebody sighing in the next room.',
+      radio: 'There’s something on the radio, very faint, between the carols and the beacon. It sounds like tapping. I thought it was my set, so I hit it. It’s not my set.' },
     lead: 'You hear all sorts, if you stand still.', none: 'Not a thing. It’s been lovely.', bye: 'Go on, then. Quietly.',
     asks: [
       { id: 'bell', if: () => got('steeple') && said('thoughts.gran'), once: 1, q: 'I found the steeple on Middle Bank.', a: 'Is the bell still in it?', then: [
@@ -57,9 +63,12 @@ const PEOPLE = {
     ]
   },
   interim: {
-    name: 'Tam Rowe', seen: 'the man on the dock', job: 'He fishes from Stennay.', knows: ['gleam', 'sofa'], not: ['seals'],
+    name: 'Tam Rowe', seen: 'the man on the dock', job: 'He fishes from Stennay.', not: ['seals'],
     hello: 'La, la, laaa. Oh. How long have you been there? Tam Rowe. I was just clearing my throat.',
     again: ['Evening. I wasn’t singing.', 'Back again? Then you’ve heard me, and you still came. Good.', 'Evening. Lovely night for a baritone.'],
+    news: 'Does anything ever happen round here?', leave: 'Good luck with the throat.', tells: {
+      gleam: 'Go round to the east of the island, and look over the side. I won’t say any more than that. Nobody believes me when I do.',
+      sofa: 'I passed a small light drifting in the South Channel. Something on it honked at me. I said sorry, and I don’t know what for.' },
     lead: 'This came from my cousin, so take a bit off it.', none: 'Nothing new. I did hear a very good low C.', bye: 'Safe home. If you hear anybody joining in, that’s me.',
     asks: [
       { id: 'seals', if: () => got('seals') && said('interim.why'), once: 1, q: 'I found your choir. They’re seals.', a: 'Seals.', then: [
@@ -73,25 +82,32 @@ const PEOPLE = {
     ]
   },
   biscuit: {
-    name: 'Bet Marrack', seen: 'the woman on the dock', job: 'She bakes on Gull Island.', knows: ['sofa', 'whales'],
+    name: 'Bet Marrack', seen: 'the woman on the dock', job: 'She bakes on Gull Island.',
     hello: 'If you’re after bread, it’s not ready. If you’re after company, I’ve got eleven minutes. Bet Marrack.',
     again: ['Nine minutes this time. Go.', 'Oh, good. I was about to start talking to the gulls.', 'It’s still not ready.'],
+    news: 'What’s everybody talking about on the island?', leave: 'I’ll let you get back to the ovens.', tells: {
+      sofa: 'A light. It’s drifting about in the South Channel, and something on it honks. They say it’s the wind. I’ve told them what it is, and they won’t have it.',
+      whales: 'Whales, out between Calder Head and the Anvil. One of them breathed on my brother’s boat, and he says he’s smelled of fish ever since. He’s a fisherman.' },
     lead: 'Quickly, then.', none: 'Nothing. Ask me about yeast.', bye: 'That’s my bread. Off you go.',
     asks: [
       { id: 'sofa', if: () => got('sofa'), once: 1, q: 'That honking in the South Channel is a goose, on a sofa.', a: 'I told them. I said, that’s a goose. They said it was the wind. I said the wind doesn’t stop to breathe in.', then: [
         { id: 'fine', q: 'She seems to like it there.', a: 'Well, she would. It’s a seat, it’s a sea view, and nobody’s asking her for bread.' }] },
-      { id: 'why', q: 'Why are you out here in the cold?', a: 'The ovens. I stand in there until I’m too hot, and then out here until I’m too cold. In between, there’s about a minute when I’m perfectly happy. That’s baking.' },
+      { id: 'why', q: 'Shouldn’t you be watching the ovens?', a: 'I’ve just come from them. I stand in there until I’m too hot, and then out here until I’m too cold. In between, there’s about a minute when I’m perfectly happy. That’s baking.' },
       { id: 'gulls', q: 'Are there a lot of gulls?', a: 'Four hundred or so. They get the burnt ones. They know what time it is better than I do.', then: [
         { id: 'burn', q: 'Do you burn many?', a: 'I didn’t use to. Then I got fond of a few of them.' }] },
-      { id: 'coat', q: 'That’s a good coat.', a: 'Thank you. It’s the only one like it, whatever Ivy Kell at Calder Haven tells you.', then: [
+      { id: 'bun', q: 'What are you baking?', a: 'Forty loaves and one bun. Nobody knows about the bun.', then: [
+        { id: 'jam', q: 'I won’t tell anybody.', a: 'See that you don’t. It’s got jam in it.' }] },
+      { id: 'coat', if: () => said('thoughts.hello'), q: 'Do you know Ivy Kell, at Calder Haven?', a: 'I know her coat. It’s this one. She’ll tell you I copied it.', then: [
         { id: 'same', if: () => said('thoughts.coat'), q: 'She says you bought them on the same day.', a: 'We did. I was in front of her in the queue. That’s what copying is.' }] }
     ]
   },
   aunts: {
-    name: 'Miss Augusta Thripp', seen: 'the woman on the dock', job: 'She lives at the Sisters, with her sisters.', knows: ['gleam'], not: ['sofa', 'light'],
+    name: 'Miss Augusta Thripp', seen: 'the woman on the dock', job: 'She lives at the Sisters, with her sisters.', not: ['sofa', 'light'],
     hello: 'Good evening. Oh. You’re not a sofa.',
     again: ['Good evening. Still not a sofa, I see.', 'Good evening. I thought you were something else for a moment. One does.'],
     after: ['Good evening. It’s good of you to stop.', 'Good evening. I was hoping it would be you.'],
+    news: 'Is there anything in the newspaper?', leave: 'Goodnight, Miss Thripp.', tells: {
+      gleam: 'My sisters read it to me. Somebody was rowing home from the east of Stennay, and the water lit up at every stroke. It was on page six, under a lost umbrella.' },
     lead: 'My sisters read me the newspaper, so I know very little. But I’m told this.', none: 'Nothing at all. It’s very restful.', bye: 'Goodnight. Do keep to the middle of the channel.',
     asks: [
       { id: 'light', if: () => got('light') && said('aunts.real'), once: 1, q: 'I’ve seen the light, where the island’s meant to be.', a: 'Tell me exactly, please. Don’t be kind about it.', then: [
@@ -111,9 +127,12 @@ const PEOPLE = {
     ]
   },
   nearly: {
-    name: 'Ted Pascoe', seen: 'the man on the dock', job: 'He’s the porter for the hotel at Dunlin Bay.', knows: ['light', 'seals'],
+    name: 'Ted Pascoe', seen: 'the man on the dock', job: 'He’s the porter for the hotel at Dunlin Bay.',
     hello: 'Welcome to Dunlin Bay! Oh, you’re not a guest. Never mind, I’ve said it now. Ted Pascoe.',
     again: ['Welcome to Dunlin Bay! Oh, it’s you.', 'Evening. Any luggage? No. There never is.', 'Evening. You’ve still not booked, then.'],
+    news: 'What do the guests find to talk about?', leave: 'I’d better be going.', tells: {
+      light: 'One of them asked me who keeps the light in the south-east, out past Merrin Point. It isn’t in the list. I said I’d find out, and then I hid.',
+      seals: 'The couple in room four heard singing off the west end of Stennay. Nobody lives there. They asked if it was included, so I said yes.' },
     lead: 'One of the guests was saying.', none: 'All quiet. They’ve gone to bed with their brochures.', bye: 'Do come again! Sorry. It just comes out.',
     asks: [
       { id: 'sofa', if: () => said('aunts.why'), once: 1, q: 'Did you load a sofa for the Sisters?', a: 'Don’t. I said it wanted another rope. Everybody heard me say it wanted another rope.', then: [
@@ -126,9 +145,12 @@ const PEOPLE = {
     ]
   },
   far: {
-    name: 'Mr Quill', seen: 'the man on the dock', job: 'He keeps the light on Seal Rock.', knows: ['radio', 'light'],
+    name: 'Mr Quill', seen: 'the man on the dock', job: 'He keeps the light on Seal Rock.',
     hello: 'Good evening. Quill. I keep the light. Come in out of the wind. There isn’t an in, but you’re welcome to it.',
     again: ['Good evening. The light’s still on, you’ll have noticed.', 'Ah, a visitor. That’s two this month, and both of them were you.', 'Good evening. Watch the step. There isn’t one, and that’s the trouble with it.'],
+    news: 'What’s in your logbook tonight?', leave: 'I’ll be on my way.', tells: {
+      radio: '“Radio: tapping, very faint, between the carols and the beacon.” I’ve underlined “tapping”. I don’t often underline.',
+      light: '“Light seen in the south-east, out past Merrin Point. Not in the list.” It’s the last three words that I’m proud of.' },
     lead: 'I write everything down, so this is exact.', none: 'Nothing. I’ve written that down as well.', bye: 'Fair winds. I’ll make a note that you left.',
     asks: [
       { id: 'light', if: () => got('light'), once: 1, q: 'I’ve seen the light that isn’t in the list.', a: 'Have you? How many flashes?', then: [
@@ -157,7 +179,7 @@ function ask(id, n, place, rest = []) {
   Finds.note(`${id}.${n.id}`); if (n.hear) Finds.hear(n.hear, place); rest = rest.filter(m => m !== n); const then = open(id, n.then || []);
   return { a: nice(n.a), then: then.length ? then : open(id, rest).filter(o => !o.old), rest: then.length ? [...n.then, ...rest] : rest };
 }
-function tell(id, place) { const p = PEOPLE[id], k = news(id); if (!k) return [p.none]; if (k === 'radio') { Finds.note('news.radio'); Finds.note(id + '.radio'); } else Finds.hear(k, place); return [p.lead, NEWS[k]]; }
+function tell(id, place) { const p = PEOPLE[id], k = news(id); if (!k) return [p.none]; if (k === 'radio') Finds.note('news.radio'); else Finds.hear(k, place); return p.tells[k] ? [p.tells[k]] : [p.lead, NEWS[k]]; }
 
-window.Talk = { PEOPLE, greet, asks, ask, tell, met, name, bye: id => PEOPLE[id].bye, job: id => PEOPLE[id].job };
+window.Talk = { PEOPLE, NEWS, greet, asks, ask, tell, met, name, news: id => PEOPLE[id].news, leave: id => PEOPLE[id].leave, bye: id => PEOPLE[id].bye, job: id => PEOPLE[id].job };
 })();

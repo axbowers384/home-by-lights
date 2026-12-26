@@ -500,8 +500,8 @@ function answer(q, a, next = [], heard = false, rest = []) {
   const say_ = (n, q) => { const before = Finds.heard().length, r = Talk.ask(id, n, nm(id), rest); answer(q, r.a, r.then, Finds.heard().length > before, r.rest); }, add = (q, f, old) => { const b = el('button', q, A); b.className = old ? 'old' : ''; b.addEventListener('click', f); };
   if (next.length) { for (const o of next) add(o.q, () => say_(o.n, o.q), o.old); add('Ask about something else', () => answer('', ['What else?'])); }
   else {
-    const all = Talk.asks(id); for (const o of all.filter(o => !o.old)) add(o.q, () => say_(o.n, o.q)); if (G.news) add('Have you heard any news?', () => { G.news = false; const before = Finds.heard().length, r = Talk.tell(id, nm(id)); answer('Have you heard any news?', r, [], Finds.heard().length > before); });
-    for (const o of all.filter(o => o.old)) add(o.q, () => say_(o.n, o.q), true); add('Goodnight.', hush);
+    const all = Talk.asks(id); for (const o of all.filter(o => !o.old)) add(o.q, () => say_(o.n, o.q)); if (G.news) add(Talk.news(id), () => { G.news = false; const before = Finds.heard().length, r = Talk.tell(id, nm(id)); answer(Talk.news(id), r, [], Finds.heard().length > before); });
+    for (const o of all.filter(o => o.old)) add(o.q, () => say_(o.n, o.q), true); add(Talk.leave(id), hush);
   }
   $('talk').scrollTop = 0; A.firstChild.focus({ preventScroll: true });
 }
