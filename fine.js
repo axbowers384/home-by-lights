@@ -163,7 +163,7 @@ in vec3 p, n, c, t; uniform mat3 uRot; uniform vec3 uOrg; uniform float uFlip; u
 void main(){ vec3 l=(uL*vec4(p,1.)).xyz, q=uRot*l+uOrg; vl=l; vo=p; vn_=uRot*(mat3(uL)*n); vc=c; vt=t; vs_=uSM*vec4(l,1.); float d=length(q.xy); vh=q.z+uCam.z-drop(d); vp=vec3(q.xy,vh-uCam.z); q.z=uFlip*vh-uCam.z; gl_Position=proj(q); }`;
 const SOLID_FS = COMMON + LIGHT + `
 in vec3 vp, vn_, vc, vt, vl, vo; in float vh; in vec4 vs_; out vec4 o; uniform float uHours, uIn; uniform vec3 uLampP, uDial; uniform float uFlip, uOn[${LIGHTS.length}]; uniform vec3 uHue[${LIGHTS.length}], uLamp; uniform float uBoat; uniform sampler2DShadow uSMap; uniform sampler2D uEnv; uniform mat3 uRot; uniform vec4 uSide; uniform sampler2D uGrain, uRock;
-vec3 env(vec3 r,float l){ r.z=abs(r.z); return textureLod(uEnv,r.xy/(1.+r.z)*.5+.5,l).rgb; }
+${window.Props.CARD_GLSL}vec3 env(vec3 r,float l){ r.z=abs(r.z); return textureLod(uEnv,r.xy/(1.+r.z)*.5+.5,l).rgb; }
 /* tilt the surface by a height map h, in metres, without needing to know how it was laid on */
 vec3 bumpN(vec3 n,float h,float k){ vec3 a=dFdx(vp), b=dFdy(vp), r1=cross(b,n), r2=cross(n,a); float det=dot(a,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*k; g*=min(1.,1.2*abs(det)/max(length(g),1e-12)); return normalize(abs(det)*n-g); }
 void main(){
@@ -216,8 +216,7 @@ void main(){
   else if(m==24){ sp=1.6; gl=260.; lodr=1.; }
   else if(m==18){ em=uLamp*7.; col=vec3(0); }
   else if(m==17){ float tk=step(.90,fract(u.x*14.))*step(u.y,.42)+step(.965,fract(u.x*3.5+.02))*step(u.y,.62), nd=smoothstep(.012,.006,abs(u.x-uDial.x)); em=mix(vec3(1.,.60,.20)*(.75+.35*(1.-abs(u.x-.5)*1.4)),vec3(.05,.02,.0),min(tk,1.)*.8); em=mix(em,vec3(.75,.05,.02),nd)*uDial.y*1.15; col=vec3(.30,.24,.14); }
-  else if(m==15){ vec2 q=vec2(vo.x,vo.y+1.40)/.074; float r=length(q), a=atan(q.x,q.y); float tk=smoothstep(.34,.30,abs(fract(a*36./TAU+.5)-.5)*2.*1.6)*step(.80,r)*step(r,.95)+smoothstep(.12,.08,abs(fract(a*72./TAU+.5)-.5))*step(.88,r)*step(r,.95); vec2 s=abs(q); float star=max(smoothstep(.03,.0,s.x*3.2+s.y-.62),smoothstep(.03,.0,s.y*3.2+s.x-.46)); float no=smoothstep(.02,.0,abs(q.x)*2.+(q.y-.60))*step(.46,q.y); float ik=clamp(tk+star*.75+no,0.,1.); em=(uLamp*.42+vec3(.30,.20,.10)*.35)*(1.-.86*ik)*step(r,1.); if(no>.5) em=vec3(.55,.05,.03); col=vec3(.05); }
-  else if(m==13){ float a=atan(vl.x,vl.y+.75), r=length(vec2(vl.x,vl.y+.75)); float tk=step(.86,fract(a*36./TAU+.43))*step(.075,r)+step(.93,fract(a*4./TAU+.465))*step(.03,r); em=(uLamp*.55+vec3(.02))*(1.-.85*min(tk,1.)); col=vec3(.05); }
+  else if(m==15||m==13){ vec2 q=m==15?vec2(vo.x,vo.y-(${window.Props.DIAL.y.toFixed(4)}))/${window.Props.DIAL.r.toFixed(4)}:northUp(vec2(vl.x,vl.y+.75)/.118,uRot); em=dialInk(q)*(uLamp*(m==15?.46:.55)+(m==15?vec3(.105,.070,.035):vec3(.02))); col=vec3(.04); sp=.03; gl=300.; }
   float inn=uIn*uBoat*step(abs(vl.x),.945)*step(-3.13,vl.y)*step(vl.y,-1.225)*step(vl.z,2.99), wetb=0.;
   /* boards out in the weather: spray lies in patches, darkens the wood and shines */
   if(uBoat>.5&&(m==8||m==1||m==0||m==4)&&inn<.5&&vl.z<2.05){ vec3 up=transpose(uRot)*n0; float lie=smoothstep(.55,.92,up.z); wetb=lie*smoothstep(.40,.62,fb3(vl.xy*vec2(3.4,1.9)+3.)+.10*vn(vl.xy*21.)-.02)*(1.-.75*uFrost)+(1.-lie)*.22; col*=mix(1.,.50,wetb); sp=mix(sp,1.5,wetb); gl=mix(gl,240.,wetb*lie); lodr=mix(lodr,1.2,wetb*lie); n=normalize(mix(n,n0,wetb*lie*.72)); if(near>.5) n=normalize(n+lie*wetb*.030*vec3(vn(vl.xy*38.)-.5,vn(vl.yx*41.+5.)-.5,0.)); }
@@ -399,7 +398,7 @@ function create(canvas, sky, water) {
   const sd0 = []; for (const s of window.Models.smokes) for (let i = 0; i < 5; i++) sd0.push(...s, i); const smoke = { ...vao(P.smoke, [[QUAD, [['k', 2]]], [new Float32Array(sd0), [['a', 4, 1], ['b', 1, 1]]]]), n: sd0.length / 5 };
   const nStars = sky.stars.length + 3, star4 = (ra, dec, mag, bv) => [...unit(ra, dec), mag + 3 + 100 * Math.round((bv + 0.5) * 10)], sd = sky.stars.flatMap(s => star4(...s)); sd.push(...new Array(12).fill(0)); const stars = vao(P.star, [[new Float32Array(sd), [['s', 4]]]]); let planetsFor = -1;
   const GMAX = 220, gdata = new Float32Array(GMAX * 8), glows = vao(P.glow, [[QUAD, [['k', 2]]], [gdata, [['a', 4, 1], ['b', 4, 1]], gl.DYNAMIC_DRAW]]);
-  const weld = window.Props.weld;
+  const weld = window.Props.weld, cardT = window.Props.cardTexture(gl);
   /* a close-up model goes to the graphics card a part at a time, one a frame, and the simple one stands in until it's all there: sending a whole person at once makes the picture stick */
   const meshes = new Map(), whole = new Set(); let allNow = false, room = 1;
   const upload = (id, w) => { const d = w.data, [vs, ix] = w.weld || weld(d), q = { ...vao(P.solid, [[vs, SOLID]], ix), n: d.length / 12, solid: w.solid || d.length / 12 }; meshes.set(id, q); return q; };
@@ -499,7 +498,7 @@ function create(canvas, sky, water) {
     const cuts = []; let made = s.all ? 99 : 1; for (const q of plots) { const d = Math.max(Math.abs(q.x - s.x), Math.abs(q.y - s.y)) - q.r; if (d < 1.5 && !q.mesh && made-- > 0) plough(q); if (q.mesh && d < 1.9 && cuts.length < 8) cuts.push(q); }
     const cut = new Float32Array(32); cuts.forEach((q, i) => cut.set([q.x * M, q.y * M, q.r * M - 0.5, 0], i * 4));
     const scenery = flip => {
-      bind('uShade', gl.TEXTURE_2D, shade); bind('uEnv', gl.TEXTURE_2D, dome.t); bind('uSMap', gl.TEXTURE_2D, smap); bind('uGrain', gl.TEXTURE_2D, grainT); bind('uRock', gl.TEXTURE_2D, rockT);
+      bind('uShade', gl.TEXTURE_2D, shade); bind('uEnv', gl.TEXTURE_2D, dome.t); bind('uSMap', gl.TEXTURE_2D, smap); bind('uGrain', gl.TEXTURE_2D, grainT); bind('uRock', gl.TEXTURE_2D, rockT); bind('uCard', gl.TEXTURE_2D, cardT);
       use(P.land, { uFlip: flip, uCut: cut, uNCut: cuts.length, uBase: 1 }); gl.bindVertexArray(land.v); gl.drawElements(gl.TRIANGLES, land.n, gl.UNSIGNED_INT, 0); put(P.land.u, { uBase: 0 }); for (const q of cuts) { gl.bindVertexArray(q.mesh.v); gl.drawElements(gl.TRIANGLES, flip > 0 && Math.max(Math.abs(q.x - s.x), Math.abs(q.y - s.y)) - q.r < 0.6 ? q.mesh.n : q.mesh.bare, gl.UNSIGNED_INT, 0); }
       use(P.solid, { uFlip: flip, uRot: I3, uOrg: [-cam[0], -cam[1], -cam[2]], uSM: I4, uBoat: 0, uLamp: [0, 0, 0] }); gl.bindVertexArray(things.v); gl.drawArrays(gl.TRIANGLES, 0, things.n);
       for (const L of LIGHTS) if (L.buoy) { const [a, b, z, sx, sy] = spots[L.id]; if (Math.hypot(a, b) > 6000) continue; const U = nz([-sx * 0.8, -sy * 0.8, 1]), X = nz(cr([0, 1, 0], U)), Y = cr(U, X); put(P.solid.u, { uRot: [...X, ...Y, ...U], uOrg: [a, b, z - eye] }); gl.bindVertexArray(floats[L.id].v); gl.drawArrays(gl.TRIANGLES, 0, floats[L.id].n); }

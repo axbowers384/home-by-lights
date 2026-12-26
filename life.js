@@ -73,6 +73,13 @@ const frameOf = Q => [Q.rx, Q.ry, 0, 0, Q.dx, Q.dy, 0, 0, 0, 0, 1, 0, Q.E[0], Q.
 function homely(id) { const P = PLACES.find(p => p.id === id), h = P.homes[0]; return [h[0] * M, h[1] * M]; }
 let wedString = null;
 
+/* the compass card floats in its bowl. North stays north while the boat turns round it, but the liquid drags it a degree or two after the boat, and then it swings back and settles. Degrees it's out by */
+const swing = { off: 0, v: 0, was: null };
+function card(heading, dt, rol, calm) {
+  const moved = swing.was === null ? 0 : turn(swing.was, heading); swing.was = heading; if (calm || dt <= 0 || dt > 0.5 || Math.abs(moved) > 60 * dt + 1) { swing.off = swing.v = 0; return 0; }
+  const n = Math.ceil(dt / 0.02), h = dt / n, pull = clamp(moved / dt, -30, 30) * 0.08 + clamp(rol, -.2, .2) * 4; for (let i = 0; i < n; i++) { swing.v += ((pull - swing.off) * 9 - swing.v * 3) * h; swing.off += swing.v * h; } return swing.off;
+}
+
 /* everything for this frame. o: {G, T, gear, t, dt, motion:{pit,rol,heave}, house, calm} */
 function scene(o) {
   const { G, T, t, dt } = o, aboard = [], ashore = [], lights = [], gear = o.gear || {}, mo = o.motion || { pit: 0, rol: 0, heave: 0 }, bx = G.x * M, by = G.y * M, hd = G.heading * D2R; let lantern = null; if (T !== lastT) { lastT = T; window.Crew.reset(); }
@@ -106,7 +113,7 @@ function scene(o) {
   if (gear.cat) { const m = o.house ? mul4(mat(-0.53, -1.375, HOUSE.dash, 0.12), [0.84, 0, 0, 0, 0, 0.84, 0, 0, 0, 0, 0.84, 0, 0, 0, 0, 1]) : mat(-0.12, 2.2, 1.21, -0.2); living('shipcat', m, { t, seed: 77, still: o.calm }, onDeck); }
   if (gear.bulbs) { onDeck('bulbs', 0, mat(0, 0, 0)); }
   if (gear.spot) onDeck('spot', 0, mul4(o.house ? mat(0, HOUSE.front + 0.1, HOUSE.roof + 0.035) : mat(0, 3.62, 1.42), tilt(0, 0, -clamp(turn(G.heading, o.az), -75, 75) * D2R)));
-  if (o.house) { onDeck('house', 0, mat(0, 0, 0)); const P = parts('house'); onDeck('house', 1, tilt(0, 0, hd, P[1].at)); onDeck('house', 2, tilt((1 - G.throttle) * 0.55, 0, 0, P[2].at)); onDeck('house', 3, tilt(0, -steer * 0.05 + (o.calm ? 0 : drift(t * 0.7, 5) * 0.12), 0, P[3].at)); onDeck('house', 4, mat(0, 0, 0)); onDeck('house', 5, mat(0, 0, 0)); }
+  if (o.house) { onDeck('house', 0, mat(0, 0, 0)); const P = parts('house'); onDeck('house', 1, tilt(-clamp(mo.pit, -.07, .07), -clamp(mo.rol, -.07, .07), hd - card(G.heading, dt, mo.rol, o.calm) * D2R, P[1].at)); onDeck('house', 2, tilt((1 - G.throttle) * 0.55, 0, 0, P[2].at)); onDeck('house', 3, tilt(0, -steer * 0.05 + (o.calm ? 0 : drift(t * 0.7, 5) * 0.12), 0, P[3].at)); onDeck('house', 4, mat(0, 0, 0)); onDeck('house', 5, mat(0, 0, 0)); }
   if (T && T.done.flour) { const [hx, hy] = homely('biscuit'), d = Math.hypot(hx - bx, hy - by); if (d < 9000) for (let i = 0; i < 7; i++) { const a = i * 2.4, x = hx + Math.cos(a) * 26, y = hy + Math.sin(a) * 26; lights.push({ p: [x, y, Math.max(3, elevAt(x / M, y / M) * TALL) + 3], c: T.done.batch && i % 2 ? BULB[i % 4].map(v => v * .5) : [1, .62, .26], k: 0.28, r: 0.9, soft: 25, dry: 1 }); } }
   /* --- the fleet --- */
   for (const s of ships) {
