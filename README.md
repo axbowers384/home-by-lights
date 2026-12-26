@@ -8,7 +8,7 @@ There are three ways to play:
 
 - **Deliveries:** five nights of carrying goods and passengers between seven harbours for money. It saves in the browser each time you reach a harbour.
 - **Single trip:** one trip to a harbour you choose, in the weather you choose. Pick a ready-made night, or **Mix your own**: five steps each of cloud, haze, wind, sea, and rain, sleet or snow, with the moon you like. **Randomize** picks a mix for you. It can stay the same, get worse, clear up or keep changing on the way.
-- **Explore:** no destination and no deadline. Start from any harbour, in any weather, and go where you like. There are eight things to find, some by following clues across the chart, and a logbook that remembers them in the browser.
+- **Explore:** no destination and no deadline. Start from any harbour, in any weather, and go where you like. There are eight things to find, some by following clues across the chart, and a logbook that remembers them in the browser. There's somebody to talk to on every dock.
 
 "Show me how to play" is a guided first trip.
 
@@ -66,6 +66,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `life.js` | Where those things are: the other boats and their lights, your deck, the landings |
 | `crew.js` | Loading and unloading: the dockhands who carry the cargo, and passengers walking on and off |
 | `finds.js` | Exploring: what there is to find, the clues to it, the tide going up and down, and the logbook |
+| `talk.js` | Exploring: the seven people on the docks, and everything they say |
 | `air.js` | How the boat rides the waves, and rain, snow, spray and wet windows |
 | `sea.js` | The light picture, for slower machines |
 | `sky.js` | The stars, planets and moon for the five nights |
