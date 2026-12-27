@@ -258,3 +258,13 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 @media (max-width: 560px) { #ship.title #intro { max-height: calc(100% - 84px); } #ship.title #peek { display: none; } }
 @media (max-width: 560px), (max-height: 790px) { #ship.title #go { position: sticky; bottom: -4px; z-index: 1; padding: 8px 0 4px; background: linear-gradient(transparent, rgba(5, 12, 17, .92) 14%); } }
 @media (max-width: 1010px) { #goal span { white-space: normal; } }
+
+/* your boat, under Settings */
+#hulls button { width: 38px; padding: 0; background: var(--c) !important; } #hulls [aria-pressed="true"] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
+.set input[type="text"] { font: inherit; font-size: 16px; min-height: 38px; padding: 0 10px; border: 1px solid #8f8f86; border-radius: 4px; background: #fff; color: var(--ink); }
+/* larger writing, under Settings: everything you read, but not the controls */
+.big { --words: 1.16; } .bigger { --words: 1.32; }
+:is(.big, .bigger) :is(dialog, #intro, #quay, #home, #talk, #tale, #found, #hint, #goal > p, #keepTop > p, #keepSays, #keepAsk, #air, #list, #cargo, #notices, #log, #bookHead, #foot) { zoom: var(--words); }
+:is(.big, .bigger) dialog { max-width: calc((100vw - 32px) / var(--words)); max-height: calc((100dvh - 32px) / var(--words)); }
+@media (max-width: 560px) { :is(.big, .bigger) #quayGo { zoom: calc(1 / var(--words)); } }
+.bigger #list { zoom: 1.18; }
