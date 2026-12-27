@@ -97,11 +97,13 @@ function eta() {
   const t = G.hours + window.Route.length(G.x, G.y, G.way) / SPEED[2]; if (t - G.hours < 0.09 || (G.eta && G.eta - G.hours < 0.09 && t - G.eta < 0.09 && G.eta > G.hours - 0.05)) return 'You’re nearly there.';
   if (!G.eta || Math.abs(t - G.eta) > 0.07) G.eta = Math.round(t * 12) / 12; return `You’ll arrive at about ${clock(G.eta)}.`;
 }
-/* how far the tide could have taken you off your course since you last marked your position. If you marked the wrong place, it doesn't say so */
+/* how far the tide could have taken you off your course since you last marked your position, and whether it's time to check: only when it's a lot, or there's land about.
+   If you marked the wrong place, it doesn't say so */
 function carried() {
   const f = G.fixes[G.fixes.length - 1], m = G.dr ? Math.hypot(G.dr[0] - G.x - (f ? f.x - f.tx : 0), G.dr[1] - G.y - (f ? f.y - f.ty : 0)) * M : 0, way = G.tide.flow > 0 ? 'north-east' : 'south-west';
   if (m < 120) return `The tide is pushing you ${way}, but it can’t have taken you far yet.`;
   if (m < 330) return `The tide is pushing you ${way}. It could have moved you a couple of hundred metres.`;
+  if (m < 650 && room(G.x, G.y) > m * 2.2) return `The tide could have pushed you a quarter of a mile to the ${way}, but there’s plenty of water round you.`;
   return `The tide could have pushed you ${m < 650 ? 'a quarter of a mile' : m < 1150 ? 'half a mile' : m < 1700 ? 'three quarters of a mile' : 'a mile or more'} to the ${way} by now. Press Stop, then take two bearings.`;
 }
 
