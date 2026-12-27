@@ -8,6 +8,7 @@ There are four ways to play:
 
 - **Deliveries:** five nights of carrying goods and passengers between seven harbours for money. It saves in the browser each time you reach a harbour.
 - **Single trip:** one trip to a harbour you choose, in the weather you choose. Pick a ready-made night, or **Mix your own**: five steps each of cloud, haze, wind, sea, and rain, sleet or snow, with the moon you like. **Randomize** picks a mix for you. It can stay the same, get worse, clear up or keep changing on the way.
+- **The outer sound:** the chart runs on east of Merrin Point to Farrow, Kirk Holm and Ward Rock, for single trips and exploring. In `world.js`, `INNER` is the old eastern edge. Deliveries stays west of it, so its saves don't depend on the new water.
 - **Explore:** no destination and no deadline. Start from any harbour, in any weather, and go where you like. There are eight things to find, some by following clues across the chart, and a logbook that remembers them in the browser. There's somebody to talk to on every dock. **Landings** lists all seven harbours, and the autopilot takes you to the one you pick.
 - **Challenges:** ten set trips, the same every time, with stars to win. You get one star for arriving, even on the autopilot. The rest are for things like being on time and finding your own way.
 
@@ -71,7 +72,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `crew.js` | Loading and unloading: the dockhands who carry the cargo, and passengers walking on and off |
 | `finds.js` | Exploring: what there is to find, the clues to it, the tide going up and down, and the logbook |
 | `calls.js` | People in trouble at sea: flares, lanterns, and towing them in |
-| `talk.js` | Exploring: the seven people on the docks, and everything they say |
+| `talk.js` | Exploring: the people on the docks, and everything they say |
 | `air.js` | How the boat rides the waves, and rain, snow, spray and wet windows |
 | `sea.js` | The light picture, for slower machines |
 | `sky.js` | The stars, planets and moon for the five nights |

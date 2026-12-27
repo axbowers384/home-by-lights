@@ -2,7 +2,7 @@
    Works out where everything is each frame, with crew.js for the loading and unloading; fine.js and sea.js draw it. Boat space is metres from the middle of your boat (x right, y ahead, z up); the rest is world metres. */
 (function () {
 'use strict';
-const { M, D2R, PLACES, elevAt, bearing, dist, norm360, dock, way, room, hash } = window.World, { parts, forJob, HOUSE, railing, string, BULB } = window.Props, { HELM } = window.Models, TALL = 1.4;
+const { M, W: WIDE, D2R, PLACES, elevAt, bearing, dist, norm360, dock, way, room, hash } = window.World, { parts, forJob, HOUSE, railing, string, BULB } = window.Props, { HELM } = window.Models, TALL = 1.4;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t), turn = (a, b) => ((b - a + 540) % 360) - 180;
 /* 4x4s, by column */
 const mat = (x, y, z, ang = 0) => { const c = Math.cos(ang), s = Math.sin(ang); return [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, x, y, z, 1]; };
@@ -31,8 +31,8 @@ function build() {
   const call = ['enough', 'nearly', 'aunts', 'biscuit', 'thoughts', 'interim', 'far'], legs = []; let at = null; for (const id of [...call, 'enough']) { const o = id === 'enough' ? 0.62 : 0.3; if (!at) { const P = PLACES.find(p => p.id === id); at = off(id); continue; } const p = cut(window.Route.toGate(...at, id), ...at, 0.12); legs.push([at, ...p, off(id)]); at = off(id); }
   const there = pts => [pts, pts.slice().reverse()];
   fleet = [{ id: 'ferry', kind: 'ferry', name: 'The ferry', ...timed(legs, 11, 0.25), from: 0.3 },
-    { id: 'f1', kind: 'fisher', name: 'A fishing boat', ...timed(there([[4.0, 5.3], [5.4, 4.6], [5.9, 5.0]]), 3.2, 0.1), from: 0.2 }, { id: 'f2', kind: 'fisher', name: 'A fishing boat', ...timed(there([[2.2, 3.1], [3.6, 2.9], [4.3, 2.5]]), 3.4, 0.1), from: 0.7 }, { id: 'f3', kind: 'fisher', name: 'A fishing boat', ...timed(there([[8.1, 3.6], [7.3, 2.75], [6.6, 2.5]]), 3.0, 0.1), from: 0.4 },
-    { id: 'coaster', kind: 'coaster', name: 'A cargo ship', ...timed(there([[-0.5, 0.45], [5.4, 0.5], [11.5, 0.7]]), 9, 1.2), from: 0.35 }, { id: 'coaster2', kind: 'coaster', name: 'A cargo ship', ...timed(there([[3.0, 8.4], [3.35, 6.6], [4.3, 4.5], [4.1, 2.6], [4.2, -0.4]]), 9.5, 1.5), from: 0.6 }];
+    { id: 'f1', kind: 'fisher', name: 'A fishing boat', ...timed(there([[4.0, 5.3], [5.4, 4.6], [5.9, 5.0]]), 3.2, 0.1), from: 0.2 }, { id: 'f2', kind: 'fisher', name: 'A fishing boat', ...timed(there([[2.2, 3.1], [3.6, 2.9], [4.3, 2.5]]), 3.4, 0.1), from: 0.7 }, { id: 'f3', kind: 'fisher', name: 'A fishing boat', ...timed(there([[8.1, 3.6], [7.3, 2.75], [6.6, 2.5]]), 3.0, 0.1), from: 0.4 }, { id: 'f4', kind: 'fisher', name: 'A Farrow boat', ...timed(there([[13.3, 5.0], [12.2, 4.3], [11.9, 3.4]]), 3.1, 0.1), from: 0.55 },
+    { id: 'coaster', kind: 'coaster', name: 'A cargo ship', ...timed(there([[-0.5, 0.45], [5.4, 0.5], [11.5, 0.7], [18.9, 0.5]]), 9, 1.2), from: 0.35 }, { id: 'coaster2', kind: 'coaster', name: 'A cargo ship', ...timed(there([[3.0, 8.4], [3.35, 6.6], [4.3, 4.5], [4.1, 2.6], [4.2, -0.4]]), 9.5, 1.5), from: 0.6 }];
 }
 function pose(v, h) { const T = v.T, t = ((h + v.from * T) % T + T) % T, k = v.k; let i = 0; while (i < k.length - 2 && k[i + 1][0] <= t) i++; const a = k[i], b = k[i + 1], f = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0; return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
 const ships = [];
@@ -40,7 +40,7 @@ const ships = [];
 function traffic(h, x, y) {
   if (!fleet) build(); ships.length = 0;
   for (const v of fleet) {
-    let [a, b] = pose(v, h); const e = 0.012, [c, d] = pose(v, h - e), [m, n] = pose(v, h + e), go = Math.hypot(m - c, n - d); if (a < -0.3 || a > 11.3 || b < -0.3 || b > 8.3) { v.hd = undefined; continue; }
+    let [a, b] = pose(v, h); const e = 0.012, [c, d] = pose(v, h - e), [m, n] = pose(v, h + e), go = Math.hypot(m - c, n - d); if (a < -0.3 || a > WIDE + 0.3 || b < -0.3 || b > 8.3) { v.hd = undefined; continue; }
     if (go > 0.004) v.want = bearing(c, d, m, n); if (v.hd === undefined) v.hd = v.want || 0; v.hd = norm360(v.hd + clamp(turn(v.hd, v.want || 0), -2.5, 2.5));
     const q = Math.hypot(a - x, b - y); if (q < 0.24) { const w = 0.085 + q * 0.155 / 0.24, u = q > 1e-4 ? [(a - x) / q, (b - y) / q] : [1, 0]; a = x + u[0] * w; b = y + u[1] * w; }
     ships.push({ id: v.id, kind: v.kind, name: v.name, x: a, y: b, d: Math.hypot(a - x, b - y), hd: v.hd, moving: go > 0.004 });
@@ -71,7 +71,7 @@ function living(kind, base, o, push) {
     push(kind, i, m);
   });
 }
-const GREET = { enough: 'ned', thoughts: 'ivy', interim: 'tam', biscuit: 'bet', aunts: 'augusta', nearly: 'ted', far: 'quill' };
+const GREET = { enough: 'ned', thoughts: 'ivy', interim: 'tam', biscuit: 'bet', aunts: 'augusta', nearly: 'ted', far: 'quill', farrow: 'una', kirk: 'maud', ward: 'iain' };
 const frameOf = Q => [Q.rx, Q.ry, 0, 0, Q.dx, Q.dy, 0, 0, 0, 0, 1, 0, Q.E[0], Q.E[1], Q.deck, 1];          // the landing's own measurements: right, along, up from its outer end
 function homely(id) { const P = PLACES.find(p => p.id === id), h = P.homes[0]; return [h[0] * M, h[1] * M]; }
 let wedString = null;
@@ -98,8 +98,8 @@ function scene(o) {
   }
   /* --- whoever's meeting you, with a lantern --- */
   for (const P of PLACES) {
-    const D = dock(P.id), d = Math.hypot(D.E[0] - bx, D.E[1] - by); if (d > 1500) continue; const f = frameOf(D), wedding = P.id === 'far' && T && (T.vows || T.wed === T.night);
-    if (!asleep || (moored && G.to === P.id && G.hours < 24.6)) { const at = [0.55, 4.9], w = apply(f, [at[0], at[1], 0]), helm = apply(boatM, [0, -2.2, 0]), look = Math.atan2(-(helm[0] - w[0]), helm[1] - w[1]), base = mat(w[0], w[1], w[2], look), wave = d < 160 ? 1.6 : 1; living(GREET[P.id], base, { t, seed: P.id.length * 13, look: 0, wave, still: o.calm }, onLand); const p = apply(base, GREET[P.id] === 'augusta' ? [0.3, 0.32, 1.3] : [0.30 + Math.sin(t * 1.7) * 0.05 * wave, 0.32, 1.35]); if (GREET[P.id] !== 'augusta') lights.push({ p, c: [1, .62, .24], k: 1, r: 2.2, soft: 60 }); if (!lantern || d < lantern.d) lantern = { p, d, k: 1 }; }
+    const D = dock(P.id), d = Math.hypot(D.E[0] - bx, D.E[1] - by); if (d > 1500) continue; const nobody = !window.Talk.there(P.id); const f = frameOf(D), wedding = P.id === 'far' && T && (T.vows || T.wed === T.night);
+    if (!nobody && (!asleep || (moored && G.to === P.id && G.hours < 24.6))) { const at = [0.55, 4.9], w = apply(f, [at[0], at[1], 0]), helm = apply(boatM, [0, -2.2, 0]), look = Math.atan2(-(helm[0] - w[0]), helm[1] - w[1]), base = mat(w[0], w[1], w[2], look), wave = d < 160 ? 1.6 : 1; living(GREET[P.id], base, { t, seed: P.id.length * 13, look: 0, wave, still: o.calm }, onLand); const p = apply(base, GREET[P.id] === 'augusta' ? [0.3, 0.32, 1.3] : [0.30 + Math.sin(t * 1.7) * 0.05 * wave, 0.32, 1.35]); if (GREET[P.id] !== 'augusta') lights.push({ p, c: [1, .62, .24], k: 1, r: 2.2, soft: 60 }); if (!lantern || d < lantern.d) lantern = { p, d, k: 1 }; }
     if (wedding) {
       if (!wedString) { const pts = []; for (let i = 0; i <= 6; i++) pts.push([i % 2 ? -1.1 : 1.1, i * 5.2, 2.75 + (i % 2) * 0.1]); wedString = string(pts, 0.42); window.Props.KINDS.wedlights = () => [{ name: 'body', data: wedString.data, at: [0, 0, 0] }]; }
       onLand('wedlights', 0, f); if (d < 900) for (const b of wedString.bulbs) lights.push({ p: apply(f, b), c: BULB[b[3]], k: 0.16, r: 0.7, soft: 30, dry: 1 });

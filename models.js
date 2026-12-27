@@ -153,6 +153,11 @@ function world(lampZ) {
     landing(k, P, pi, windows);
   });
   for (const [x, y] of LONE) { const e = fineAt(x, y); if (e > 1) house(k, x * M, y * M, e * TALL - 0.5, x * 3, 2.9, 5, 3.1, Math.round(x * 100)); }
+  /* the chapel on Kirk Holm, which lost its roof in 1851 */
+  { const cx = 12.985, cy = 2.4, X = cx * M, Y = cy * M, z = fineAt(cx, cy) * TALL - 0.6, f = 0.5, u = [Math.cos(f), Math.sin(f)], v = [-u[1], u[0]], P = (a, b, h) => [X + u[0] * a + v[0] * b, Y + u[1] * a + v[1] * b, z + h], wall = (a, b, l, w, h) => k.box(P(a, b, h / 2), [l, w, h / 2], C.stone, 2, f);
+    wall(-1.5, 3.1, 5.5, 0.35, 4.2); wall(3.5, -3.1, 3.4, 0.35, 3.1); wall(-4.6, -3.1, 2.4, 0.35, 4.2); wall(-7, 0, 0.35, 3.4, 4.2); wall(7, -2, 0.35, 1.4, 4.2); wall(7, 2, 0.35, 1.4, 4.2);
+    for (const s of [-1, 1]) { const g = (a, d) => [P(a, -3.4 * d, 4.2), P(a, 3.4 * d, 4.2), P(a, 0, 8.6)]; for (const d of [1, -1]) { const [p, q, r] = g(7 * s + d * 0.3, d); k.quad(p, q, r, r, C.stone, 2); } }
+    wall(7, 0, 0.35, 0.6, 1); k.box(P(-7, 0, 9.6), [0.3, 0.8, 1.2], C.stone, 2, f); k.ball(P(-7, 0, 9.3), 0.34, C.brass, 4, 10); windows.push([...P(-3, 0, 1.4), 0.7, 0.2]); }
   return k.data;
 }
 

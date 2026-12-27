@@ -1,7 +1,7 @@
 /* chart.js: the printed chart (contours, soundings, names, lights) and the pencil work on top of it. */
 (function () {
 'use strict';
-const { W, H, STEP, NX, NY, D2R, E, LIGHTS, PIERS, HARBOUR, elevAt, hash, stream, TIDE, PLACES, M, way, dock } = window.World;
+const { W, H, INNER, STEP, NX, NY, D2R, E, LIGHTS, PIERS, HARBOUR, elevAt, hash, stream, TIDE, PLACES, M, way, dock } = window.World;
 const INK = '#1d2326', SEAINK = '#2f5d78', MAG = '#a81866', LAND = '#ecd89c', PAPER = '#f7f6f0', PENCIL = '#33363b';
 const SERIF = '"Old Standard TT","Century Schoolbook",Georgia,serif', SANS = '"Sofia Sans Semi Condensed","Arial Narrow",Arial,sans-serif', HAND = '"Kalam","Segoe Print",cursive';
 
@@ -38,21 +38,25 @@ const NAMES = [
   ['Middle Bank', 6.5, 3.98, 13, 'w', 0.5, 22], ['Seal Rock', 6.72, 6.0, 12, 'l', 0], ['PORT MERRIN', 9.46, 5.62, 12.5, 'l', 0.6], ['Merrin Point', 9.5, 3.62, 12, 'l', 0], ['Calder Haven', 1.72, 5.42, 11, 'l', 0],
   ['Ben Merrin', 9.95, 7.1, 10, 'l', 0], ['Ben Calder', 1.05, 6.02, 10, 'l', 0], ['Merrin Bay', 8.2, 4.88, 11, 'w', 0.4, 40]
 ];
+NAMES.push(['OUTER  SOUND', 13.2, 3.95, 19, 'w', 5], ['The Deep', 15.5, 3.55, 15, 'w', 3], ['Merrin Race', 11.45, 3.2, 12, 'w', 1], ['FARROW', 14.75, 6.32, 15, 'l', 4], ['Farrow Head', 13.35, 5.22, 12, 'l', 0], ['Kirk Holm', 12.95, 1.98, 12, 'l', 0], ['Ward Rock', 17.4, 4.5, 12, 'l', 0], ['The Hounds', 15.45, 0.98, 12, 'l', 0]);
+/* the two halves of the sheet: the sound, and the outer sound. The chart opens on whichever one you're in */
+const SHEETS = [[0, INNER], [INNER - 0.6, W]], sheet = x => SHEETS[x > INNER + 0.2 ? 1 : 0];
 const GHOST = { x: 9.95, y: 2.72, rx: 0.3, ry: 0.17 };
 
 function create(canvas) {
   const g = canvas.getContext('2d'); let w = 10, h = 10, dpr = 1, dirty = true, print = null, printKey = '';
-  const V = { cx: W / 2, cy: H / 2, s: 70, min: 40 };
+  const V = { cx: INNER / 2, cy: H / 2, s: 70, min: 40 }; let half = SHEETS[0];
   const lv = {}; for (const l of [-20, -10, -5, -2, 0, 25, 50, 100, 150]) lv[l] = contour(l);
-  let peak = [], best = 0; { const seen = []; for (let j = 2; j < NY - 2; j += 1) for (let i = 2; i < NX - 2; i += 1) { const e = E[j * NX + i]; if (e > 55) { let top = true; for (let b = -4; b <= 4 && top; b++) for (let a = -4; a <= 4; a++) if ((E[Math.min(NY - 1, Math.max(0, j + b)) * NX + Math.min(NX - 1, Math.max(0, i + a))]) > e) { top = false; break; } if (top) seen.push([i * STEP, j * STEP, e]); } } seen.sort((a, b) => b[2] - a[2]); for (const p of seen) if (peak.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.55)) peak.push(p); peak = peak.slice(0, 12); }
-  const sound = []; for (let j = 0; j < 90; j++) for (let i = 0; i < 124; i++) { const x = (i + 0.15 + 0.7 * hash(i, j, 201)) * 0.09, y = (j + 0.15 + 0.7 * hash(i, j, 202)) * 0.09; if (x > 0.05 && y > 0.05 && x < W - 0.05 && y < H - 0.05) { const e = elevAt(x, y); if (e < -0.4) sound.push([x, y, -e, hash(i, j, 203) - (e > -8 ? 0.25 : 0)]); } } sound.sort((a, b) => a[3] - b[3]);
+  let peak = [], best = 0; { const seen = []; for (let j = 2; j < NY - 2; j += 1) for (let i = 2; i < NX - 2; i += 1) { const e = E[j * NX + i]; if (e > 55) { let top = true; for (let b = -4; b <= 4 && top; b++) for (let a = -4; a <= 4; a++) if ((E[Math.min(NY - 1, Math.max(0, j + b)) * NX + Math.min(NX - 1, Math.max(0, i + a))]) > e) { top = false; break; } if (top) seen.push([i * STEP, j * STEP, e]); } } seen.sort((a, b) => b[2] - a[2]); for (const p of seen) if (peak.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.55)) peak.push(p); peak = peak.slice(0, 20); }
+  const sound = []; for (let j = 0; j < 90; j++) for (let i = 0; i < W / 0.09; i++) { const x = (i + 0.15 + 0.7 * hash(i, j, 201)) * 0.09, y = (j + 0.15 + 0.7 * hash(i, j, 202)) * 0.09; if (x > 0.05 && y > 0.05 && x < W - 0.05 && y < H - 0.05) { const e = elevAt(x, y); if (e < -0.4) sound.push([x, y, -e, hash(i, j, 203) - (e > -8 ? 0.25 : 0)]); } } sound.sort((a, b) => a[3] - b[3]);
 
   const X = x => (x - V.cx) * V.s + w / 2, Y = y => h / 2 - (y - V.cy) * V.s;
   const inv = (px, py) => [(px - w / 2) / V.s + V.cx, V.cy - (py - h / 2) / V.s];
   const PAD = 0.32;
   function clamp() { const mx = Math.max(0, W / 2 + PAD - w / 2 / V.s), my = Math.max(0, H / 2 + PAD - h / 2 / V.s); V.cx = Math.min(W / 2 + mx, Math.max(W / 2 - mx, V.cx)); V.cy = Math.min(H / 2 + my, Math.max(H / 2 - my, V.cy)); V.s = Math.min(420, Math.max(V.min, V.s)); dirty = true; }
   function resize() { const r = { width: canvas.clientWidth, height: canvas.clientHeight }; if (r.width < 4 || r.height < 4) return; const ow = w; w = r.width; h = r.height; dpr = Math.min(2, window.devicePixelRatio || 1); canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); V.min = Math.min(w / (W + PAD * 2), h / (H + PAD * 2)); if (ow === 10) fit(); else clamp(); printKey = ''; }
-  function fit(full) { V.s = full ? V.min : Math.max(V.min, Math.min(w / (W + PAD * 2), 90)); if (!full) V.s = Math.max(V.min, w / (W + PAD * 2)); V.cx = W / 2; V.cy = H / 2; clamp(); }
+  /* full: the whole of the half you're in, or of everything between x0 and x1 */
+  function fit(full, x0, x1) { if (x0 !== undefined) half = sheet(x0) === sheet(x1) ? sheet(x0) : [0, W]; const wide = half[1] - half[0] + PAD * 2; V.s = full ? Math.min(w / wide, h / (H + PAD * 2)) : w / wide; V.cx = (half[0] + half[1]) / 2; V.cy = H / 2; clamp(); }
   function zoom(f, px = w / 2, py = h / 2) { const [a, b] = inv(px, py); V.s = Math.min(420, Math.max(V.min, V.s * f)); V.cx = a - (px - w / 2) / V.s; V.cy = b + (py - h / 2) / V.s; clamp(); }
 
   function text(c, s, x, y, size, font, colour, o = {}) {
@@ -105,10 +109,11 @@ function create(canvas) {
     for (const [x, y, e] of peak) if (free(X(x), Y(y), 12, 7)) { c.fillStyle = '#6b4f1d'; c.beginPath(); c.arc(X(x), Y(y), 1.1, 0, 7); c.fill(); text(c, Math.round(e), X(x) + 4, Y(y) - 6 * k, 9.5 * k, SERIF, '#6b4f1d', { align: 'left' }); keep(X(x), Y(y), 14, 9); }
 
     /* tidal arrows */
-    c.strokeStyle = SEAINK; for (const [x, y] of [[3.55, 5.35], [5.45, 4.2], [7.45, 2.95], [2.05, 2.5], [6.2, 6.45], [4.7, 1.9]]) { const [u, v] = stream(x, y, TIDE.top), sp = Math.hypot(u, v), a = X(x), b = Y(y), l = 26 * k, dx = u / sp, dy = -v / sp; if (!free(a, b, l * 0.7, l * 0.5)) continue; c.lineWidth = 0.9; c.beginPath(); c.moveTo(a - dx * l / 2, b - dy * l / 2); c.lineTo(a + dx * l / 2, b + dy * l / 2); c.moveTo(a + dx * l / 2 - dx * 6 - dy * 3, b + dy * l / 2 - dy * 6 + dx * 3); c.lineTo(a + dx * l / 2, b + dy * l / 2); c.lineTo(a + dx * l / 2 - dx * 6 + dy * 3, b + dy * l / 2 - dy * 6 - dx * 3); for (let i = 0; i < 3; i++) { const q = -l / 2 + 2 + i * 3.4; c.moveTo(a + dx * q, b + dy * q); c.lineTo(a + dx * (q - 3) - dy * 4, b + dy * (q - 3) + dx * 4); } c.stroke(); text(c, sp.toFixed(1) + ' kn', a + dy * 11 * k + 2, b - dx * 11 * k, 9 * k, SANS, SEAINK, { halo: 'rgba(247,246,240,.9)' }); keep(a, b, l * 0.7, l * 0.6); }
+    c.strokeStyle = SEAINK; for (const [x, y] of [[3.55, 5.35], [5.45, 4.2], [7.45, 2.95], [2.05, 2.5], [6.2, 6.45], [4.7, 1.9], [11.9, 4.3], [13.6, 3.4], [16.6, 2.7], [16.3, 5.9], [14.2, 1.6]]) { const [u, v] = stream(x, y, TIDE.top), sp = Math.hypot(u, v), a = X(x), b = Y(y), l = 26 * k, dx = u / sp, dy = -v / sp; if (!free(a, b, l * 0.7, l * 0.5)) continue; c.lineWidth = 0.9; c.beginPath(); c.moveTo(a - dx * l / 2, b - dy * l / 2); c.lineTo(a + dx * l / 2, b + dy * l / 2); c.moveTo(a + dx * l / 2 - dx * 6 - dy * 3, b + dy * l / 2 - dy * 6 + dx * 3); c.lineTo(a + dx * l / 2, b + dy * l / 2); c.lineTo(a + dx * l / 2 - dx * 6 + dy * 3, b + dy * l / 2 - dy * 6 - dx * 3); for (let i = 0; i < 3; i++) { const q = -l / 2 + 2 + i * 3.4; c.moveTo(a + dx * q, b + dy * q); c.lineTo(a + dx * (q - 3) - dy * 4, b + dy * (q - 3) + dx * 4); } c.stroke(); text(c, sp.toFixed(1) + ' kn', a + dy * 11 * k + 2, b - dx * 11 * k, 9 * k, SANS, SEAINK, { halo: 'rgba(247,246,240,.9)' }); keep(a, b, l * 0.7, l * 0.6); }
 
     /* title */
-    { const tx = X(1.32), q = Math.min(1.9, s / 78); const ty = v => Y(0.98) + v * q; if (q > 0.35) { text(c, 'SOUND OF MERRIN', tx, ty(0), 15 * q, SERIF, INK, { style: 'bold', space: 1.6 * q }); text(c, 'with the approaches to', tx, ty(14), 9.5 * q, SERIF, INK, { style: 'italic' }); text(c, 'PORT MERRIN', tx, ty(28), 13 * q, SERIF, INK, { space: 3 * q }); c.strokeStyle = INK; c.lineWidth = 0.6; c.beginPath(); c.moveTo(tx - 26 * q, ty(38)); c.lineTo(tx + 26 * q, ty(38)); c.stroke(); text(c, 'Surveyed in the winter of 1851', tx, ty(47), 8.5 * q, SERIF, INK, { style: 'italic' }); text(c, 'by Cdr. E. Thripp, R.N.', tx, ty(57), 8.5 * q, SERIF, INK, { style: 'italic' }); text(c, 'Soundings in metres', tx, ty(68), 8 * q, SANS, MAG); keep(tx, ty(33), 98 * q, 44 * q); } }
+    { const tx = X(1.32), q = Math.min(1.9, s / 78); const ty = v => Y(0.98) + v * q; if (q > 0.35) { text(c, 'SOUND OF MERRIN', tx, ty(0), 15 * q, SERIF, INK, { style: 'bold', space: 1.6 * q }); text(c, 'with the approaches to', tx, ty(14), 9.5 * q, SERIF, INK, { style: 'italic' }); text(c, 'PORT MERRIN', tx, ty(28), 13 * q, SERIF, INK, { space: 3 * q }); c.strokeStyle = INK; c.lineWidth = 0.6; c.beginPath(); c.moveTo(tx - 26 * q, ty(38)); c.lineTo(tx + 26 * q, ty(38)); c.stroke(); text(c, 'Surveyed in the winter of 1851', tx, ty(47), 8.5 * q, SERIF, INK, { style: 'italic' }); text(c, 'by Cdr. E. Thripp, R.N.', tx, ty(57), 8.5 * q, SERIF, INK, { style: 'italic' }); text(c, 'Soundings in metres', tx, ty(68), 8 * q, SANS, MAG); keep(tx, ty(33), 98 * q, 44 * q);
+      const t2 = X(17.35); text(c, 'OUTER SOUND', t2, ty(0), 13 * q, SERIF, INK, { style: 'bold', space: 1.6 * q }); text(c, 'Not surveyed since 1851.', t2, ty(14), 9 * q, SERIF, INK, { style: 'italic' }); text(c, 'Mariners are advised to turn back.', t2, ty(26), 9 * q, SERIF, INK, { style: 'italic' }); keep(t2, ty(13), 98 * q, 24 * q); } }
 
     /* lights: star, flare, characteristic */
     for (const L of LIGHTS) { const x = X(L.cx), y = Y(L.cy); keep(x, y, 9, 9); if (L.id === 'rear' && s < 120) continue; const fc = L.col === 'R' ? '#c2281f' : L.col === 'G' ? '#1b8a55' : MAG; c.save(); c.translate(x, y); c.rotate((L.lead ? -60 : 40) * D2R); c.fillStyle = fc; c.globalAlpha = 0.85; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-1 * k, 6 * k, -4.4 * k, 11 * k, 0, 17 * k); c.bezierCurveTo(4.4 * k, 11 * k, 1 * k, 6 * k, 0, 0); c.fill(); c.restore();
@@ -125,7 +130,7 @@ function create(canvas) {
     const bw = 0.11 * s; c.strokeStyle = INK; c.lineWidth = 1.2; c.strokeRect(x0, y0, x1 - x0, y1 - y0); c.lineWidth = 0.8; c.strokeRect(x0 - bw, y0 - bw, x1 - x0 + 2 * bw, y1 - y0 + 2 * bw); c.fillStyle = INK;
     for (let i = 0; i < H * 2; i++) if (i % 2) for (const x of [x0 - bw, x1]) c.fillRect(x + bw * 0.5 * (x === x1), Y((i + 1) / 2), bw * 0.5, 0.5 * s);
     const mn = 0.527; for (let i = 0; i < W / mn; i++) if (i % 2) for (const y of [y0 - bw, y1 + bw * 0.5]) c.fillRect(X(i * mn), y, (Math.min(W, (i + 1) * mn) - i * mn) * s, bw * 0.5);
-    if (s > 58) { const f = Math.min(11, 0.135 * s); for (let i = 1; i < H; i++) for (const x of [X(-0.215), X(W + 0.215)]) text(c, (8 + i) + '′', x, Y(i), f, SANS, INK, { rot: 90 }); for (let i = 2; i < 20; i += 4) for (const y of [Y(-0.215), Y(H + 0.215)]) text(c, '6°' + (42 - i) + '′W', X(i * mn), y, f, SANS, INK); }
+    if (s > 58) { const f = Math.min(11, 0.135 * s); for (let i = 1; i < H; i++) for (const x of [X(-0.215), X(W + 0.215)]) text(c, (8 + i) + '′', x, Y(i), f, SANS, INK, { rot: 90 }); for (let i = 2; i < W / mn; i += 4) for (const y of [Y(-0.215), Y(H + 0.215)]) text(c, '6°' + (42 - i) + '′W', X(i * mn), y, f, SANS, INK); }
   }
 
   /* ---------- pencil ---------- */
@@ -166,7 +171,7 @@ function create(canvas) {
     if (G.done && G.track.length > 1) { const n = Math.max(2, Math.floor(G.track.length * Math.min(1, o.reveal))); g.strokeStyle = HOT; g.lineWidth = 2.6; g.lineJoin = 'round'; g.beginPath(); G.track.slice(0, n).forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke(); for (const f of G.fixes) if (o.reveal >= 1) { g.setLineDash([2, 3]); g.lineWidth = 1.3; g.beginPath(); g.moveTo(X(f.x), Y(f.y)); g.lineTo(X(f.tx), Y(f.ty)); g.stroke(); g.setLineDash([]); g.fillStyle = HOT; g.beginPath(); g.arc(X(f.tx), Y(f.ty), 3.2, 0, 7); g.fill(); } const s = G.track[0]; g.fillStyle = HOT; g.beginPath(); g.arc(X(s[0]), Y(s[1]), 4.5, 0, 7); g.fill(); }
     g.restore();
   }
-  return { V, X, Y, inv, resize, fit, zoom, clamp, draw, crossings, touch: () => { dirty = true; }, pan: (dx, dy) => { V.cx -= dx / V.s; V.cy += dy / V.s; clamp(); }, look: (x, y, s) => { V.cx = x; V.cy = y; if (s) V.s = s; clamp(); }, size: () => [w, h] };
+  return { V, X, Y, inv, resize, fit, zoom, clamp, sheet, draw, crossings, touch: () => { dirty = true; }, pan: (dx, dy) => { V.cx -= dx / V.s; V.cy += dy / V.s; clamp(); }, look: (x, y, s) => { V.cx = x; V.cy = y; if (s) V.s = s; clamp(); }, size: () => [w, h] };
 }
 window.Chart = { create, GHOST };
 })();

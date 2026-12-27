@@ -103,6 +103,9 @@ const CAST = {
   quill: () => person({ coat: C.navy, hat: 'cap', hatCol: C.black, beard: 1, hair: C.grey, right: 'up', extra: LANTERN }), 
   ned: () => person({ face: 4.4, coat: C.ochre, hat: 'sou', hatCol: C.ochre, skin: 1, right: 'up', extra: LANTERN }), ted: () => person({ face: 4.4, coat: C.red, short: 1, hat: 'cap', hatCol: C.black, glove: C.white, skin: 1, right: 'up', extra: LANTERN }),
   tam: () => person({ coat: C.green, hat: 'wool', hatCol: C.red, skin: 3, right: 'up', hair: C.black, extra: LANTERN }), 
+  /* the three in the outer sound. Una is young and wears her brother's oilskin, Sister Maud is all in black, and Iain has been out there nineteen years */
+  una: () => person({ face: 2.7, coat: C.ochre, skirt: C.navy, hat: 'wool', hatCol: C.white, hair: C.brown, skin: 0, tall: 1.01, scarf: C.blue, right: 'up', extra: LANTERN }), maud: () => person({ face: 7.2, coat: C.black, skirt: C.black, hat: 'bonnet', hatCol: C.black, hair: C.white, skin: 1, tall: .92, right: 'up', extra: LANTERN }),
+  iain: () => person({ face: 5.9, coat: C.grey, hat: 'wool', hatCol: C.navy, beard: 1, hair: C.white, skin: 2, tall: 1.05, right: 'up', extra: LANTERN }),
   ivy: () => person({ coat: C.brown, skirt: C.grey, hat: 'wool', hatCol: C.blue, hair: C.grey, skin: 2, tall: 1.03, scarf: C.red, right: 'up', extra: LANTERN }), bet: () => person({ coat: C.brown, skirt: C.blue, wear: apron, hat: 'cap', hatCol: C.white, bun: 1, hair: C.black, skin: 4, tall: .94, right: 'up', extra: LANTERN }),
   augusta: () => person({ coat: C.plum, skirt: C.plum, hat: 'bonnet', hatCol: C.black, hair: C.white, bun: 1, tall: .97 }),
   /* the dockhands */
