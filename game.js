@@ -35,7 +35,7 @@ const seen1 = new ResizeObserver(sizeView), seen2 = new ResizeObserver(sizeTape)
 
 /* two ways to draw it: the full picture (fine.js) and a light one (sea.js) for slower machines */
 let lightSea = null, fineSea = null, detail = 'full', swapping = false; try { detail = localStorage.getItem('enough.detail') || 'full'; } catch (e) {}
-function useSea(kind, said) { const to = kind === 'full' ? fineSea : lightSea; if (!to || to === sea) return; swapping = true; const c = $('sea'); c.style.opacity = 0; setTimeout(() => { sea = to; quality = 1; slow = 0.016; tick.hold = 0; sea.rebuild(); sizeView(); c.style.opacity = 1; swapping = false; if (said) say(said, 9); }, calm ? 0 : 420); }
+function useSea(kind, said) { const to = kind === 'full' ? fineSea : lightSea; if (!to || to === sea) return; swapping = true; const c = $('sea'); c.style.opacity = 0; setTimeout(() => { sea = to; quality = 1; slow = 0.016; limit = 0.023; before = 0; tick.hold = 0; sea.rebuild(); sizeView(); c.style.opacity = 1; swapping = false; if (said) say(said, 9); }, calm ? 0 : 420); }
 function wantDetail(d, said) { detail = d; try { localStorage.setItem('enough.detail', d); } catch (e) {} $('bDetail').textContent = d === 'full' ? 'Detail: full' : 'Detail: light'; if (d === 'full' && !fineSea) raiseFine(); else useSea(d, said); }
 let raising = false; async function raiseFine() {
   if (raising || fineSea) return; raising = true; $('bDetail').disabled = true;
@@ -922,6 +922,12 @@ function drawTape() {
 
 /* ---------- the loop ---------- */
 let shown = '', outs = {};
+/* how many pixels to draw next, from 0.45 to 1, given how long a picture is taking: fewer above 23 thousandths of a second, more when there's time to spare.
+   If it's no quicker with hardly any pixels, they weren't the trouble. (Some browsers only show 30 pictures a second, to save the battery.) So go back to the sharp picture, and don't try again unless it gets slower still */
+let limit = 0.023, before = 0; function sharpness(q, slow, spare) {
+  if (q > 0.95) before = slow; else if (q <= 0.5 && before && slow > before * 0.93 && slow < 0.045) { limit = slow * 1.12; before = 0; return 1; }
+  if (slow > limit) return Math.max(0.45, q * Math.max(slow < 0.036 ? 0.8 : 0.6, Math.min(0.9, limit * 0.83 / slow))); return slow < 0.0175 && spare ? Math.min(1, q * 1.12) : q;
+}
 const put = (id, v) => { if (outs[id] !== v) { outs[id] = v; $(id).textContent = v; } };
 function tick(ms) { calm = Prefs.still();
   requestAnimationFrame(tick); const raw = (ms - last) / 1000; last = ms; const dt = Math.min(0.1, Math.max(0, raw)); now += dt; frame++; step(dt);
@@ -930,7 +936,7 @@ function tick(ms) { calm = Prefs.still();
   slow += (Math.min(raw, 0.25) - slow) * 0.06; pace += Math.min(raw, 0.25);
   if (pace > 1.6) {
     pace = 0; if (sea.fine && slow > 0.11) return wantDetail('light', 'The full-detail picture was running slowly, so this is a simpler one. You can change it in Help.');
-    const q = slow > 0.030 ? Math.max(0.45, quality * Math.max(0.6, Math.min(0.88, 0.023 / slow))) : slow < 0.0175 && now > tick.hold ? Math.min(1, quality * 1.12) : quality;
+    const q = sharpness(quality, slow, now > tick.hold);
     if (Math.abs(q - quality) > 0.02) { if (q < quality) tick.hold = now + 30; quality = q; sizeView(); }
     else if (sea.fine && quality <= 0.5 && slow > 0.040) wantDetail('light', 'The full-detail picture was running slowly, so this is a simpler one. You can change it in Help.');
     if (G.phase === 'title' && sea.fine) sea.warm();
@@ -1010,7 +1016,7 @@ function boot(kept) {
   $('bDetail').textContent = detail === 'full' ? 'Detail: full' : 'Detail: light'; requestAnimationFrame(t => { last = t; tick(t); }); if (detail === 'full') setTimeout(raiseFine, 60);
 }
 window.claude?.hot?.snapshot?.(() => ({ G, az }));
-window.Home = { openWatch, writeDown, windUp, blow, shine: shine_, openTale, sailTale, helpThem, callers, talk, hush, get talking() { return talking; }, roaming, putOut, goTo, goPort, showPorts, showBook, ruleNext, get odd() { return oddNow; }, nudge, entry, turnBy, room: () => room(G.x, G.y), get danger() { return danger; }, set held(v) { held = v; }, get marker() { return marker; }, setView, setDesk, unpin, get viewing() { return view; }, get house() { return house; }, get desk() { return desk; }, get down() { return down; }, get glide() { return glide; }, set down(v) { down = downT = v; }, set baked(w) { baked = w; }, get baked() { return baked; }, plot, autopilot, setWide, chose, goalNow, get wide() { return wide; }, get dim() { return dim; }, atQuay, castOff, tieUp, setMode, toTitle, heads, get bound() { return bound; }, get rings() { return ringsNow; }, full: () => { quality = 1; sizeView(); if (chart) chart.resize(); step(0.016, true); step(0.016, true); }, get G() { return G; }, get chart() { return chart; }, get az() { return az; }, get fov() { return fov; }, get K() { return K; }, set: o => { Object.assign(G, o); if (o.to || o.sky !== undefined || o.wx || o.notices) setNight(G); wx = P.weather(G.wx, G.run); look(true); chart.touch(); }, view: (a, p) => { az = a; if (p !== undefined) pitch = p; tryLock(); }, step: (dt, n = 1, draw = false) => { for (let i = 0; i < n; i++) { now += dt; frame++; step(dt, draw && i === n - 1); } }, takeBearing, nameIt, mark, steerFor, engine, helm, arrive, setGlass, setLamp, begin, offer, get next() { return next; }, load: p => { next = p; showOffer(); }, get wx() { return wx; }, get sea() { return sea; }, get slow() { return slow; }, get quality() { return quality; }, seenNow: () => seen, guide: () => guide, sight: () => sightI };
+window.Home = { sharpness, openWatch, writeDown, windUp, blow, shine: shine_, openTale, sailTale, helpThem, callers, talk, hush, get talking() { return talking; }, roaming, putOut, goTo, goPort, showPorts, showBook, ruleNext, get odd() { return oddNow; }, nudge, entry, turnBy, room: () => room(G.x, G.y), get danger() { return danger; }, set held(v) { held = v; }, get marker() { return marker; }, setView, setDesk, unpin, get viewing() { return view; }, get house() { return house; }, get desk() { return desk; }, get down() { return down; }, get glide() { return glide; }, set down(v) { down = downT = v; }, set baked(w) { baked = w; }, get baked() { return baked; }, plot, autopilot, setWide, chose, goalNow, get wide() { return wide; }, get dim() { return dim; }, atQuay, castOff, tieUp, setMode, toTitle, heads, get bound() { return bound; }, get rings() { return ringsNow; }, full: () => { quality = 1; sizeView(); if (chart) chart.resize(); step(0.016, true); step(0.016, true); }, get G() { return G; }, get chart() { return chart; }, get az() { return az; }, get fov() { return fov; }, get K() { return K; }, set: o => { Object.assign(G, o); if (o.to || o.sky !== undefined || o.wx || o.notices) setNight(G); wx = P.weather(G.wx, G.run); look(true); chart.touch(); }, view: (a, p) => { az = a; if (p !== undefined) pitch = p; tryLock(); }, step: (dt, n = 1, draw = false) => { for (let i = 0; i < n; i++) { now += dt; frame++; step(dt, draw && i === n - 1); } }, takeBearing, nameIt, mark, steerFor, engine, helm, arrive, setGlass, setLamp, begin, offer, get next() { return next; }, load: p => { next = p; showOffer(); }, get wx() { return wx; }, get sea() { return sea; }, get slow() { return slow; }, get quality() { return quality; }, seenNow: () => seen, guide: () => guide, sight: () => sightI };
 /* let the first words paint before the islands are raised */
 requestAnimationFrame(() => setTimeout(() => window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data), 30));
 }
