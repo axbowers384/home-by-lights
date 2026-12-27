@@ -4,13 +4,13 @@
 const { W, H, D2R, LIGHTS, PLACES, elevAt, bearing, dist, norm360, shine, reach, stream, tonight, through, pier, HARBOUR, M, dock, way, room } = window.World, P = window.Passages, R = window.Round, Q = window.Quests, { Life, Air, Finds, Talk, Calls, Omens, Story } = window, { HOUSE } = window.Props;
 const $ = id => document.getElementById(id), ship = $('ship');
 const SPEED = [0, 4, 8], EYE = 2.5, RUSH = 20, PXS = 15;         // knots; metres; how fast the clock runs under way; strip pixels a second
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const Prefs = window.Prefs; let calm = Prefs.still();          // calm: nothing sways or drifts. It can change while you play, so tick asks each frame
 const TAP = matchMedia('(pointer: fine)').matches ? 'Click' : 'Tap';
 const pad = (n, k = 3) => String(Math.round(n)).padStart(k, '0'), deg = b => pad(Math.round(b) % 360) + '°';
 const clock = P.clock;
 const turn = (a, b) => ((b - a + 540) % 360) - 180;              // shortest way round from a to b
 const nm = id => P.place(id).name.replace(/^The /, 'the ');       // a place, in the middle of a sentence
-const reading = () => $('help').open || $('logbook').open || $('ports').open;
+const reading = () => $('help').open || $('logbook').open || $('ports').open || $('settings').open;
 const metres = d => `${Math.max(10, Math.round(d / 10) * 10)} metres`;
 const far = d => d < 0.095 ? `${Math.max(10, Math.round(d * 185.2) * 10)} metres` : `${d.toFixed(1)} miles`;
 
@@ -271,8 +271,8 @@ function tapChart(px, py) {
 {
   let drag = null;
   hud.addEventListener('pointerdown', e => { if (G.phase === 'title') return; if (desk) return setDesk(0); hud.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, m: 0 }; });
-  hud.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.m += Math.abs(dx) + Math.abs(dy); if (drag.m > 5 && !moored()) { lock = null; const k = perPx() * 1.15; az = norm360(az - dx * k); pitch = Math.max(house ? -12 : -8, Math.min(80, pitch + dy * k)); } });
-  const up = e => { if (!drag) return; const d = drag; drag = null; if (moored()) return; if (d.m <= 5) { const r = hud.getBoundingClientRect(), set = house && sea.project && sea.project([0.54, -1.46, 2.15]); if (set && Math.hypot(e.clientX - r.left - set[0] * vw, (e.clientY - r.top - set[1] * vh) * 1.3) < vw * 0.055) return window.Radio.show(!window.Radio.open); if (marker && Math.hypot(e.clientX - r.left - marker[0], e.clientY - r.top - marker[1]) < 46) return helping() ? helm(bearing(G.x, G.y, G.call.x, G.call.y)) : nudge(); az = norm360(az + Math.atan((e.clientX - r.left - vw / 2) / vw * 2 * spread().h) / D2R); tryLock(0.05); } else tryLock(0.03); hintNow(); };
+  hud.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.m += Math.abs(dx) + Math.abs(dy); if (drag.m > 5 && !moored()) { lock = null; const k = perPx() * 1.15 * Prefs.look(); az = norm360(az - dx * k); pitch = Math.max(house ? -12 : -8, Math.min(80, pitch + dy * k)); } });
+  const up = e => { if (!drag) return; const d = drag; drag = null; if (moored()) return; if (d.m <= 5) { const r = hud.getBoundingClientRect(), set = house && sea.project && sea.project([0.54, -1.46, 2.15]); if (set && Math.hypot(e.clientX - r.left - set[0] * vw, (e.clientY - r.top - set[1] * vh) * 1.3) < vw * 0.055) return window.Radio.show(!window.Radio.open); if (marker && Math.hypot(e.clientX - r.left - marker[0], e.clientY - r.top - marker[1]) < 46) return helping() ? helm(bearing(G.x, G.y, G.call.x, G.call.y)) : nudge(); az = norm360(az + Math.atan((e.clientX - r.left - vw / 2) / vw * 2 * spread().h) / D2R); tryLock(0.05); } else if (Prefs.v.settle) tryLock(0.03); hintNow(); };
   hud.addEventListener('pointerup', up); hud.addEventListener('pointercancel', () => { drag = null; });
   hud.addEventListener('wheel', e => { e.preventDefault(); if ((e.deltaY < 0) !== glass && Math.abs(e.deltaY) > 3) setGlass(e.deltaY < 0); }, { passive: false });
 }
@@ -290,9 +290,9 @@ function moveByKeys(dt) {
   for (const k in going) { going[k] += (Math.max(-1, Math.min(1, go[k])) - going[k]) * ease; if (!go[k] && Math.abs(going[k]) < 0.004) going[k] = 0; }
   /* looking: so much of the width of the view a second, so it's finer through the binoculars */
   if (going.x || going.y) {
-    const across = perPx() * vw * dt, dx = going.x * across, dy = going.y * across * 0.6; stirred = now;
+    const across = perPx() * vw * dt * Prefs.look(), dx = going.x * across, dy = going.y * across * 0.6; stirred = now;
     if (G.phase === 'title') gazeBy(dx, dy); else { if (dx) { lock = null; settle = true; az = norm360(az + dx); } if (dy) pitch = Math.max(house ? -12 : -8, Math.min(80, pitch + dy)); }
-  } else if (settle) { settle = false; tryLock(0.02); }
+  } else if (settle) { settle = false; if (Prefs.v.settle) tryLock(0.02); }
   /* steering. If something else sets the course while the wheel is easing to a stop, that wins */
   if (going.w && G.phase === 'sail') { if (go.w || (steered === G.want && !G.auto && !G.inn)) { turnBy(going.w * 34 * dt); steered = G.want; } else going.w = 0; }
 }
@@ -433,10 +433,12 @@ $('bCall').addEventListener('click', helpThem);
 /* things nobody can explain (omens.js) */
 const rough = () => wx.rough === undefined ? 0 : wx.rough;
 function omens(dt) {
+  if (!Prefs.v.odd && !G.story && !G.omen) return;
   const n = Omens.watch(G, { dt, vis: wx.vis, rough: rough(), cloud: 1 - (wx.cover === undefined ? G.look.cover : wx.cover), lights: K.reduce((a, q) => a + (q.k > 0.2), 0), busy: !!G.call || !!danger || !!G.near || foundUntil > 0 || !!pending || oddNow || (G.free && Finds.near.d < 0.7), left: G.free ? 9 : dist(G.x, G.y, ...way(bound.id).end), where: whereabouts }); if (!n) return;
   if (n.say) { stirred = now; say(n.say, n.secs); } if (n.end && n.fresh && !G.story) card(n.end.name, n.end.text, `It’s in your logbook, with ${Omens.count() === 1 ? 'nothing else like it yet' : `${Omens.count() - 1} other${Omens.count() > 2 ? 's' : ''} like it`}.`);
 }
 function callers() {
+  if (!Prefs.v.help && !G.story && !G.call) return;
   const n = Calls.watch(G, G.free ? null : way(bound.id).end, helping()); if (!n) return; stirred = now;
   if (n.seen) say(n.seen.hail.replace('{where}', whereabouts(bearing(G.x, G.y, G.call.x, G.call.y))), 16); if (n.gone) { G.help = 0; say(R.funded(G.round) ? 'The lifeboat’s reached them. They’ll be all right.' : 'Another boat has reached them. They’ll be all right.', 9); }
   if (n.met) {
@@ -774,7 +776,7 @@ function drawTape() {
 /* ---------- the loop ---------- */
 let shown = '', outs = {};
 const put = (id, v) => { if (outs[id] !== v) { outs[id] = v; $(id).textContent = v; } };
-function tick(ms) {
+function tick(ms) { calm = Prefs.still();
   requestAnimationFrame(tick); const raw = (ms - last) / 1000; last = ms; const dt = Math.min(0.1, Math.max(0, raw)); now += dt; frame++; step(dt);
   if (document.hidden || swapping || raising || !sea) return;
   /* keep it smooth: draw fewer pixels if this machine is struggling, more if it isn't, and fall back to the light picture if that's not enough */

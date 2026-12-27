@@ -7,7 +7,7 @@ A night-sailing game for the browser. You're in a small boat with a compass, a p
 There are five ways to play:
 
 - **Story:** *The Long Watch*, eight trips in order, with one thing to do next each time. The autopilot can finish it. Finding your own way earns a page of a journal on each trip.
-- **Deliveries:** five nights of carrying goods and passengers between seven harbours for money. It saves in the browser each time you reach a harbour.
+- **Deliveries:** five nights of carrying goods and passengers between seven harbours for money, with people whose stories go on from night to night. **Choose jobs for me** picks a load. It saves in the browser each time you reach a harbour.
 - **Single trip:** one trip to a harbour you choose, in the weather you choose. Pick a ready-made night, or **Mix your own**: five steps each of cloud, haze, wind, sea, and rain, sleet or snow, with the moon you like. **Randomize** picks a mix for you. It can stay the same, get worse, clear up or keep changing on the way.
 - **The outer sound:** the chart runs on east of Merrin Point to Farrow, Kirk Holm and Ward Rock, for single trips and exploring. In `world.js`, `INNER` is the old eastern edge. Deliveries stays west of it, so its saves don't depend on the new water.
 - **Explore:** no destination and no deadline. Start from any harbour, in any weather, and go where you like. There are eight things to find, some by following clues across the chart, and a logbook that remembers them in the browser. There's somebody to talk to on every dock. **Landings** lists all seven harbours, and the autopilot takes you to the one you pick.
@@ -19,9 +19,11 @@ On any of these except Challenges, you may see a red flare, or a light where the
 
 On the title screen, drag or use the left and right arrow keys to look round. The sea, the wind and a distant harbour bell start at your first click or key press, because browsers keep a page silent until then. **Mute sound** (or M) turns them off, and the radio waits until you open it.
 
+**Settings** has volumes, brightness, how fast the view turns, and switches for the swaying, for people in trouble and for things nobody can explain. **Save a copy** there puts everything the game remembers into a file, and **Use a saved copy** puts it back, on this computer or another.
+
 There are three views, on buttons at the top left (or press V):
 
-- **Wheelhouse:** you're at the wheel. Press **Look at chart** (or C) and the chart and the list of lights are on the table. This needs a window at least 861 pixels wide.
+- **Wheelhouse:** you're at the wheel. Press **Look at chart** (or C) and the chart and the list of lights are on the table. This needs a window at least 861 pixels wide and 560 high.
 - **Boat only:** the open boat, with nothing in the way.
 - **Chart:** the chart and the list stay on screen.
 
@@ -58,6 +60,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | --- | --- |
 | `index.html`, `style.css` | The page, its text and its layout |
 | `game.js` | The boat, bearings, steering, the autopilot, the lesson, arrivals |
+| `settings.js` | Settings, and saving a copy of your progress |
 | `world.js` | The islands, depths, lighthouses, harbours, the way in to each one, and tide |
 | `chart.js` | The printed chart and the pencil marks on it |
 | `passages.js` | Single trips: destinations, the weather mixer and how weather changes on the way, faulty lights |
