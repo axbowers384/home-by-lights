@@ -1,7 +1,7 @@
 /* game.js: the boat, the sight, the strip, the pencil and the way home. */
 {
 'use strict';
-const { W, H, D2R, LIGHTS, PLACES, elevAt, bearing, dist, norm360, shine, reach, stream, tonight, through, pier, HARBOUR, M, dock, way, room } = window.World, P = window.Passages, R = window.Round, Q = window.Quests, { Life, Air, Finds, Talk, Calls } = window, { HOUSE } = window.Props;
+const { W, H, D2R, LIGHTS, PLACES, elevAt, bearing, dist, norm360, shine, reach, stream, tonight, through, pier, HARBOUR, M, dock, way, room } = window.World, P = window.Passages, R = window.Round, Q = window.Quests, { Life, Air, Finds, Talk, Calls, Omens } = window, { HOUSE } = window.Props;
 const $ = id => document.getElementById(id), ship = $('ship');
 const SPEED = [0, 4, 8], EYE = 2.5, RUSH = 20, PXS = 15;         // knots; metres; how fast the clock runs under way; strip pixels a second
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -428,6 +428,12 @@ function helpThem() {
   const b = bearing(G.x, G.y, G.call.x, G.call.y); if (G.auto) { G.help = 1; G.way = []; autoSteer(true); } else { helm(b); G.help = 1; az = b; lock = null; if (!G.throttle) engine(2); } stirred = now; note = null; hintNow(); goalNow();
 }
 $('bCall').addEventListener('click', helpThem);
+/* things nobody can explain (omens.js) */
+const rough = () => wx.rough === undefined ? 0 : wx.rough;
+function omens(dt) {
+  const n = Omens.watch(G, { dt, vis: wx.vis, rough: rough(), cloud: 1 - (wx.cover === undefined ? G.look.cover : wx.cover), lights: K.reduce((a, q) => a + (q.k > 0.2), 0), busy: !!G.call || !!danger || !!G.near || foundUntil > 0 || !!pending || oddNow || (G.free && Finds.near.d < 0.7), left: G.free ? 9 : dist(G.x, G.y, ...way(bound.id).end), where: whereabouts }); if (!n) return;
+  if (n.say) { stirred = now; say(n.say, n.secs); } if (n.end && n.fresh && !G.story) card(n.end.name, n.end.text, `It’s in your logbook, with ${Omens.count() === 1 ? 'nothing else like it yet' : `${Omens.count() - 1} other${Omens.count() > 2 ? 's' : ''} like it`}.`);
+}
 function callers() {
   const n = Calls.watch(G, G.free ? null : way(bound.id).end, helping()); if (!n) return; stirred = now;
   if (n.seen) say(n.seen.hail.replace('{where}', whereabouts(bearing(G.x, G.y, G.call.x, G.call.y))), 16); if (n.gone) { G.help = 0; say('Another boat has reached them. They’ll be all right.', 9); }
@@ -543,6 +549,7 @@ function showBook() {
   const on = G.free && G.phase === 'sail', el = (tag, text, to) => { const e = document.createElement(tag); e.textContent = text; to.append(e); return e; }, n = Finds.count(), all = Finds.FINDS.length, news = Finds.heard(), F = $('bookFound'), N = $('bookNews'); F.innerHTML = N.innerHTML = '';
   $('bookCount').textContent = n === all ? `You’ve found all ${all}.` : n ? `You’ve found ${n} of ${all} things.` : `There are ${all} things to find. You haven’t found any yet.`;
   for (const f of Finds.FINDS) { const g = Finds.book.found[f.id]; if (!g) continue; const li = el('li', '', F); el('b', f.name, li); el('i', `${P.DAYS[g.sky]}, ${clock(g.at)}`, li); el('p', Finds.fill(f.text, f.id), li); }
+  { const U = $('bookOdd'), seen = Omens.OMENS.filter(q => Omens.book[q.id]); U.innerHTML = ''; $('oddHead').hidden = !seen.length; for (const q of seen) { const g = Omens.book[q.id], li = el('li', '', U); el('b', q.name, li); el('i', `${P.DAYS[g.sky] || ''}, ${clock(g.at)}`, li); el('p', q.text, li); } }
   for (const h of news) { const li = el('li', '', N); el('p', h.text, li); if (h.left) { if (on) el('button', h.left === 2 ? 'Find the two lights' : 'Find the other light', li).addEventListener('click', () => { $('logbook').close(); ruleNext(); }); else el('i', 'Once you’ve set out, open the logbook again to rule these on the chart.', li); } }
   $('newsHead').hidden = !news.length; $('bookTip').textContent = n === all ? '' : 'The people on the docks hear things, so land and talk to them. Some things are drawn on the chart once you’ve found them.'; const b = $('bForget'); b.hidden = !!G.free && G.phase !== 'title' || (!n && !news.length); b.textContent = 'Start a new logbook'; delete b.dataset.sure; $('logbook').showModal(); $('logbook').scrollTop = 0;
 }
@@ -607,13 +614,13 @@ function look(all) { const v = wx.vis; for (let n = 0; n < (all ? LIGHTS.length 
 const drift = () => { const f = Math.min(1, Math.max(0, (room(G.x, G.y) - 26) / 150)) * (G.pilot ? 0.6 : 1); return stream(G.x, G.y, G.hours).map(k => k * f); };
 /* when you let time pass, the clock runs faster still, but only with sea room all round you, nobody near and nothing waiting to be dealt with */
 const BRISK = 35, ramp = (v, lo, hi) => { const f = Math.min(1, Math.max(0, (v - lo) / (hi - lo))); return f * f * (3 - 2 * f); };
-const easy = () => G.pilot || G.call || danger ? 0 : Math.min(ramp(room(G.x, G.y), 450, 1100), ramp(window.Life.nearest(), 0.35, 0.8), ramp(dist(G.x, G.y, ...way(bound.id).gate), 0.4, 1.2), G.free ? Finds.slow() : 1);
+const easy = () => G.pilot || G.call || G.omen || danger ? 0 : Math.min(ramp(room(G.x, G.y), 450, 1100), ramp(window.Life.nearest(), 0.35, 0.8), ramp(dist(G.x, G.y, ...way(bound.id).gate), 0.4, 1.2), G.free ? Finds.slow() : 1);
 let swift = false, swiftPref = null; try { swiftPref = localStorage.getItem('enough.swift'); } catch (e) {}
 /* on autopilot time passes quickly unless you've asked it not to. Steering for yourself, it's the other way about */
 function setSwift(v, by) { if (by) { swiftPref = v ? '1' : '0'; try { localStorage.setItem('enough.swift', swiftPref); } catch (e) {} } swift = v; $('bSwift').setAttribute('aria-pressed', v); $('bSwift').textContent = v ? 'Time: fast' : 'Time: normal'; }
 $('bSwift').addEventListener('click', () => { stirred = now; setSwift(!swift, true); });
 /* the clock runs fast in open water, and slows as you get near anything, so there's time to steer. It slows for the last mile to the harbour you're bound for, too */
-const hurry = () => { const f = Math.min(1, Math.max(0, (room(G.x, G.y) - 70) / 580)); const near = G.free ? Math.min(Finds.slow(), G.auto || !G.left ? 1 : Math.min(1, Math.max(0, (dist(G.x, G.y, ...way(bound.id).end) - 0.3) / 0.6))) : G.auto || G.pilot || !G.left ? 1 : Math.min(1, Math.max(0, (dist(G.x, G.y, ...way(bound.id).end) - 0.55) / 0.8)); return 5 + (RUSH - 5) * Math.min(near, Calls.slow(G), f * f * (3 - 2 * f)) + (swift ? BRISK * easy() : 0); };
+const hurry = () => { const f = Math.min(1, Math.max(0, (room(G.x, G.y) - 70) / 580)); const near = G.free ? Math.min(Finds.slow(), G.auto || !G.left ? 1 : Math.min(1, Math.max(0, (dist(G.x, G.y, ...way(bound.id).end) - 0.3) / 0.6))) : G.auto || G.pilot || !G.left ? 1 : Math.min(1, Math.max(0, (dist(G.x, G.y, ...way(bound.id).end) - 0.55) / 0.8)); return 5 + (RUSH - 5) * Math.min(near, Calls.slow(G), G.omen ? G.omen.id === 'ship' ? 0 : 0.25 : 1, f * f * (3 - 2 * f)) + (swift ? BRISK * easy() : 0); };
 /* how far you could go in a direction before running out of water, in metres */
 function clearFor(b, max) { const s = Math.sin(b * D2R) / M, c = Math.cos(b * D2R) / M, need = Math.min(17, room(G.x, G.y) * 0.9); for (let d = 8; d < max; d += 8) if (room(G.x + s * d, G.y + c * d) < need) return d; return Infinity; }
 /* keep a look-out ahead. Warn in good time, and stop short of the shore rather than run into it */
@@ -641,7 +648,7 @@ function sail(dt) {
   const s = Math.sin(G.heading * D2R), c = Math.cos(G.heading * D2R), run = G.speed * dh, [u, v] = drift();
   offX += G.speed * 0.9 * dt * s; offY += G.speed * 0.9 * dt * c; G.run += run; let nx = G.x + s * run + u * dh, ny = G.y + c * run + v * dh, slid = null;
   if (nx < 0.06 || ny < 0.06 || nx > W - 0.06 || ny > H - 0.06) { nx = Math.min(W - 0.06, Math.max(0.06, nx)); ny = Math.min(H - 0.06, Math.max(0.06, ny)); if (G.throttle) { engine(0); G.speed = 0; G.course = null; say('That’s the edge of the chart. There’s nothing drawn past here. Turn round.', 9); } }
-  callers(); wx = P.weather(G.wx, G.run); if (!G.turned && wx.f > 0.25) { G.turned = 1; if (G.wx.turn) say(G.wx.turn, 10); }
+  callers(); wx = P.weather(G.wx, G.run); omens(dt); if (!G.turned && wx.f > 0.25) { G.turned = 1; if (G.wx.turn) say(G.wx.turn, 10); }
   if (wx.rain > 0.2) G.fallen = Math.max(0, (G.fallen || 0) - dt * 0.03);
   if (wx.snow > 0.1) G.fallen = Math.min(0.9, (G.fallen || 0) + dt * 0.02 * wx.snow);
   if ((room(nx, ny) < 9 && room(nx, ny) <= room(G.x, G.y)) || through(G.x, G.y, nx, ny) >= 0) { const q = shove(dt, nx, ny); slid = [q[0] - G.x, q[1] - G.y];[nx, ny] = q; }
@@ -734,13 +741,13 @@ function step(dt, draw = true) {
   downT = Math.max(0, Math.min(1, downT + (desk ? 1 : -1) * dt / (calm ? 0.01 : 0.75))); down = downT * downT * (3 - 2 * downT);
   { const busy = !(wide || house) || desk || G.phase !== 'sail' || G.run < 0.02 || now - stirred < 3.5 || glass || guide || window.Radio.open || (note && now < note.until) || $('band').contains(document.activeElement) && document.activeElement.matches(':focus-visible'); document.body.classList.toggle('idle', !busy); dim += ((busy ? 1 : 0) - dim) * Math.min(1, dt * 5); if ((G.auto && now - stirred > 4 || G.inn && now - stirred > 1.2) && G.phase === 'sail' && lock === null) { az = norm360(az + turn(az, G.heading) * Math.min(1, dt * 0.5)); pitch += (3 - pitch) * Math.min(1, dt * 0.5); } }
   /* the sea's state, and how the boat's riding it. It's calmer close in */
-  shelter += ((moored() ? 0.36 : Math.min(1, 0.45 + dist(G.x, G.y, ...way(bound.id).end) * 1.2)) - shelter) * Math.min(1, dt * (dt > 0.5 ? 9 : 0.7)); const swell = (wx.swell === undefined ? (G.look.sea || 1) * (0.55 + 2.0 * Math.pow(wx.rough, 1.35)) : wx.swell) * shelter, blow = wx.wind === undefined ? wx.rough : wx.wind, wind = [6 * (0.25 + blow), 2.6 * (0.25 + blow)], pelt = wx.pelt || 1;
+  shelter += ((moored() ? 0.36 : Math.min(1, 0.45 + dist(G.x, G.y, ...way(bound.id).end) * 1.2)) - shelter) * Math.min(1, dt * (dt > 0.5 ? 9 : 0.7)); const swell = (wx.swell === undefined ? (G.look.sea || 1) * (0.55 + 2.0 * Math.pow(wx.rough, 1.35)) : wx.swell) * shelter * Omens.sea(G), blow = (wx.wind === undefined ? wx.rough : wx.wind) * Omens.sea(G), wind = [6 * (0.25 + blow), 2.6 * (0.25 + blow)], pelt = wx.pelt || 1;
   blown = [blown[0] + wind[0] * dt, blown[1] + wind[1] * dt, blown[2] + pelt * dt, pelt]; over += dt * (wx.wind === undefined ? 1 : 0.5 + 2 * blow);
   Air.move({ t, dt, offX, offY, heading: G.heading, sea: swell * 0.6, speed: G.speed, still: calm, water: baked }); const rainy = (wx.rain || 0) * (calm ? 0.5 : 1); wetness = calm ? 0 : Air.spray({ dt, h: G.heading * D2R, speed: G.speed, wind, rain: wx.rain || 0 });
   Life.traffic(G.sky * 24 + G.hours, G.x, G.y);
   fov += ((glass ? 13 : talking ? 46 : 62) - fov) * Math.min(1, dt * (talking ? 2 : 9)); if (lock !== null) { const L = LIGHTS[lock]; if (K[lock].k < 0.02) lock = null; else { az = norm360(az + turn(az, bearing(G.x, G.y, L.x, L.y)) * Math.min(1, dt * 9)); if (pitch > 10) pitch += (6 - pitch) * dt * 3; } }
   adapt += ((G.phase !== 'sail' ? 1 : lamp === 'red' ? 1 : 0.74) - adapt) * Math.min(1, dt * (lamp === 'red' ? 0.45 : 2.2));
-  const lights = LIGHTS.map(L => { const q = K[L.i], s = shine(L, t, G.x, G.y); q.k += ((q.t || 0) - q.k) * Math.min(1, dt * 5); q.on = s.on; q.c = s.c; return { L, on: s.on, c: s.c, k: q.k, d: q.d }; });
+  const lit_ = Omens.dim(G), lights = LIGHTS.map(L => { const q = K[L.i], s = shine(L, t, G.x, G.y); q.k += ((q.t || 0) - q.k) * Math.min(1, dt * 5); q.on = s.on * lit_; q.c = s.c; return { L, on: q.on, c: s.c, k: q.k, d: q.d }; });
   /* what's in the sight goes on the strip */
   if (G.phase === 'sail') {
     const id = pitch > 14 ? null : lock !== null ? lock : nearestLight(perPx() * vw * 0.022); if (id !== sightI) { const pair = id !== null && sightI !== null && LIGHTS[id].lead && LIGHTS[sightI].lead; sightI = id; seen = ''; if (!pair) flashes = 0; wasOn = false; }
@@ -748,7 +755,7 @@ function step(dt, draw = true) {
     const q = id === null ? null : K[id], on = q ? q.on * Math.min(1, q.k * 2) : oddNow ? oddNow.on : 0; if (on > 0.5 && !wasOn) { flashes++; wasOn = true; } else if (on < 0.2) wasOn = false; samples.push({ t: now, on, c: q ? q.c : 'W', id: oddNow ? 'odd' : id }); if (samples.length > 9000) samples.splice(0, 3000);
     if (q && on > 0.5 && !seen.includes(q.c)) seen += q.c; const NAME = { W: 'White', R: 'Red', G: 'Green' }; let txt = id === null ? 'No light in the sight' : seen ? [...seen].map((k, i) => i ? NAME[k].toLowerCase() : NAME[k]).join(' and ') + ' light' : 'Waiting for it';
     if (id === null && frame % 6 === 0) { const s = pitch > 6 && starName(); shown = s || (pitch < 14 && Calls.inSight(G, az, perPx() * vw * 0.022, wx.vis)) || (pitch < 14 ? (Life.inSight(G.x, G.y, az, perPx() * vw * 0.022, wx.vis) || {}).text : '') || (G.free && pitch < 14 ? Finds.inSight(G, az, perPx() * vw * 0.022, wx.vis) : '') || ''; if (window.Radio.beacon() && pitch < 30) { const b = Math.abs(beaconOff()); shown = b < 3 ? 'Beacon silent: you’re facing it' : b < 13 ? 'Beacon faint' : b < 32 ? 'Beacon fading' : 'Beacon loud'; } } if (id === null && shown) txt = shown; if (oddNow) txt = 'A white light. It isn’t in the list'; put('inSight', txt);
-    put('oHead', deg(G.want)); put('oClock', clock(G.hours)); put('oDepth', Math.max(0, Math.round(-elevAt(G.x, G.y))) + ' m'); if (foundUntil && now > foundUntil) hideFound(); if (frame % 6 === 0) { runPilot(); hintNow(); goalNow(); }
+    put('oHead', deg(G.want)); put('oClock', clock(G.hours)); put('oDepth', Math.max(0, Math.round(Omens.depth(G, -elevAt(G.x, G.y)))) + ' m'); if (foundUntil && now > foundUntil) hideFound(); if (frame % 6 === 0) { runPilot(); hintNow(); goalNow(); }
   }
   /* sound */
   { const F = LIGHTS[10], hd = dist(G.x, G.y, F.x, F.y), pan = Math.sin(turn(az, bearing(G.x, G.y, F.x, F.y)) * D2R) * 0.8; window.Radio.tick({ sky: G.sky, vis: wx.vis, snow: Math.max(wx.snow, wx.rain || 0), off: beaconOff(), aerial: gear().aerial, hold: G.phase === 'title' && !window.Radio.asked, tapping: !!G.free && G.phase === 'sail' && !Finds.got('steeple') }, dt);
@@ -756,11 +763,11 @@ function step(dt, draw = true) {
     const near = Life.ships.reduce((a, b) => !a || b.d < a.d ? b : a, null), side = near ? Math.sin(turn(az, bearing(G.x, G.y, near.x, near.y)) * D2R) : 0, hail = near && near.d < 0.2 && G.phase === 'sail' && (metShip !== near.id || now - metAt > 60); if (near && near.d < 0.3) { if (hail) metShip = near.id; metAt = hail || metShip === near.id ? now : metAt; }
     const port = PLACES.map(p => { const [x, y] = way(p.id).end; return { d: dist(G.x, G.y, x, y), note: p.bell, x, y }; }).reduce((a, b) => b.d < a.d ? b : a), bell = { d: port.d, note: port.note, rest: G.phase === 'title' ? 2.5 : 1, pan: Math.sin(turn(az, bearing(G.x, G.y, port.x, port.y)) * D2R) * 0.8 * Math.min(1, port.d / 0.05) };
     if (G.free) { const [x, y] = Finds.FINDS.find(f => f.id === 'steeple').at(), d = dist(G.x, G.y, x, y) * 1.6; if (d < bell.d) Object.assign(bell, { d, note: 247, rest: 1.5, pan: Math.sin(turn(az, bearing(G.x, G.y, x, y)) * D2R) * 0.8 }); }
-    window.Sound.tick({ bell, rough: wx.rough * shelter, wind: wx.wind, rain: wx.rain || 0, snow: wx.snow, pit: Air.ride.pit, roll: Air.ride.rol, slap: Air.ride.slap, house: house && G.phase === 'sail', quiet: moored() && !glide, title: G.phase === 'title', ship: near && { d: near.d, pan: side * 0.8, big: near.kind !== 'fisher', toot: hail }, engine: G.phase === 'sail' || !!glide, speed: G.speed / 8, horn: (G.phase === 'sail' || G.phase === 'title') && wx.vis < 0.9 ? Math.max(0.05, 1 / (1 + hd * hd * 0.5)) * (G.phase === 'title' ? 0.45 : 1) : 0, hornPan: pan }); }
+    window.Sound.tick({ bell, rough: wx.rough * shelter * Omens.sea(G), wind: wx.wind === undefined && !G.omen ? undefined : blow, rain: wx.rain || 0, snow: wx.snow, pit: Air.ride.pit, roll: Air.ride.rol, slap: Air.ride.slap, house: house && G.phase === 'sail', quiet: moored() && !glide, title: G.phase === 'title', ship: near && { d: near.d, pan: side * 0.8, big: near.kind !== 'fisher', toot: hail }, engine: G.phase === 'sail' || !!glide, speed: G.speed / 8, horn: (G.phase === 'sail' || G.phase === 'title') && wx.vis < 0.9 ? Math.max(0.05, 1 / (1 + hd * hd * 0.5)) * (G.phase === 'title' ? 0.45 : 1) : 0, hornPan: pan }); }
   if (!draw) return;
   const inside = house && G.phase === 'sail', cAz = norm360(az + turn(az, G.heading) * down), cP = pitch + (-60.5 - pitch) * down, cF = fov + (deskFov() - fov) * down, lit = lamp === 'red' ? [.75, .07, .03] : [.95, .72, .45], glow = inside ? 0.10 + 0.50 * down : 1, g = gear(), lamps = G.phase === 'sail' ? lit.map(v => v * glow) : [0, 0, 0], under = G.phase === 'sail';
   const beamOn = g.spot && lamp !== 'red' && (under ? dist(G.x, G.y, ...way(bound.id).end) < 0.8 || (G.free && Finds.near.d < 0.3) : glide) && !down, showBoat = !glass && fov > 30 && (G.phase !== 'title' || !!(sea && sea.fine)), Rd = window.Radio.set;
-  sea && sea.render({ t, dt, x: G.x, y: G.y, heading: G.heading, az: cAz, pitch: cP, fov: cF, raw: cP, speed: G.speed, still: calm, ms: quality > 0.75 ? 4 : quality > 0.55 ? 2 : 1, cover: wx.cover === undefined ? G.look.cover - 0.10 * (wx.rain || 0) : wx.cover, dull: wx.dull || 0, over, blown, aurora: G.look.aurora * Math.max(0, wx.vis * 1.6 - 0.6) * (1 - (wx.dull || 0)), frost: Math.max(G.look.frost, G.fallen || 0), sea: swell, gleam: G.free ? Finds.gleam(G) : 0, hours: G.hours, night: G.sky, vis: wx.vis, adapt, offX, offY, lights, showBoat, lamp: lamps,
+  sea && sea.render({ t, dt, x: G.x, y: G.y, heading: G.heading, az: cAz, pitch: cP, fov: cF, raw: cP, speed: G.speed, still: calm, ms: quality > 0.75 ? 4 : quality > 0.55 ? 2 : 1, cover: wx.cover === undefined ? G.look.cover - 0.10 * (wx.rain || 0) : wx.cover, dull: wx.dull || 0, over, blown, aurora: G.look.aurora * Math.max(0, wx.vis * 1.6 - 0.6) * (1 - (wx.dull || 0)), frost: Math.max(G.look.frost, G.fallen || 0), sea: swell, gleam: G.free ? Finds.gleam(G) : 0, hours: G.hours, night: G.sky, vis: wx.vis, adapt: adapt * (1 + 1.6 * Omens.flash(G)), offX, offY, lights, showBoat, lamp: lamps,
     scene: motion => Life.scene({ G, T: G.round, gear: g, t, dt, motion, house: inside, vis: wx.vis, az: cAz, calm, dockIn: glide ? BERTH - (now - glide.t) : 0 }), house: inside, steady: down, dial: [Rd.at / 100, Rd.on ? 1 : 0, 0], paint: R.paint(G.round), spot: beamOn ? { at: inside ? [0, -0.95, 3.24] : [0, 3.85, 1.68], az: G.heading + Math.max(-75, Math.min(75, turn(G.heading, cAz))) } : null, rain: rainy * (wx.thick || 1), snow: wx.snow * (wx.thick || 1), wind, wet: wetness, wipe: wx.rain > 0.05 || wetness > 0.3 ? t : -1 });
   if (house && sea) pinTable();
   drawHud(); if (G.phase === 'sail') drawTape();

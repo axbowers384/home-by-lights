@@ -72,6 +72,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `crew.js` | Loading and unloading: the dockhands who carry the cargo, and passengers walking on and off |
 | `finds.js` | Exploring: what there is to find, the clues to it, the tide going up and down, and the logbook |
 | `calls.js` | People in trouble at sea: flares, lanterns, and towing them in |
+| `omens.js` | Things that happen on a crossing that nobody can explain, and the notes on them in the logbook |
 | `talk.js` | Exploring: the people on the docks, and everything they say |
 | `air.js` | How the boat rides the waves, and rain, snow, spray and wet windows |
 | `sea.js` | The light picture, for slower machines |

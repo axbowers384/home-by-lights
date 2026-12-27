@@ -128,6 +128,8 @@ function scene(o) {
   /* --- what there is to find, when you're exploring --- */
   if (G.free) window.Finds.scene(G, { t, calm: o.calm, vis: o.vis, mat, mul4, tilt, living, sit: (...a) => sit(mo.afloat, ...a), pan: p => Math.sin(turn(o.az, bearing(G.x, G.y, p[0], p[1])) * D2R) * 0.8 }, onLand, lights);
   if (G.call && G.phase === 'sail') window.Calls.scene(G, { t, calm: o.calm, heave: mo.heave, mat, mul4, living, sit: (...a) => sit(mo.afloat, ...a), pan: p => Math.sin(turn(o.az, bearing(G.x, G.y, p[0], p[1])) * D2R) * 0.8 }, onLand, lights);
+  const lit = window.Omens.dim(G); if (lit < 1) for (const l of lights) if (!l.boat) l.k *= lit;
+  if (G.omen) window.Omens.scene(G, { t, calm: o.calm, az: o.az, house: o.house, mat, sound: window.Sound.call }, onLand, lights);
   return { aboard, ashore, lights, floats, lantern, wake, soon: T ? window.Crew.soon(T) : [] };
 }
 window.Life = { traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };
