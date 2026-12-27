@@ -97,6 +97,7 @@ function land(T, at, hours, leg) {
     const s = j.id && story(j.id), after = s ? (s.then && T.night >= 4 ? s.then(T) : s.done) : ''; if (s) T.done[j.id] = [T.night, hours]; news.push({ t: `${j.live ? 'Dropped off' : 'Delivered'} ${thing(j)}${good ? j.by ? ', on time' : '' : ', late'}.`, pay: n, sub: after });
   }
   const here = T.waiting.filter(j => j.from === at); for (const j of here) { if (T.aboard.length >= HOLD(T)) { news.push({ t: `There’s no room on board for ${thing(j)}. Come back when you’ve delivered something.` }); continue; } T.waiting = T.waiting.filter(k => k !== j); T.aboard.push(j); news.push({ t: `Collected ${thing(j)}. Next: ${j.live ? 'take' : 'deliver'} to ${nm(j.to)}${j.by ? ` by ${clock(j.by)}` : ''}.` }); }
+  if (leg.saved) { if (leg.saved.pay) earn(leg.saved.pay); news.push({ t: leg.saved.text, pay: leg.saved.pay, sub: leg.saved.own ? 'They paid you more because you’d found your own way.' : '' }); }
   if (leg.own) { earn(BONUS); news.push({ t: 'You found your own way here, without the autopilot.', pay: BONUS }); }
   if (T.night && T.notices.length < 2 && Math.random() < 0.18) { const t = P.troubles('enough').find(q => !T.notices.some(o => o.id === q.id)); if (t) { T.notices = [...T.notices, t]; news.push({ t: `Warning for sailors: ${t.text}` }); } }
   if (!news.length) news.push({ t: 'You had nothing to deliver or collect here.' });
