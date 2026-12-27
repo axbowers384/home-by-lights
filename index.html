@@ -50,10 +50,11 @@
     <div id="intro">
       <h1>Home by the Lights</h1>
       <p id="premise">Sail between seven harbours at night. You find your way by the lighthouses, because each one flashes in its own pattern.</p>
-      <fieldset id="modes" class="chips"><legend class="sr">What would you like to do?</legend><label><input type="radio" autocomplete="off" name="mode" id="m-round" value="round"><span>Deliveries</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-single" value="single"><span>Single trip</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-free" value="free"><span>Explore</span></label></fieldset>
-      <div id="offer" aria-live="polite"><p id="brief">Loading…</p><p id="outlook"></p></div>
+      <fieldset id="modes" class="chips"><legend class="sr">What would you like to do?</legend><label><input type="radio" autocomplete="off" name="mode" id="m-round" value="round"><span>Deliveries</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-single" value="single"><span>Single trip</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-free" value="free"><span>Explore</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-set" value="set"><span>Challenges</span></label></fieldset>
+      <div id="offer" aria-live="polite"><p id="brief">Loading…</p><p id="outlook"></p><ul id="aims" class="aims" hidden></ul></div>
       <fieldset id="wheres" class="chips"><legend id="reached">Where to?</legend></fieldset>
       <fieldset id="nights" class="chips"><legend>Weather</legend></fieldset>
+      <fieldset id="quests" class="chips"><legend id="questsHead">Choose a challenge</legend></fieldset>
       <div id="mixer" role="group" aria-label="Your own weather" hidden></div>
       <div id="go"><button id="bGo" class="solid" disabled>Start</button><button id="bOther">Different trip</button><button id="bLogbook">Logbook</button><button id="bChance">Randomize</button><button id="bMixed">Done mixing</button><button id="bLed" disabled>Show me how to play</button></div>
     </div>
@@ -76,7 +77,8 @@
     <div id="home" hidden>
       <h2 id="homeHead"></h2>
       <p id="homeText"></p>
-      <button id="bTalk" class="solid" hidden>Talk</button> <button id="bOut" hidden>Set off again</button> <button id="bTide" hidden>Wait for low water</button> <button id="bBook2" hidden>Logbook</button> <button id="bTruth" class="solid">Compare my track</button> <button id="bEnd" hidden>Finish exploring</button>
+      <ul id="homeAims" class="aims" hidden></ul>
+      <button id="bNextSet" class="solid" hidden>Next challenge</button> <button id="bRetry" hidden>Try it again</button> <button id="bTalk" class="solid" hidden>Talk</button> <button id="bOut" hidden>Set off again</button> <button id="bTide" hidden>Wait for low water</button> <button id="bBook2" hidden>Logbook</button> <button id="bTruth" class="solid">Compare my track</button> <button id="bEnd" hidden>Finish exploring</button>
     </div>
     <section id="talk" aria-labelledby="talkName" hidden><h2 id="talkName"></h2><p id="talkJob"></p><div id="talkText" aria-live="polite"></div><p id="talkNote" hidden>It’s in your logbook.</p><div id="talkAsks"></div></section>
   </section>
@@ -145,6 +147,8 @@
   </ol>
   <h3>Deliveries</h3>
   <p>Choose up to four jobs at a harbour, then deliver each one before its deadline. Late jobs pay half. Harbours close at midnight, and there are five nights. Your progress is saved each time you reach a harbour. You can spend your earnings on the boat at Port Merrin, Dunlin Bay and Calder Haven.</p>
+  <h3>Challenges</h3>
+  <p>Ten set trips that are the same every time, each with stars to win. The first star is for arriving, however you do it. The others are for things like being on time, or finding your own way by the lights. You can try each one as often as you like, and you keep any star you’ve won.</p>
   <h3>Exploring</h3>
   <p><b>Explore</b> has no destination and no deadline. Pick a harbour to start from, go where you like, and land wherever you want. There are eight things out there to find. Some you’ll come across. For others you’ll need a clue: the people on the docks hear things, so land and talk to them, and there may be something faint on the radio. The logbook keeps your clues and what you’ve found, and it’s still there next time you play.</p>
   <p>Click the chart and choose <b>Autopilot to here</b> to be taken to any place on the water. Or press <b>Landings</b> and pick one from the list, and the autopilot will take you there and tie up. Some things only show near low water, which is given at the top of the controls.</p>
@@ -194,6 +198,7 @@
 <script src="finds.js"></script>
 <script src="talk.js"></script>
 <script src="passages.js"></script>
+<script src="quests.js"></script>
 <script src="round.js"></script>
 <script src="songs.js" async></script>
 <script src="radio.js"></script>

@@ -1,7 +1,7 @@
 /* game.js: the boat, the sight, the strip, the pencil and the way home. */
 {
 'use strict';
-const { W, H, D2R, LIGHTS, PLACES, elevAt, bearing, dist, norm360, shine, reach, stream, tonight, through, pier, HARBOUR, M, dock, way, room } = window.World, P = window.Passages, R = window.Round, { Life, Air, Finds, Talk } = window, { HOUSE } = window.Props;
+const { W, H, D2R, LIGHTS, PLACES, elevAt, bearing, dist, norm360, shine, reach, stream, tonight, through, pier, HARBOUR, M, dock, way, room } = window.World, P = window.Passages, R = window.Round, Q = window.Quests, { Life, Air, Finds, Talk } = window, { HOUSE } = window.Props;
 const $ = id => document.getElementById(id), ship = $('ship');
 const SPEED = [0, 4, 8], EYE = 2.5, RUSH = 20, PXS = 15;         // knots; metres; how fast the clock runs under way; strip pixels a second
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -385,14 +385,14 @@ function showNotices(list) {
 }
 function begin(led) {
   if (!led && mode === 'free') { G = Object.assign(fresh(), next, { run: 0, ghost: 1, landed: 0 }); G.track = []; return putOut(); }
-  const p = led ? P.FIRST : next; G = Object.assign(fresh(), p, { phase: 'sail', heading: led ? 95 : Math.random() * 360, run: 0 }); G.want = G.heading; G.track = [[G.x, G.y]]; setNight(G); if (sea && sea.fine) sea.warm(G.to);
+  const p = led ? P.FIRST : next; G = Object.assign(fresh(), p, { phase: 'sail', heading: led ? 95 : p.quest ? bearing(p.x, p.y, 5.5, 3.8) : Math.random() * 360, run: 0 }); G.want = G.heading; G.track = [[G.x, G.y]]; setNight(G); if (sea && sea.fine) sea.warm(G.to);
   az = led ? 122 : norm360(bearing(G.x, G.y, 5.5, 3.8) + (Math.random() - 0.5) * 50); pitch = 3; lock = null; setGlass(false); pending = null; samples.length = 0; flashes = 0; danger = turnFirst = null; ship.className = led ? 'piloted' : ''; R.manifest(null); note = null; resetHelm(); if (led) { view = 'panels'; G.pilot = { s: 0 }; toStep(0); } applyView();
   $('home').hidden = $('log').hidden = true; $('book').hidden = false; rows.forEach(b => { b.querySelector('u').textContent = ''; }); $('book').scrollTop = 0; openRow(-1); engine(0); look(true); showTab('chart'); goalNow();
   window.Sound.start(); window.Sound.fade(soundOn); requestAnimationFrame(() => { sizeTape(); chart.resize(); chart.fit(); chart.look(5.5, 4 + (bound.y - 4) * 0.8); hintNow(); });
 }
 /* back to the title, with something new on offer */
 const chosen = n => document.querySelector(`[name=${n}]:checked`).value;
-function offer() { ship.classList.toggle('roaming', mode === 'free'); next = (mode === 'free' ? P.roam : P.deal)(chosen('where'), chosen('night'), ownMix()); showOffer(); }
+function offer() { ship.classList.toggle('roaming', mode === 'free'); ship.classList.toggle('setting', mode === 'set'); next = mode === 'set' ? Q.deal(chosen('quest')) : (mode === 'free' ? P.roam : P.deal)(chosen('where'), chosen('night'), ownMix()); showOffer(); }
 /* mixing your own weather for a single trip. The sea behind changes as you do, and the last mix you made is kept */
 const MIXED = 'enough.mix', mixNow = () => ({ ...next.wx.from });
 function ownMix() {
@@ -421,16 +421,19 @@ function goalNow() {
   wayIn(); $('bEbb').hidden = $('bPorts').hidden = true; $('bSwap').hidden = !G.round || R.stops(G.round, G).length < 2; $('bPlot').disabled = !G.dr;
 }
 function wayIn() { const e = !danger && !G.auto && !G.inn && !G.pilot && entry(); $('bNudge').hidden = !danger && !e; put('bNudge', danger ? 'Turn away from land' : e && e.last ? 'Steer for the landing' : 'Steer for the way in'); }
-function sayOffer() { $('brief').textContent = P.brief(next); $('outlook').textContent = P.outlook(next); showMix(); }
+function sayOffer() { const q = next.quest && Q.quest(next.quest); aims('aims', q && Q.goals(q)); $('brief').textContent = q ? q.text : P.brief(next); $('outlook').textContent = P.outlook(next); showMix(); }
 function showOffer() { sayOffer(); G = Object.assign(fresh(), { to: next.to, sky: next.sky, wx: next.wx, look: next.look, hours: next.hours, by: next.by, tide: next.tide, fallen: next.fallen || 0 }); setNight(G); look(true); }
+/* what there is to win on a challenge, and what you've won: ticked if it's yours already, or if you did it just now */
+function aims(id, list) { const u = $(id); u.hidden = !list; u.innerHTML = ''; for (const g of list || []) { const li = document.createElement('li'), s = document.createElement('span'); li.className = g.won ? 'won' : g.had ? 'had' : ''; s.className = 'sr'; s.textContent = g.won ? 'Won: ' : g.had ? 'Won before: ' : 'To win: '; li.append(s, g.text); u.append(li); } }
+function showQuests() { for (const q of Q.QUESTS) { const n = Q.count(q.id), all = Q.stars(q.id), s = $('q-' + q.id).nextElementSibling.lastElementChild; s.textContent = '★'.repeat(n) + '☆'.repeat(all - n); s.setAttribute('aria-label', `, ${n} of ${all} stars`); } $('questsHead').textContent = `Choose a challenge. You’ve won ${Q.won()} of ${Q.TOTAL} stars.`; }
 function toTitle() { G.phase = 'title'; hush(); setMixer(false); gaze = tilt = swayed = 0; glide = null; setDesk(0); unpinTable(); ship.className = 'title'; $('found').hidden = true; $('home').hidden = $('log').hidden = true; $('book').hidden = false; lock = null; setGlass(false); setLamp('white'); marks(); R.manifest(null); $('quay').hidden = true; mode === 'round' ? showRound() : offer(); }
 function marks() { let n = 0; for (const r of document.querySelectorAll('[name=where]')) { const got = !!log[r.value]; n += got; r.nextElementSibling.classList.toggle('got', got); } $('reached').textContent = mode === 'free' ? 'Start from' : n ? `Where to? You’ve reached ${n === P.PLACES.length ? 'all 7 harbours' : `${n} of 7 harbours`}.` : 'Where to?'; ship.classList.toggle('fresh', !n); }
 
 /* ---------- the winter round: from quay to quay (round.js knows what's wanted where) ---------- */
-function setMode(m) { mode = m; setMixer(false); try { localStorage.setItem('enough.mode', m); } catch (e) {} ship.classList.toggle('rounding', m === 'round'); ship.classList.toggle('roaming', m === 'free'); $('m-' + m).checked = true; marks(); $('bLogbook').textContent = `Logbook, ${Finds.count()} of ${Finds.FINDS.length} found`; if (G.phase === 'title') m === 'round' ? showRound() : offer(); }
+function setMode(m) { mode = m; setMixer(false); try { localStorage.setItem('enough.mode', m); } catch (e) {} ship.classList.toggle('rounding', m === 'round'); ship.classList.toggle('roaming', m === 'free'); ship.classList.toggle('setting', m === 'set'); showQuests(); $('m-' + m).checked = true; marks(); $('bLogbook').textContent = `Logbook, ${Finds.count()} of ${Finds.FINDS.length} found`; if (G.phase === 'title') m === 'round' ? showRound() : offer(); }
 let kept = null;
 function showRound() {
-  kept = R.load(); ship.classList.add('rounding'); $('brief').textContent = kept ? R.where(kept) : 'Carry goods and passengers between seven harbours.'; $('outlook').textContent = kept ? `${kept.count === 1 ? 'One delivery' : `${kept.count} deliveries`} so far, ${kept.good} on time.` : 'Choose jobs at each harbour and deliver them on time. You have five nights to earn as much as you can.';
+  kept = R.load(); aims('aims'); ship.classList.add('rounding'); $('brief').textContent = kept ? R.where(kept) : 'Carry goods and passengers between seven harbours.'; $('outlook').textContent = kept ? `${kept.count === 1 ? 'One delivery' : `${kept.count} deliveries`} so far, ${kept.good} on time.` : 'Choose jobs at each harbour and deliver them on time. You have five nights to earn as much as you can.';
   $('bGo').textContent = kept ? 'Continue' : 'Start'; $('bOther').textContent = 'Start over'; $('bOther').hidden = !kept; const T = kept || R.start(), o = R.leg(JSON.parse(JSON.stringify(T))); G = Object.assign(fresh(), { to: 'enough', sky: o.sky, wx: o.wx, look: o.look, hours: T.hours, by: 0, tide: o.tide }); setNight(G); look(true);
 }
 /* come alongside the landing. It's always on your right */
@@ -553,9 +556,16 @@ function arrive() {
   const led = !!G.pilot, free = !!G.free; G.pilot = null; runPilot(); ship.classList.remove('piloted'); if (!free) log[G.to] = (log[G.to] || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(log)); localStorage.setItem('enough.home', '1'); } catch (e) {}
   $('ports').close(); berth(bound); unpinTable(); G.phase = 'home'; G.done = true; G.throttle = 0; G.course = null; G.track.push([G.x, G.y]); arrivedAt = now; setLamp('white'); lock = null; setGlass(false); closePop(); if (pending) cancelNaming(); ship.classList.add('homeward');
   $('homeHead').textContent = `You’ve reached ${nm(G.to)}`; $('homeText').textContent = `It’s ${clock(G.hours)}. ${P.verdict(G)}${led ? ' That’s the end of the lesson. You know how to find your way now.' : ''}`;
-  if (free) ashoreFree(); for (const id of ['bTalk', 'bOut', 'bTide', 'bBook2', 'bEnd']) $(id).hidden = !free; $('bTruth').classList.toggle('solid', !free);
+  if (free) ashoreFree(); judge(led); for (const id of ['bTalk', 'bOut', 'bTide', 'bBook2', 'bEnd']) $(id).hidden = !free; $('bTruth').classList.toggle('solid', !free && !G.quest);
   setTimeout(() => { if (G.phase === 'home') $('home').hidden = false; }, calm ? 0 : BERTH * 1000 + 100);
 }
+/* the end of a challenge: which stars you won, and what to do next */
+function judge(led) {
+  const q = !led && G.quest && Q.quest(G.quest); $('bNextSet').hidden = $('bRetry').hidden = !q; if (!q) return aims('homeAims');
+  const list = Q.goals(q, G), r = Q.settle(G), all = list.every(g => g.won || g.had); aims('homeAims', list); showQuests(); $('homeHead').textContent = q.name; $('bNextSet').classList.toggle('solid', all); $('bRetry').classList.toggle('solid', !all);
+  $('homeText').textContent = `You’ve reached ${nm(G.to)}. It took ${r.mins} minutes${!r.was ? '' : r.mins < r.was ? `, your quickest yet` : `, and your quickest so far is ${r.was}`}. ${all && r.fresh ? 'That’s every star on this one.' : r.fresh ? `You’ve won ${some(r.fresh, 'new star')}.` : all ? 'You already had every star.' : 'There are still stars to win here.'}`;
+}
+$('bRetry').addEventListener('click', () => { offer(); begin(false); }); $('bNextSet').addEventListener('click', () => { $('q-' + Q.after(G.quest)).checked = true; toTitle(); });
 const some = (n, w) => n === 0 ? `no ${w}s` : n === 1 ? `one ${w}` : `${n} ${w}s`;
 function tell() {
   const own = G.fixes.filter(f => !f.told), err = own.map(f => dist(f.x, f.y, f.tx, f.ty)), out = [`You reached ${nm(bound.id)} at ${clock(G.hours)} after ${G.run.toFixed(1)} miles, with ${some(G.bearings, 'bearing')}.`];
@@ -740,7 +750,9 @@ $('nights').insertAdjacentHTML('beforeend', Object.entries(P.NIGHTS).map(([k, n]
   $('mixer').addEventListener('input', stir); $('n-own').addEventListener('click', () => setMixer(true)); $('bChance').addEventListener('click', () => mixTo(P.chance())); $('bMixed').addEventListener('click', () => { setMixer(false); $('n-own').focus(); });
 }
 marks(); { const first = ship.classList.contains('fresh'); $(first ? 'w-enough' : 'w-any').checked = $(first ? 'n-moon' : 'n-any').checked = true; }
-for (const r of document.querySelectorAll('[name=where],[name=night]')) r.addEventListener('change', offer);
+$('quests').insertAdjacentHTML('beforeend', Q.QUESTS.map(q => `<label><input type="radio" autocomplete="off" name="quest" id="q-${q.id}" value="${q.id}"><span>${q.name}<i></i></span></label>`).join(''));
+$('q-' + (Q.count(Q.QUESTS[0].id) < Q.stars(Q.QUESTS[0].id) ? Q.QUESTS[0].id : Q.after(Q.QUESTS[0].id))).checked = true; showQuests();
+for (const r of document.querySelectorAll('[name=where],[name=night],[name=quest]')) r.addEventListener('change', offer);
 for (const r of document.querySelectorAll('[name=mode]')) r.addEventListener('change', () => { $('bGo').textContent = 'Start'; $('bOther').textContent = 'Different trip'; $('bOther').hidden = false; delete $('bOther').dataset.sure; setMode(r.value); });
 $('bPilot').addEventListener('click', () => { $('help').close(); begin(true); });
 
@@ -751,7 +763,7 @@ function boot(kept) {
   try { sea = window.Sea.create($('sea'), window.Sky); } catch (e) { console.error(e); }
   if (!sea) { $('intro').insertAdjacentHTML('beforeend', '<p style="margin-top:14px">This browser can’t run the game, because it needs WebGL 2. Try a different one.</p>'); $('bGo').textContent = 'Can’t start'; return; }
   lightSea = sea; $('sea').addEventListener('webglcontextlost', e => { e.preventDefault(); sea = lightSea = fineSea = null; }); $('sea').addEventListener('webglcontextrestored', () => { sea = lightSea = window.Sea.create($('sea'), window.Sky); if (detail === 'full') raiseFine(); });
-  if (ship.classList.contains('fresh')) { next = { ...P.deal('enough', 'moon'), sky: 0, hours: 17.75, by: 19, notices: [] }; next.wx.from.moon = 'full'; tonight([], next.tide); showOffer(); $('m-single').checked = true; } else { let m = 'round'; try { m = localStorage.getItem('enough.mode') || m; } catch (e) {} setMode(m === 'single' || m === 'free' ? m : 'round'); }
+  if (ship.classList.contains('fresh')) { next = { ...P.deal('enough', 'moon'), sky: 0, hours: 17.75, by: 19, notices: [] }; next.wx.from.moon = 'full'; tonight([], next.tide); showOffer(); $('m-single').checked = true; } else { let m = 'round'; try { m = localStorage.getItem('enough.mode') || m; } catch (e) {} setMode(m === 'single' || m === 'free' || m === 'set' ? m : 'round'); }
   look(true); $('bGo').disabled = $('bLed').disabled = false; applyView();
   if (kept && kept.G && kept.G.phase === 'quay' && kept.G.round) atQuay(kept.G.round); else if (kept && kept.G && kept.G.phase === 'sail') { G = Object.assign(fresh(), kept.G); az = kept.az; setNight(G); G.auto = 0; G.way = []; G.plotted = 0; G.course = null; R.manifest(G.round); heads(); goalNow(); ship.className = G.pilot ? 'piloted' : ''; if (G.pilot) PAGE.t = now; applyView(); engine(0); for (const i in G.named) rows[i].querySelector('u').textContent = 'Bearing ' + G.named[i]; look(true); hintNow(); }
   Promise.all(['16px "Old Standard TT"', 'italic 16px "Old Standard TT"', 'bold 16px "Old Standard TT"', '16px "Sofia Sans Semi Condensed"', '16px Kalam'].map(f => document.fonts.load(f))).then(() => { fontsIn = 1; chart.touch(); }).catch(() => {});
