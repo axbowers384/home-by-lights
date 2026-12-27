@@ -163,14 +163,22 @@ function world(lampZ) {
 
 /* ---------- your boat: 26 feet, clinker, larch on oak. x starboard, y forward, z up from the waterline ---------- */
 const HELM = [0, -2.25, 2.45];                                  // where your eyes are
-function boat(paint = [.05, .11, .15]) {
-  const k = new Kit(), y0 = -3.4, y1 = 4.6, N = 40, S = 9, V = [.34, .20, .095], T = [.20, .30, .30];
+/* her name, turned into thin strips of paint: [left, right, row] in rows of letter height, or [] for none */
+function letters(name) {
+  if (!name) return { w: 0, rows: 1, runs: [] }; const H = 30, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), f = `600 ${H * 0.8}px Georgia, "Times New Roman", serif`; g.font = f; const w = c.width = Math.ceil(g.measureText(name).width) + 4; c.height = H; g.font = f; g.textBaseline = 'middle'; g.fillText(name, 2, H * 0.52);
+  const d = g.getImageData(0, 0, w, H).data, runs = []; for (let y = 0; y < H; y++) for (let x = 0, from = -1; x <= w; x++) { const on = x < w && d[(y * w + x) * 4 + 3] > 110; if (on && from < 0) from = x; else if (!on && from >= 0) { runs.push([from, x, y]); from = -1; } }
+  return { w, rows: H, runs };
+}
+/* paint: the colour of her hull. If it isn't the usual one the engine box, the rail and the board under the foredeck match it, so that you can see it from on board. name goes on that board */
+const USUAL = [.05, .11, .15];
+function boat(paint = USUAL, name = '') {
+  const k = new Kit(), y0 = -3.4, y1 = 4.6, N = 40, S = 9, V = [.34, .20, .095], own = paint.some((v, i) => v !== USUAL[i]) ? paint : null, T = own || [.20, .30, .30];
   const t = y => (y - y0) / (y1 - y0), half = y => { const q = Math.min(1, t(y)); return q > 0.998 ? 0.03 : 1.22 * Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, q - 0.32) / 0.68, 2.35)), 0.74) * (0.80 + 0.20 * Math.pow(Math.min(1, q / 0.32), 0.7)); }, sheer = y => 0.80 + 0.52 * t(y) ** 2.1, keel = y => -0.44 + 0.62 * Math.max(0, (t(y) - 0.86) / 0.14) ** 2;
   const sec = (y, g, inset = 0) => { const h = Math.max(0.02, half(y) - inset), f = Math.max(0, t(y) - 0.5) / 0.5, p = 0.62 + 0.55 * f; return [h * Math.pow(Math.sin(g * Math.PI / 2), p), y, keel(y) + (sheer(y) - keel(y)) * Math.pow(g, 1.35)]; }, flip = (p, s) => [p[0] * s, p[1], p[2]];
   for (let i = 0; i < N; i++) { const a = y0 + (y1 - y0) * i / N, b = y0 + (y1 - y0) * (i + 1) / N; for (let j = 0; j < S; j++) { const g0 = j / S, g1 = (j + 1) / S; for (const s of [-1, 1]) {
     const lap = 0.022, o = (p, d) => [p[0] + d, p[1], p[2]], A = o(sec(a, g0), lap), B = o(sec(b, g0), lap), D = sec(a, g1), E = sec(b, g1), col = j === S - 1 ? C.white : j < 3 ? [.24, .05, .04] : paint; k.quad(flip(A, s), flip(B, s), flip(E, s), flip(D, s), col, 0);
     const I = 0.035, a0 = sec(a, g0, I), b0 = sec(b, g0, I), a1 = o(sec(a, g1, I), -0.012), b1 = o(sec(b, g1, I), -0.012); k.quad(flip(a0, s), flip(b0, s), flip(b1, s), flip(a1, s), V, 8, [[a, j * 0.3], [b, j * 0.3], [b, j * 0.3 + 0.115], [a, j * 0.3 + 0.115]]); } }
-    for (const s of [-1, 1]) { const p = (y, out, z) => [(half(y) + out) * s, y, sheer(y) + z]; k.quad(p(a, 0.055, 0.03), p(b, 0.055, 0.03), p(b, -0.115, 0.03), p(a, -0.115, 0.03), V.map(v => v * 1.15), 8, [[a, 0.02], [b, 0.02], [b, 0.11], [a, 0.11]]); k.quad(p(a, 0.055, 0.03), p(b, 0.055, 0.03), p(b, 0.055, -0.06), p(a, 0.055, -0.06), V, 8, [[a, 0], [b, 0], [b, .09], [a, .09]]); k.quad(p(a, -0.115, 0.03), p(b, -0.115, 0.03), p(b, -0.115, -0.05), p(a, -0.115, -0.05), V, 8, [[a, 0], [b, 0], [b, .08], [a, .08]]); k.rod(p(a, 0.075, -0.02), p(b, 0.075, -0.02), 0.03, C.rope, 7, 6); } }
+    for (const s of [-1, 1]) { const p = (y, out, z) => [(half(y) + out) * s, y, sheer(y) + z]; k.quad(p(a, 0.055, 0.03), p(b, 0.055, 0.03), p(b, -0.115, 0.03), p(a, -0.115, 0.03), own || V.map(v => v * 1.15), own ? 0 : 8, [[a, 0.02], [b, 0.02], [b, 0.11], [a, 0.11]]); k.quad(p(a, 0.055, 0.03), p(b, 0.055, 0.03), p(b, 0.055, -0.06), p(a, 0.055, -0.06), V, 8, [[a, 0], [b, 0], [b, .09], [a, .09]]); k.quad(p(a, -0.115, 0.03), p(b, -0.115, 0.03), p(b, -0.115, -0.05), p(a, -0.115, -0.05), V, 8, [[a, 0], [b, 0], [b, .08], [a, .08]]); k.rod(p(a, 0.075, -0.02), p(b, 0.075, -0.02), 0.03, C.rope, 7, 6); } }
   /* ribs */
   for (let y = y0 + 0.3; y < 3.6; y += 0.42) for (const s of [-1, 1]) { let w = null; for (let g = 0.12; g <= 0.97; g += 0.085) { const q = flip(sec(y, g, 0.055), s); if (w) { const e = 0.024; k.quad([w[0], w[1] - e, w[2]], [w[0], w[1] + e, w[2]], [q[0], q[1] + e, q[2]], [q[0], q[1] - e, q[2]], C.oak.map(c => c * 1.25), 1); k.quad([w[0], w[1] - e, w[2]], [q[0], q[1] - e, q[2]], [q[0] + 0.03 * s, q[1] - e, q[2]], [w[0] + 0.03 * s, w[1] - e, w[2]], C.oak, 1); } w = q; } }
   /* bottom boards, side benches, thwarts, transom */
@@ -182,7 +190,7 @@ function boat(paint = [.05, .11, .15]) {
   /* foredeck with a cambered top, king plank, hatch and a low breakwater */
   const cam = (x, y) => sheer(y) - 0.035 + 0.075 * (1 - (x / Math.max(0.05, half(y))) ** 2); for (let i = 0; i < 16; i++) { const a = 1.85 + (y1 - 1.9) * i / 16, b = 1.85 + (y1 - 1.9) * (i + 1) / 16; for (let j = 0; j < 12; j++) { const u = -1 + j / 6, v = -1 + (j + 1) / 6, xa = half(a) - 0.1, xb = half(b) - 0.1; if (xb < 0.01) continue; const p = [u * xa, a], q = [v * xa, a], r = [v * xb, b], w = [u * xb, b], n = (x, y) => unit([0.15 * x / Math.max(0.05, half(y)) ** 2, -0.16 * t(y), 1]); k.quad([...p, cam(...p)], [...q, cam(...q)], [...r, cam(...r)], [...w, cam(...w)], C.pale.map(c => c * 0.95), 8, [[a, p[0]], [a, q[0]], [b, r[0]], [b, w[0]]], [n(...p), n(...q), n(...r), n(...w)]); } }
   for (let i = 0; i < 12; i++) { const a = 1.9 + 2.55 * i / 12, b = 1.9 + 2.55 * (i + 1) / 12, w = 0.085; k.quad([-w, a, cam(0, a) + 0.012], [w, a, cam(0, a) + 0.012], [w, b, cam(0, b) + 0.012], [-w, b, cam(0, b) + 0.012], V, 8, [[a, 0.01], [a, 0.1], [b, 0.1], [b, 0.01]]); }
-  k.quad([-half(1.85) + 0.1, 1.85, cam(1, 1.85) + 0.02], [half(1.85) - 0.1, 1.85, cam(1, 1.85) + 0.02], [half(1.85) - 0.1, 1.85, 0.05], [-half(1.85) + 0.1, 1.85, 0.05], V.map(v => v * 0.8), 8, [[0, 0], [0, 2], [1, 2], [1, 0]]); k.box([0, 1.84, cam(0, 1.85) + 0.05], [half(1.85) - 0.12, 0.035, 0.07], V, 8);
+  k.quad([-half(1.85) + 0.1, 1.85, cam(1, 1.85) + 0.02], [half(1.85) - 0.1, 1.85, cam(1, 1.85) + 0.02], [half(1.85) - 0.1, 1.85, 0.05], [-half(1.85) + 0.1, 1.85, 0.05], own || V.map(v => v * 0.8), own ? 0 : 8, [[0, 0], [0, 2], [1, 2], [1, 0]]); k.box([0, 1.84, cam(0, 1.85) + 0.05], [half(1.85) - 0.12, 0.035, 0.07], V, 8);
   for (const s of [-1, 1]) { const a = [0, 3.25, cam(0, 3.25)], b = [s * (half(2.45) - 0.12), 2.45, cam(s * 0.9, 2.45)]; k.quad(a, b, [b[0], b[1], b[2] + 0.11], [a[0], a[1], a[2] + 0.17], V, 8, [[0, 0], [1.3, 0], [1.3, .09], [0, .09]]); k.quad([a[0], a[1] - 0.04, a[2] + 0.17], [b[0], b[1] - 0.04, b[2] + 0.11], [b[0], b[1], b[2] + 0.11], [a[0], a[1], a[2] + 0.17], V, 8); }
   { const z = cam(0, 2.25); k.box([0, 2.25, z + 0.055], [0.29, 0.24, 0.06], V, 8); k.box([0, 2.25, z + 0.13], [0.32, 0.27, 0.018], C.pale, 8); for (const x of [-0.2, 0.2]) k.box([x, 2.02, z + 0.155], [0.03, 0.07, 0.01], C.brass, 4); }
   /* samson post, cleats, fairleads, stemhead, anchor, chain, coils, a bucket, oars, boathook, fenders, a lifebuoy */
@@ -202,6 +210,8 @@ function boat(paint = [.05, .11, .15]) {
   for (const s of [-1, 1]) { const y = 3.35, x = s * (half(y) - 0.09), z = cam(x, y) + 0.1; k.box([x, y, z], [0.05, 0.075, 0.075], C.brass, 4); k.quad(...[[-0.035, -0.045], [0.035, -0.045], [0.035, 0.045], [-0.035, 0.045]].map(([u, w]) => [x + u, y + 0.078, z + w]), s < 0 ? [2.2, .12, .05] : [.05, 1.9, .7], 10); }
   /* the shape that keeps the sea out: everything inside the gunwale */
   const lid = []; for (let i = 0; i < N; i++) { const a = y0 + (y1 - y0) * i / N, b = y0 + (y1 - y0) * (i + 1) / N, A = half(a) - 0.02, B = half(b) - 0.02, za = sheer(a) - 0.01, zb = sheer(b) - 0.01; lid.push(-A, a, za, A, a, za, B, b, zb, -A, a, za, B, b, zb, -B, b, zb); }
+  /* her name comes last, so that everything before it is the same with or without one */
+  { const { w, rows, runs } = letters(name), e = Math.min(0.2 / rows, 1.05 / Math.max(1, w)), x0 = -0.25 - w * e / 2, z0 = 0.8 + rows * e / 2, y = 1.838, C2 = [.72, .70, .62]; for (const [a, b, r] of runs) k.quad([x0 + a * e, y, z0 - (r + 1) * e], [x0 + b * e, y, z0 - (r + 1) * e], [x0 + b * e, y, z0 - r * e], [x0 + a * e, y, z0 - r * e], C2, 0); }
   return { data: k.data, lid: new Float32Array(lid) };
 }
 window.Models = { LONE, world, landings, boat, buoy, Kit, HELM, windows, smokes, TALL };

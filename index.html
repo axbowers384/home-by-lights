@@ -184,7 +184,7 @@
   <p class="keys"><kbd>←</kbd> <kbd>→</kbd> look · <kbd>Q</kbd> <kbd>E</kbd> steer · <kbd>A</kbd> autopilot · <kbd>P</kbd> plot course · <kbd>T</kbd> pass time faster · <kbd>V</kbd> change view · <kbd>C</kbd> look at chart · <kbd>B</kbd> boat only · <kbd>Space</kbd> bearing · <kbd>S</kbd> stop · <kbd>F</kbd> full speed · <kbd>G</kbd> binoculars · <kbd>L</kbd> night vision · <kbd>R</kbd> radio · <kbd>O</kbd> photo · <kbd>M</kbd> mute</p>
   <p>On a quiet stretch you may get a page from <b>the pilot book</b>, an old book about the places you’re passing. Every page you’ve had is kept under Record, on the title screen.</p>
   <p><b>Photo</b> (or O) saves the view, without the controls, to your downloads. <b>Record</b>, on the title screen, has the miles you’ve sailed and the things you’ve done.</p>
-  <p><b>Settings</b> has volumes, brightness, how fast the view turns and a way to turn off the swaying. You can also save a copy of your progress there.</p>
+  <p><b>Settings</b> has volumes, brightness, bigger writing, how fast the view turns and a way to turn off the swaying. You can name your boat there, and choose her colour. You can also save a copy of your progress there.</p>
   <p class="small">The stars, planets and moon are where they really are on five nights from Christmas Eve 2026 to 18 January 2027, seen from 58° north.</p>
   <p class="small">Music: Satie, Debussy, Fauré, Mendelssohn, Brahms, Joplin and the carols are played from scores engraved for the Mutopia Project, all public domain except Mendelssohn’s Op. 19 No. 6, engraved by Ryan Prince (CC BY 4.0). The fiddle tunes are from <i>Ryan’s Mammoth Collection</i>, Boston, 1883.</p>
   <div class="row"><button id="bPilot">Show me how to play</button><button id="bSettings2">Settings</button><button id="bQuit">Quit to title</button><button id="bAsk">Show me where I am</button><button id="bClose" class="solid">Close</button></div>
@@ -213,6 +213,11 @@
   <div class="set"><span>Swaying and drifting</span><div><button data-set="still" data-to="0">On</button><button data-set="still" data-to="1">Off</button></div></div>
   <p class="small" id="stillNote" hidden>Your computer asks for less movement, so swaying stays off.</p>
   <p class="small" id="roomNote" hidden>Wheelhouse needs a bigger window: at least 861 wide and 560 high. Make the window larger, or zoom the page out, and it comes back.</p>
+  <div class="set"><span>Size of the writing</span><div><button data-set="words" data-to="0">Usual</button><button data-set="words" data-to="1">Large</button><button data-set="words" data-to="2">Largest</button></div></div>
+  <h3>Your boat</h3>
+  <div class="set"><label for="s-name">Her name</label><input type="text" autocomplete="off" spellcheck="false" id="s-name" maxlength="24" placeholder="She hasn’t got one"></div>
+  <div class="set"><span>Colour</span><div id="hulls" role="group" aria-label="Colour of your boat"></div></div>
+  <p class="small">You’ll see them in Boat only, and when you’re tied up. In Deliveries you buy paint at a harbour instead.</p>
   <h3>Looking round</h3>
   <div class="set"><span>How fast the view turns</span><div><button data-set="look" data-to="0">Slower</button><button data-set="look" data-to="1">Usual</button><button data-set="look" data-to="2">Faster</button></div></div>
   <div class="set"><span>Centre on a light when you stop</span><div><button data-set="settle" data-to="1">Yes</button><button data-set="settle" data-to="0">No</button></div></div>
