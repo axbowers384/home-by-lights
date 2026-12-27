@@ -70,7 +70,7 @@ function advice() {
   if (G.astray && !G.course && !danger && !live.length && !entry()) return `There shouldn’t have been land there, so you’re not where you thought. Take bearings on two lights, then plot again.${G.astray > 1 ? ' If you’re stuck, open Help and press Show me where I am.' : ''}`;
   if (helping() && !danger) return G.auto ? `The autopilot is taking you to ${G.story ? where() : 'whoever’s out there'}.` : G.dr && !G.course && dist(G.x, G.y, G.call.x, G.call.y) > 0.4 ? `Press Plot course to sail to ${where()}, or steer for the marker yourself.` : 'Steer for the marker. Slow down when you’re close.';
   if (G.squall && !danger) { const q = G.squall, on = Squall.off(G) <= 40; return q.t < Squall.HIT ? on ? 'Your bow’s towards it. Hold on.' : `The squall’s coming from the south-west, ${whereabouts(q.from)}. Turn the bow into it.` : q.fell ? 'It’s passing over you.' : on ? 'You’re taking it on the bow. Hold her there.' : 'The sea’s coming aboard. Turn the bow into it.'; }
-  if (G.auto) return `The autopilot is taking you to ${where()}. You’ll arrive at about ${clock(G.hours + window.Route.length(G.x, G.y, G.way) / SPEED[2])}.`;
+  if (G.auto) return `The autopilot is taking you to ${where()}. ${eta()}`;
   const e = entry(); if (danger && arriving()) return danger.stopped ? `The boat has stopped, because there’s land ${metres(danger.d)} ahead. Press Steer for the way in, and she’ll go round it to ${to}.` : `There’s land ${metres(danger.d)} ahead. ${Math.abs(turn(G.heading, e.b)) > 12 ? `The way ${e.round ? 'round to' : 'in to'} ${to} is ${whereabouts(e.b)}. ` : ''}Press Steer for the way in.`;
   if (turnFirst && !G.throttle && !danger) return 'The boat’s turning first. It’ll go on when it’s round.';
   if (danger) return danger.stopped ? `The boat has stopped, because there’s land ${metres(danger.d)} ahead. Press Turn away from land.` : `There’s land ${metres(danger.d)} ahead. Turn ${danger.side < 0 ? 'left' : 'right'}.`;
@@ -92,6 +92,11 @@ function advice() {
   return G.dr ? `To check your position, press Stop, then ${tap} a flashing light.` : `First, find out where you are. Drag the view to look round, and ${tap} any flashing light. Or press Autopilot to be taken there.`;
 }
 
+/* when the autopilot will have you there, to the nearest five minutes, so the line isn't always changing */
+function eta() {
+  const t = G.hours + window.Route.length(G.x, G.y, G.way) / SPEED[2]; if (t - G.hours < 0.09 || (G.eta && G.eta - G.hours < 0.09 && t - G.eta < 0.09 && G.eta > G.hours - 0.05)) return 'You’re nearly there.';
+  if (!G.eta || Math.abs(t - G.eta) > 0.07) G.eta = Math.round(t * 12) / 12; return `You’ll arrive at about ${clock(G.eta)}.`;
+}
 /* how far the tide could have taken you off your course since you last marked your position. If you marked the wrong place, it doesn't say so */
 function carried() {
   const f = G.fixes[G.fixes.length - 1], m = G.dr ? Math.hypot(G.dr[0] - G.x - (f ? f.x - f.tx : 0), G.dr[1] - G.y - (f ? f.y - f.ty : 0)) * M : 0, way = G.tide.flow > 0 ? 'north-east' : 'south-west';
