@@ -246,7 +246,7 @@ function watch(G, o) {
 }
 
 /* ---------- who's with you ---------- they sit in front of the wheelhouse, and stand by whoever's on the dock */
-const SEATS = [[0.52, 2.38, 0.35], [-0.52, 2.38, -0.4]], STAND = [[-0.45, 5.7], [-0.5, 6.7]];
+const SEATS = [[0.52, 2.38, 0.35], [-0.52, 2.38, -0.4]], STAND = [[-0.05, 6.3], [-0.4, 7.6]];
 const aboard = G => { const q = leg(G.story); return [...q.crew || [], ...(q.seek && G.call && G.call.state === 'tow' ? [q.seek.id] : [])]; };
 const ashore = G => { const q = leg(G.story); return (G.stage === 'after' ? q.meet : q.wait) || []; };
 function scene(G, o, onDeck, onLand, lights) {

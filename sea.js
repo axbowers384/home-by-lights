@@ -351,7 +351,7 @@ function create(canvas, sky) {
     const more = (pr, o) => { const u = set(pr); for (const k in o) { const l = u[k], v = o[k]; if (!l) continue; if (v.length === undefined) gl.uniform1f(l, v); else if (v.length === 2) gl.uniform2fv(l, v); else if (v.length === 3) gl.uniform3fv(l, v); else if (v.length === 4) gl.uniform4fv(l, v); else if (v.length === 9) gl.uniformMatrix3fv(l, false, v); else gl.uniformMatrix4fv(l, false, v); } return u; };
     const kit = { uL: I4, uLamp: s.lamp, uLampP: s.house ? [0, -1.82, 2.74] : [0.05, -1.55, 1.12], uDial: s.dial || [0, 0, 0], uIn: s.house ? 1 : 0, uHours: s.hours, uLan: lan, uSpP: s.spot ? [...aboard(s.spot.at), 2.6] : [0, 0, 0, 0], uSpD: [Math.sin(spA), Math.cos(spA), -0.022] }, I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1], show = (g, l) => { if (l) gl.uniformMatrix4fv(solid.u.uL, false, l); gl.bindVertexArray(g.v); gl.drawArrays(gl.TRIANGLES, 0, g.n); }, toCam = m => { const o = m.slice(); o[12] -= cam[0]; o[13] -= cam[1]; o[14] -= cam[2]; return o; };
     /* glows: lit lights first, brightest eight also shine on the water */
-    let n = 0; const put = (d, size, c, k, sp) => { if (n >= GMAX) return; const l = Math.hypot(...d); gdata.set([d[0] / l, d[1] / l, d[2] / l, size * px, c[0] * k, c[1] * k, c[2] * k, sp], n * 8); n++; };
+    let n = 0, late = false; const close = [], put = (d, size, c, k, sp) => { const l = Math.hypot(...d); if (l < 90 && !late) { close.push([d, size, c, k, sp]); return; } if (n >= GMAX) return; gdata.set([d[0] / l, d[1] / l, d[2] / l, size * px, c[0] * k, c[1] * k, c[2] * k, sp], n * 8); n++; };
     const onWater = []; const zoom = Math.pow(60 / s.fov, 0.6);
     for (const q of s.lights) {
       if (q.on * q.k < 0.004) continue; const L = q.L, p = rel(L.x * M, L.y * M, L.lampZ), d = Math.hypot(p[0], p[1]) / M;
@@ -395,6 +395,11 @@ function create(canvas, sky) {
     if (shot) { shot.t += s.dt / shot.l; const m = EQ; for (let i = 0; i < 16; i++) { const f = shot.t * 0.32 - i * 0.0085; if (f < 0) break; const v = shot.o.map((a, j) => a + (a - shot.r[j]) * f); const d = mul(m, v); if (d[2] > 0) put(d.map(k => k * 100), 9 * zoom, [.8, .92, 1], 0.9 * (1 - i / 16) * Math.sin(Math.min(1, shot.t) * Math.PI), 0); } if (shot.t > 1) shot = null; }
     gl.bindBuffer(gl.ARRAY_BUFFER, gb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, gdata.subarray(0, n * 8));
     set(glow); gl.bindVertexArray(vGlow); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+    /* whoever and whatever is close by goes over the lights behind it, and then come the lights that are closer still */
+    if (close.length) {
+      const by = Z.ashore.map(q => [q, toCam(q.m)]).filter(([, m]) => Math.hypot(m[12], m[13]) < 60); if (by.length) { gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); more(solid, { ...kit, uBoat: 0, uEye: eye, uRot: I3, uOrg: [0, 0, 0] }); for (const [q, m] of by) show(prop(q.k, q.i), m); gl.depthFunc(gl.LESS); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); }
+      n = 0; late = true; for (const q of close) put(...q); gl.bindBuffer(gl.ARRAY_BUFFER, gb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, gdata.subarray(0, n * 8)); set(glow); gl.bindVertexArray(vGlow); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+    }
     gl.disable(gl.BLEND); gl.depthMask(true);
 
     const air = { uShift: [s.offX, s.offY, eye], uWind: s.wind || [0, 0], uBlown: s.blown || [0, 0, s.t, 1], uRot: rot, uOrg: org, uHullAt: [org[0], org[1], -eye], uIn: s.house ? 1 : 0, uLan: lan, uSpP: kit.uSpP, uSpD: kit.uSpD };
