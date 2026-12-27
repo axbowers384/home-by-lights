@@ -236,3 +236,11 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 #tale.leaf #taleText p { font: 21px/1.45 Kalam, var(--serif); color: #f0e3c2; } #taleNote { margin: -4px 0 14px; font-size: 16px; line-height: 1.4; color: #cfdadb; }
 #taleGo { display: grid; gap: 7px; } #taleGo button { min-height: 44px; padding: 8px 13px; text-align: left; white-space: normal; line-height: 1.3; } #taleGo .slight { min-height: 38px; color: #b9c6c8; border-color: rgba(233, 238, 236, .2); }
 @media (max-width: 860px) { #tale { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 26px); left: 50%; transform: translateX(-50%); max-height: 68%; padding: 16px 18px; } #taleText p { font-size: 18px; } #tale.leaf #taleText p { font-size: 18px; } }
+
+/* settings */
+#ship:not(.title) #bSettings { display: none; }
+#settings { width: min(560px, calc(100vw - 32px)); } .set { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-top: 10px; } .set > div { display: flex; flex-wrap: wrap; gap: 6px; } .set input { flex: 0 1 230px; min-height: 32px; accent-color: #23404e; }
+#settings .set button { min-height: 38px; padding: 0 12px; } #settings [aria-pressed="true"] { background: #23404e; color: var(--paper); border-color: #23404e; } .keep { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } #keptSay { min-height: 1.4em; }
+.still *, .still *::before, .still *::after { animation: none !important; transition: none !important; }
+/* on a phone the words stay below the buttons at the top, and scroll if there isn't room; Start is always in reach */
+@media (max-width: 560px) { #ship.title #intro { max-height: calc(100% - 84px); } #ship.title #peek { display: none; } #ship.title #go { position: sticky; bottom: -4px; z-index: 1; padding: 8px 0 4px; background: linear-gradient(transparent, rgba(5, 12, 17, .92) 14%); } }
