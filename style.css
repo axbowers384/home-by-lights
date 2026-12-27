@@ -268,3 +268,4 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 :is(.big, .bigger) dialog { max-width: calc((100vw - 32px) / var(--words)); max-height: calc((100dvh - 32px) / var(--words)); }
 @media (max-width: 560px) { :is(.big, .bigger) #quayGo { zoom: calc(1 / var(--words)); } }
 .bigger #list { zoom: 1.18; }
+@media (min-width: 861px) { #goal { flex-wrap: wrap; } #goal > p { flex: 1 1 230px; } #goal > div { justify-content: flex-end; } }

@@ -97,7 +97,7 @@
   </section>
 
   <section id="band" aria-label="Helm">
-    <div id="goal"><p><b id="goalWhat"></b> <span id="goalHow"></span></p><div><button id="bNudge" hidden>Steer for the way in</button><button id="bFace" class="solid" hidden>Turn into it</button><button id="bCall" hidden>Go to them</button><button id="bEbb" hidden>Wait for low water</button><button id="bDesk" title="C">Look at chart</button><button id="bSwap">Change stop</button><button id="bPorts" hidden>Landings</button><button id="bSwift" aria-pressed="false" title="T">Time: normal</button><button id="bPlot" title="P">Plot course</button><button id="bAuto" aria-pressed="false" title="A">Autopilot</button></div></div>
+    <div id="goal"><p><b id="goalWhat"></b> <span id="goalHow"></span></p><div><button id="bNudge" hidden>Steer for the way in</button><button id="bFace" class="solid" hidden>Turn into it</button><button id="bCall" hidden>Go to them</button><button id="bPot" title="K" hidden>Drop a creel</button><button id="bEbb" hidden>Wait for low water</button><button id="bDesk" title="C">Look at chart</button><button id="bSwap">Change stop</button><button id="bPorts" hidden>Landings</button><button id="bSwift" aria-pressed="false" title="T">Time: normal</button><button id="bPlot" title="P">Plot course</button><button id="bAuto" aria-pressed="false" title="A">Autopilot</button></div></div>
     <div id="advice"><p id="hint" aria-live="polite"></p><button id="bAshore">Skip the lesson</button></div>
     <div id="strip"><canvas id="tape" aria-hidden="true"></canvas><span id="inSight"></span></div>
     <div id="helm">
@@ -162,6 +162,7 @@
   <p><b>The Long Watch</b> is a story in eight trips, played in order. There’s always one thing to do next. Each trip has something to read on the dock, and people talk to you on the way. The autopilot can finish every trip, but there’s a page of an old journal for each one you make without it. You can go back to a trip you’ve finished to win its page. When it’s over there’s a second story, <b>The Candle Boat</b>, in six, and then a third.</p>
   <h3>Deliveries</h3>
   <p>Choose up to four jobs at a harbour, then deliver each one before its deadline. Or press <b>Choose jobs for me</b>, and you’ll be given a load that pays well and fits together. Late jobs pay half. Harbours close at midnight, and there are five nights. Your progress is saved each time you reach a harbour. You can spend your earnings on the boat at Port Merrin, Dunlin Bay and Calder Haven.</p>
+  <p>You can buy three <b>creels</b> there too. Press <b>Drop a creel</b> (or K) wherever you like, and it’s marked on the chart. Come back later that night, or on another one, and press <b>Haul the creel</b>. Lobsters live in shallow water, close in among the rocks. The longer it’s down, the more there’ll be, and you sell your catch at the next harbour.</p>
   <h3>Challenges</h3>
   <p><b>Tonight’s trip</b> is different every day, and the same for everybody who plays that day. After it come thirteen set trips that never change. Each one has stars to win. The first star is for arriving, however you do it. The others are for things like being on time, or finding your own way by the lights. You can try each one as often as you like, and you keep any star you’ve won.</p>
   <h3>Exploring</h3>
@@ -181,7 +182,7 @@
   <p>There are four music stations. The Beacon station is for navigation: turn the view until its tone fades out, and you’re facing Seal Rock. Press Take bearing to use it, even when you can’t see any lights.</p>
   <h3>Good to know</h3>
   <p>The clock runs 20 times faster while you’re moving. Press <b>Time</b> (or T) to let it run up to 55 times faster in open water. It slows down by itself near land, other boats and anything that needs you. On autopilot it’s fast to begin with. Night vision makes faint lights easier to see, but turns the chart red. Some nights a light is out or flashing differently, and that’s listed above the list of lights.</p>
-  <p class="keys"><kbd>←</kbd> <kbd>→</kbd> look · <kbd>Q</kbd> <kbd>E</kbd> steer · <kbd>A</kbd> autopilot · <kbd>P</kbd> plot course · <kbd>T</kbd> pass time faster · <kbd>V</kbd> change view · <kbd>C</kbd> look at chart · <kbd>B</kbd> boat only · <kbd>Space</kbd> bearing · <kbd>S</kbd> stop · <kbd>F</kbd> full speed · <kbd>G</kbd> binoculars · <kbd>L</kbd> night vision · <kbd>R</kbd> radio · <kbd>O</kbd> photo · <kbd>M</kbd> mute</p>
+  <p class="keys"><kbd>←</kbd> <kbd>→</kbd> look · <kbd>Q</kbd> <kbd>E</kbd> steer · <kbd>A</kbd> autopilot · <kbd>P</kbd> plot course · <kbd>T</kbd> pass time faster · <kbd>V</kbd> change view · <kbd>C</kbd> look at chart · <kbd>B</kbd> boat only · <kbd>Space</kbd> bearing · <kbd>S</kbd> stop · <kbd>F</kbd> full speed · <kbd>G</kbd> binoculars · <kbd>L</kbd> night vision · <kbd>R</kbd> radio · <kbd>O</kbd> photo · <kbd>M</kbd> mute · <kbd>K</kbd> creel</p>
   <p>On a quiet stretch you may get a page from <b>the pilot book</b>, an old book about the places you’re passing. Every page you’ve had is kept under Record, on the title screen.</p>
   <p><b>Photo</b> (or O) saves the view, without the controls, to your downloads. <b>Record</b>, on the title screen, has the miles you’ve sailed and the things you’ve done.</p>
   <p><b>Settings</b> has volumes, brightness, bigger writing, how fast the view turns and a way to turn off the swaying. You can name your boat there, and choose her colour. You can also save a copy of your progress there.</p>
@@ -284,6 +285,7 @@
 <script src="omens.js"></script>
 <script src="squall.js"></script>
 <script src="post.js"></script>
+<script src="creels.js"></script>
 <script src="talk.js"></script>
 <script src="passages.js"></script>
 <script src="quests.js"></script>

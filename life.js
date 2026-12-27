@@ -132,6 +132,7 @@ function scene(o) {
   /* --- what there is to find, when you're exploring --- */
   if (G.free) window.Finds.scene(G, { t, calm: o.calm, vis: o.vis, mat, mul4, tilt, living, sit: (...a) => sit(mo.afloat, ...a), pan: p => Math.sin(turn(o.az, bearing(G.x, G.y, p[0], p[1])) * D2R) * 0.8 }, onLand, lights);
   if (G.call && G.phase === 'sail') window.Calls.scene(G, { t, calm: o.calm, heave: mo.heave, mat, mul4, living, sit: (...a) => sit(mo.afloat, ...a), pan: p => Math.sin(turn(o.az, bearing(G.x, G.y, p[0], p[1])) * D2R) * 0.8 }, onLand, lights);
+  if (T && G.phase === 'sail') window.Creels.scene(G, T, { t, calm: o.calm, sit: (...a) => sit(mo.afloat, ...a) }, onLand, lights);
   if (G.story) window.Story.scene(G, { t, calm: o.calm, mo, z: deckZ, mat, mul4, living, frame: frameOf, apply }, onDeck, onLand, lights);
   const lit = window.Omens.dim(G); if (lit < 1) for (const l of lights) if (!l.boat && !l.kept) l.k *= lit;
   if (G.omen) window.Omens.scene(G, { t, calm: o.calm, az: o.az, house: o.house, mat, sound: window.Sound.call }, onLand, lights);
