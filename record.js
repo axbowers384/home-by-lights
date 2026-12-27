@@ -27,6 +27,7 @@ const MARKS = [
   { id: 'pages', name: 'The whole journal', how: 'Win every page of it, by finding your own way in the story.', far: () => [S.book.pages.length, S.TOTAL] },
   { id: 'boat', name: 'The lifeboat', how: 'Pay for all of it, in Deliveries.', won: t => t && t.funded },
   { id: 'finds', name: 'Nothing left to find', how: 'Find everything there is, in Explore.', far: () => [F.count(), F.FINDS.length] },
+  { id: 'pages2', name: 'The whole pilot book', how: 'Pass every place that has a page in it.', far: () => [window.Pilot.count(), window.Pilot.PAGES.length] },
   { id: 'odd', name: 'You’ve stopped asking', how: 'Meet everything that can’t be explained.', far: () => [O.count(), O.OMENS.length] }
 ];
 const won = (m, t) => m.far ? (([n, all]) => n >= all)(m.far()) : !!m.won(t);
@@ -46,6 +47,7 @@ function show() {
   for (const [n, what] of [[miles(book.miles), 'miles sailed'], [miles(book.own), 'of them finding your own way'], [book.trips.toLocaleString('en-GB'), 'times tied up'], [book.best ? `${book.best} m` : '–', 'your closest position by two bearings'], [C.book.n, C.book.n === 1 ? 'boat brought in' : 'boats brought in']]) { const d = el('div', '', T); el('b', n, d); el('span', what, d); }
   const n = MARKS.filter(m => book.marks[m.id]).length; $('recCount').textContent = n === MARKS.length ? `All ${n} marks. There’s nothing else to prove.` : `${n} of ${MARKS.length} marks`;
   for (const m of MARKS) { const got = book.marks[m.id], li = el('li', '', L, got ? 'got' : ''); el('b', m.name, li); if (got) el('i', new Date(got + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), li); else if (m.far) { const [a, b] = m.far(); el('i', `${a} of ${b}`, li); } el('p', m.how, li); }
+  { const B = window.Pilot, D = $('recPages'), U = D.querySelector('ul'), all = B.pages(); D.hidden = !all.length; D.querySelector('summary').textContent = `The pilot book, ${all.length} of ${B.PAGES.length} pages`; U.innerHTML = ''; for (const p of all) { const li = el('li', '', U); el('b', p.name, li); el('p', p.text, li); } }
   $('record').showModal(); $('record').scrollTop = 0;
 }
 $('bRecord').addEventListener('click', show); $('bShutRec').addEventListener('click', () => $('record').close());
