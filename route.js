@@ -3,13 +3,17 @@
 'use strict';
 const { W, H, PLACES, elevAt, through, offPier, way, room, M } = window.World;
 const S = 0.05, NX = Math.round(W / S), NY = Math.round(H / S), DIAG = Math.SQRT2;
-let cost = null; const fields = new Map();
+let cost = null, fields = new Map(), berth = 0;
+/* two charts: one for the autopilot, which corrects for the tide as it goes, and one that keeps further off the land, for a course that you steer yourself. Only the numbers for the second are different */
+let other = { cost: null, fields: new Map(), berth: 1 };
+const swap = () => { const was = { cost, fields, berth }; ({ cost, fields, berth } = other); other = was; };
+function wide(x, y, id) { swap(); try { return path(x, y, id); } finally { swap(); } }
 /* what each square costs to cross: 0 can't be crossed, 1 is open water, more is close to something hard */
 function survey() {
   cost = new Float32Array(NX * NY);
   for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) {
     const x = (i + 0.5) * S, y = (j + 0.5) * S; if (elevAt(x, y) > -3) continue; const off = Math.abs(x - 8.7) < 0.5 && Math.abs(y - 5.3) < 0.5 ? offPier(x, y) : 1; if (off < 0.028) continue; let c = off < 0.06 ? 4 : 1;
-    for (let a = 0; a < 12; a++) { const s = Math.sin(a * Math.PI / 6), k = Math.cos(a * Math.PI / 6); if (elevAt(x + s * 0.08, y + k * 0.08) > -3) { c = 9; break; } if (elevAt(x + s * 0.17, y + k * 0.17) > -3) c = Math.max(c, 3); }
+    for (let a = 0; a < 12; a++) { const s = Math.sin(a * Math.PI / 6), k = Math.cos(a * Math.PI / 6); if (elevAt(x + s * 0.08, y + k * 0.08) > -3) { c = 9; break; } if (elevAt(x + s * 0.17, y + k * 0.17) > -3) c = Math.max(c, berth ? 5 : 3); else if (berth && c < 3 && elevAt(x + s * 0.3, y + k * 0.3) > -3) c = 3; else if (berth && c < 2 && elevAt(x + s * 0.42, y + k * 0.42) > -3) c = 2; }
     cost[j * NX + i] = c;
   }
 }
@@ -58,5 +62,5 @@ function follow(x, y, id) {
 /* can a point be reached by water from here? */
 const reaches = (x, y, p) => { if (p[0] < 0.1 || p[1] < 0.1 || p[0] > W - 0.1 || p[1] > H - 0.1 || room(...p) < 40 || elevAt(...p) > -3) return false; const f = field(p); for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const k = at(x, y) + b * NX + a; if (k === f.home || f.next[k] >= 0) return true; } return open(x, y, ...p, 9); };
 const length = (x, y, way) => { let d = 0; for (const [a, b] of way) { d += Math.hypot(a - x, b - y); x = a; y = b; } return d; };
-window.Route = { open, reaches, toGate, path, length, field };
+window.Route = { wide, open, reaches, toGate, path, length, field };
 })();
