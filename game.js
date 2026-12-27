@@ -11,7 +11,7 @@ const clock = P.clock;
 const turn = (a, b) => ((b - a + 540) % 360) - 180;              // shortest way round from a to b
 const nm = id => P.place(id).name.replace(/^The /, 'the ');       // a place, in the middle of a sentence
 const reading = () => $('help').open || $('logbook').open || $('ports').open || $('settings').open || $('record').open;
-const metres = d => `${Math.max(10, Math.round(d / 10) * 10)} metres`;
+const metres = d => { const step = d > 120 ? 50 : 10; return `${Math.max(10, Math.round(d / step) * step)} metres`; };      // a round number, so a warning isn't a string of figures
 const far = d => d < 0.095 ? `${Math.max(10, Math.round(d * 185.2) * 10)} metres` : `${d.toFixed(1)} miles`;
 
 /* ---------- state. G is plain data, so it can be put away and taken out again ---------- */
@@ -71,8 +71,9 @@ function advice() {
   if (helping() && !danger) return G.auto ? `The autopilot is taking you to ${G.story ? where() : 'whoever’s out there'}.` : G.dr && !G.course && dist(G.x, G.y, G.call.x, G.call.y) > 0.4 ? `Press Plot course to sail to ${where()}, or steer for the marker yourself.` : 'Steer for the marker. Slow down when you’re close.';
   if (G.squall && !danger) { const q = G.squall, on = Squall.off(G) <= 40; return q.t < Squall.HIT ? on ? 'Your bow’s towards it. Hold on.' : `The squall’s coming from the south-west, ${whereabouts(q.from)}. Turn the bow into it.` : q.fell ? 'It’s passing over you.' : on ? 'You’re taking it on the bow. Hold her there.' : 'The sea’s coming aboard. Turn the bow into it.'; }
   if (G.auto) return `The autopilot is taking you to ${where()}. You’ll arrive at about ${clock(G.hours + window.Route.length(G.x, G.y, G.way) / SPEED[2])}.`;
+  const e = entry(); if (danger && !danger.stopped && e && !e.last && Math.abs(turn(G.heading, e.b)) > 12) return `There’s land ${metres(danger.d)} ahead. The way ${e.round ? 'round to' : 'in to'} ${to} is ${whereabouts(e.b)}.`;
   if (danger) return danger.stopped ? `The boat has stopped, because there’s land ${metres(danger.d)} ahead. Press Turn away from land.` : `There’s land ${metres(danger.d)} ahead. Turn ${danger.side < 0 ? 'left' : 'right'}.`;
-  const e = entry(); if (e) {
+  if (e) {
     if (G.inn) return e.i ? `The boat’s steering itself up the channel to ${to}. It’ll tie up when it reaches the landing.` : `The boat’s steering itself to the way in at ${to}. ${P.WORDS[bound.id].near}`;
     if (e.last) return `The landing at ${to} is ${whereabouts(e.b)}. Steer for the marker and you’ll tie up by yourself when you get there.${e.inside ? ' Keep red lights on your left and green on your right.' : ''}`;
     if (e.round) return `There’s land between you and ${to}. The marker shows the way round it, ${whereabouts(e.b)}. Steer for that first, or press Steer for the way in.`;
@@ -81,13 +82,21 @@ function advice() {
   if (live.length >= 2 && chart.crossings(live).length) return `Your two lines cross at the ring on the chart, so that’s where you are. ${TAP} the ring, then press I’m here.`;
   if (live.length >= 2) return 'Those lines don’t cross, so one light may have been matched wrongly. Take another bearing.';
   if (live.length === 1 && (!G.dr || !G.throttle || G.astray)) return 'You’re somewhere along that line. Take a bearing on a second light to find out exactly where.';
-  if (G.course) return `Sailing to ${G.plotted ? where() : 'your mark'}. The tide is pushing you ${G.tide.flow > 0 ? 'north-east' : 'south-west'}, so stop now and then to check your position.`;
+  if (G.course) return `Sailing to ${G.plotted ? where() : 'your mark'}. ${carried()}`;
   if (G.free && G.dr && sightI === null && !oddNow && Post.now() && !G.ringing) return `${carrying()} Press Plot course to take it there, or go anywhere you like: ${tap} the chart, or press Landings.${Finds.count() ? '' : ' A small light low on the water is worth a look.'}`;
   if (G.free && G.dr && sightI === null && !oddNow) return Finds.count() ? `Go where you like. ${TAP} the chart to steer for a place, or press Landings to be taken to one. The logbook has what you’ve heard.` : `Go where you like. There are ${Finds.FINDS.length} things to find out here, and a small light low on the water is a good place to start.`;
   if (G.dr && !G.throttle && !G.free) return `Press Plot course to sail to ${to} yourself, or Autopilot to be taken there.`;
   if (sightI !== null && seen) return 'Watch the black strip until the pattern repeats, then press Take bearing.';
   if (sightI !== null) return 'Hold it there. The black strip below is recording the light’s flashes.';
   return G.dr ? `To check your position, press Stop, then ${tap} a flashing light.` : `First, find out where you are. Drag the view to look round, and ${tap} any flashing light. Or press Autopilot to be taken there.`;
+}
+
+/* how far the tide could have taken you off your course since you last marked your position. If you marked the wrong place, it doesn't say so */
+function carried() {
+  const f = G.fixes[G.fixes.length - 1], m = G.dr ? Math.hypot(G.dr[0] - G.x - (f ? f.x - f.tx : 0), G.dr[1] - G.y - (f ? f.y - f.ty : 0)) * M : 0, way = G.tide.flow > 0 ? 'north-east' : 'south-west';
+  if (m < 120) return `The tide is pushing you ${way}, but it can’t have taken you far yet.`;
+  if (m < 330) return `The tide is pushing you ${way}. It could have moved you a couple of hundred metres.`;
+  return `The tide could have pushed you ${m < 650 ? 'a quarter of a mile' : m < 1150 ? 'half a mile' : m < 1700 ? 'three quarters of a mile' : 'a mile or more'} to the ${way} by now. Press Stop, then take two bearings.`;
 }
 
 /* ---------- the pilot: talks a newcomer through one whole passage ---------- */
@@ -203,7 +212,7 @@ function plot() { if (G.phase !== 'sail' || G.pilot) return; G.inn = 0; if (!G.d
 /* the autopilot knows exactly where it is, allows for the tide, and takes you all the way in */
 function autopilot(v) {
   if (!v === !G.auto || G.phase !== 'sail' || (v && nowhere())) return; if (v) resume(); G.auto = v ? 1 : 0; if (v) { G.inn = 0; danger = null; } G.way = []; G.plotted = 0; G.course = null; $('bAuto').setAttribute('aria-pressed', !!v); $('bAuto').textContent = v ? 'Autopilot on' : 'Autopilot'; $('bPlot').hidden = !!v; setSwift(swiftPref === null ? !!v : swiftPref === '1');
-  if (v) { if (G.pilot) ashore(); if (pending) cancelNaming(); closePop(); G.helped = G.led = 1; G.dr = [G.x, G.y]; G.account.push(null, [G.x, G.y]); G.lines.forEach(l => { l.used = 1; }); G.astray = 0; lock = null; stirred = now - 5; autoSteer(true); engine(2); } note = null; chart && chart.touch(); hintNow();
+  if (v) { if (G.pilot) ashore(); if (pending) cancelNaming(); closePop(); G.helped = G.led = G.flown = 1; G.dr = [G.x, G.y]; G.account.push(null, [G.x, G.y]); G.lines.forEach(l => { l.used = 1; }); G.astray = 0; lock = null; stirred = now - 5; autoSteer(true); engine(2); } note = null; chart && chart.touch(); hintNow();
 }
 function autoSteer(fresh) {
   if (fresh || frame % 12 === 0 || !G.way.length) G.way = window.Route.path(G.x, G.y, target()); let p = G.way[0]; for (let i = 1; i < Math.min(4, G.way.length) && dist(G.x, G.y, ...p) < 0.05 && (dist(G.x, G.y, ...p) < 0.006 || window.Route.open(G.x, G.y, ...G.way[i], 15)); i++) p = G.way[i];
@@ -676,7 +685,7 @@ function showTale(pages, n, said) {
   const tome = Story.bookOf(q.id).pages; if (p.ring && said === undefined) window.Sound.toll(P.place(G.to).bell, 1);
   if (p.dawn && G.hours < p.dawn) { G.hours = p.dawn; dip(); look(true); } telling = true; upward = !!p.up; $('tale').hidden = false; $('tale').classList.toggle('leaf', !!p.leaf); $('taleName').textContent = p.leaf ? `From ${tome}` : q.name; $('taleWhen').textContent = p.leaf ? 'You found your own way tonight, and you’re too wide awake to sleep. You read a page.' : `${P.place(G.to).name}, ${G.hours > 30 ? 'the next morning' : q.date || P.DAYS[G.sky]}, ${clock(G.hours)}`;
   T.innerHTML = A.innerHTML = ''; if (said === undefined) for (const s of p.t) el('p', s, T); else { el('i', p.say[said][0], T); for (const s of p.say[said][1]) el('p', s, T); }
-  const go = () => showTale(pages, n + 1), leaving = end && p.stage === 'before', asks = p.say && said === undefined, note = leaving ? Story.at(q.id) ? `Find your own way there, without the autopilot, and you’ll read a page of ${tome} tonight.` : 'You can find your own way by the lights, or let the autopilot take you.' : end && p.stage === 'after' && !p.leaf && !p.end && G.told && !G.told.own ? `The autopilot brought you in tonight. There’s a page of ${tome} here if you come back and find your own way.` : '';
+  const go = () => showTale(pages, n + 1), leaving = end && p.stage === 'before', asks = p.say && said === undefined, note = leaving ? Story.at(q.id) ? `Find your own way there, without the autopilot, and you’ll read a page of ${tome} tonight.` : 'You can find your own way by the lights, or let the autopilot take you.' : end && p.stage === 'after' && !p.leaf && !p.end && G.told && !G.told.own ? `${G.flown ? 'You used the autopilot tonight.' : 'You asked to be shown where you were tonight.'} There’s a page of ${tome} here if you come back and find your own way.` : '';
   $('taleNote').hidden = !note || asks; $('taleNote').textContent = note;
   if (asks) p.say.forEach(([line], i) => add(line, () => showTale(pages, n, i)));
   else if (p.act === 'lamp') add(p.go, () => { G.notices = G.notices.filter(o => o.id !== 'ward'); setNight(G); look(true); window.Sound.call('crackle', 0, 0.7); go(); }, 'solid');
@@ -775,7 +784,7 @@ $('bRetry').addEventListener('click', () => { offer(); begin(false); }); $('bNex
 const some = (n, w) => n === 0 ? `no ${w}s` : n === 1 ? `one ${w}` : `${n} ${w}s`;
 function tell() {
   const own = G.fixes.filter(f => !f.told), err = own.map(f => dist(f.x, f.y, f.tx, f.ty)), out = [`You reached ${nm(bound.id)} at ${clock(G.hours)} after ${G.run.toFixed(1)} miles, with ${some(G.bearings, 'bearing')}.`];
-  if (G.helped) out.push(G.asked ? 'You asked to be shown where you were.' : 'You used the autopilot.');
+  if (G.flown || (G.helped && !G.asked)) out.push('You used the autopilot.'); if (G.asked) out.push('You asked to be shown where you were.');
   if (own.length === 1) out.push(`When you marked your position, you were ${far(err[0])} out.`); else if (own.length) out.push(`Your best position was ${far(Math.min(...err))} out, and your worst was ${far(Math.max(...err))}.`);
   const said = new Set(); for (const [r, i] of G.wrong) { const s = `You mistook ${LIGHTS[r].name} for ${LIGHTS[i].name}.`; if (!said.has(s)) { said.add(s); out.push(s); } }
   if (!G.wrong.length && G.bearings > 1) out.push('You identified every light correctly.'); if (G.aground) out.push(`You ran aground ${G.aground === 1 ? 'once' : `${G.aground} times`}.`);
