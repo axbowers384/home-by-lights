@@ -76,7 +76,7 @@ button[aria-pressed="true"] { background: #23404e; border-color: #4d7689; }
 .job.plot { border-color: rgba(243, 220, 146, .6); } .job[aria-pressed="true"] { background: #23404e; border-color: #86b3c6; } .job[aria-pressed="true"] i { color: #fff; font-weight: 600; }
 #quay > p { font-size: 16px; line-height: 1.45; margin-top: 11px; max-width: 62ch; color: #cfdadb; } #quay > p:empty { display: none; } #quay #quayHold { color: var(--moon); } #quay #quayNight { margin: -4px 0 14px; } #quay b { font-weight: 600; }
 #quayVows { margin-top: 14px; padding: 14px 16px; border: 1px solid #f3dc92; border-radius: 3px; background: rgba(7, 16, 22, .62); } #quayVows p { font-size: 18px; line-height: 1.38; margin-bottom: 11px; }
-#quayGo, #quayMore { display: flex; flex-wrap: wrap; gap: 8px; } #quayGo { position: sticky; bottom: -30px; margin: 8px -10px 0; padding: 14px 10px 22px; z-index: 1; } #quayGo::before { content: ''; position: absolute; inset: 0 -24px 0 -60px; z-index: -1; background: linear-gradient(transparent, rgba(5, 13, 18, .95) 14px); mask-image: linear-gradient(90deg, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); } #quayGo button { min-height: 48px; padding: 0 20px; } #quayGo:not(:has(:not([hidden]))) { display: none; } #quayMore { margin-top: 6px; } [data-page="dusk"] #quayMore { margin-top: 20px; } #quayMore button { min-height: 44px; } :is(#quayGo, #quayMore) button { text-shadow: none; } :is(#quayGo, #quayMore) button:not(.solid) { background: rgba(7, 16, 22, .55); border-color: rgba(233, 238, 236, .36); }
+#quayGo, #quayMore { display: flex; flex-wrap: wrap; gap: 8px; } #quayGo { position: sticky; bottom: -1px; margin: 8px -10px 0; padding: 14px 10px 10px; background: linear-gradient(transparent, rgba(5, 13, 18, .94) 14px); z-index: 1; } #quayGo button { min-height: 48px; padding: 0 20px; } #quayGo:not(:has(:not([hidden]))) { display: none; } #quayMore { margin-top: 6px; } [data-page="dusk"] #quayMore { margin-top: 20px; } #quayMore button { min-height: 44px; } :is(#quayGo, #quayMore) button { text-shadow: none; } :is(#quayGo, #quayMore) button:not(.solid) { background: rgba(7, 16, 22, .55); border-color: rgba(233, 238, 236, .36); }
 
 #shop { margin-top: 20px; } #shop h3 { outline: none; } #shopList { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .fit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; height: 100%; align-content: start; text-align: left; white-space: normal; padding: 9px 12px 10px; background: rgba(7, 16, 22, .62); border-color: rgba(233, 238, 236, .26); text-shadow: none; } .fit span { font: 600 16px/1.3 var(--sans); } .fit i { font-style: normal; color: #f3dc92; } .fit small { grid-column: 1 / -1; font-size: 15px; line-height: 1.32; color: #cfdadb; } .fit:disabled { opacity: .62; }
@@ -89,14 +89,14 @@ button[aria-pressed="true"] { background: #23404e; border-color: #4d7689; }
 #stops { position: absolute; inset: 0 14px; } #stops s { position: absolute; bottom: 0; width: 1px; height: 8px; background: rgba(60, 36, 6, .55); } #stops s:nth-of-type(4n + 1) { height: 14px; } #stops i { position: absolute; top: 9px; width: 7px; height: 7px; margin-left: -3px; border-radius: 50%; background: #5b3a10; }
 #glassy::after { content: ""; position: absolute; inset: 0; pointer-events: none; } #needle { position: absolute; top: 0; bottom: 0; width: 2px; background: #b3261a; pointer-events: none; }
 #dial { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: none; } #glassy:has(:focus-visible) { outline: 2px solid #7fc3dd; outline-offset: 2px; }
-#presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 9px; } #presets button { padding: 0 3px; min-height: 38px; font-size: 14px; }
+#presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 9px; } #presets button { padding: 0 3px; min-height: 38px; font-size: 14px; }
 #on-air { margin-top: 11px; min-height: 69px; } #airWhat { font: 20px/1.2 var(--serif); } #airWho { font-size: 15px; line-height: 1.32; color: #b9c7ca; margin-top: 3px; }
 #signal { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--dim); margin-top: 6px; } #signal i { flex: 1; height: 5px; background: #0a1419; border-radius: 3px; overflow: hidden; } #meter { display: block; height: 100%; background: #f3dc92; transform-origin: left; transform: scaleX(.02); }
 #knobs { display: flex; align-items: center; gap: 7px; margin-top: 11px; font-size: 15px; } #vol { flex: 1; min-width: 60px; accent-color: #f3dc92; } #offs { display: flex; gap: 6px; margin-top: 11px; } #offs button { flex: auto; min-height: 38px; padding: 0 8px; font-size: 15px; }
 
 /* ---------- what to do now ---------- */
 #goal { display: flex; align-items: center; gap: 8px 18px; padding: 9px 16px 0; } #goal p { flex: 1; font-size: 19px; line-height: 1.3; } #goal b { font-weight: 600; } #goal span { color: #c3d0d2; font-size: 17px; white-space: nowrap; } #goal div { display: flex; gap: 6px; } #goal button { min-height: 38px; }
-#bAuto { border-color: #f3dc92; color: #f3dc92; } #bAuto[aria-pressed="true"] { background: #f3dc92; border-color: #f3dc92; color: #0b1419; font-weight: 600; } #bSwift[aria-pressed="true"] { border-color: #f3dc92; color: #f3dc92; } .piloted #goal { display: none; }
+#bAuto { border-color: #f3dc92; color: #f3dc92; } #bAuto[aria-pressed="true"] { background: #f3dc92; border-color: #f3dc92; color: #0b1419; font-weight: 600; } .piloted #goal { display: none; }
 
 /* ---------- wheelhouse and boat only: the sea fills the window, and what's left fades when it's left alone ---------- */
 :is(.wide, .house) #ship:not(.title, .homeward, .truth, .piloted) { position: relative; grid-template-rows: minmax(0, 1fr) 0 0; }
@@ -158,7 +158,7 @@ dialog .lead { margin: 0 0 4px; font-size: 18px; }
 #list button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid #c9c6b8; border-radius: 0; padding: 8px 16px 9px; min-height: 0; white-space: normal; }
 #list button:hover, #list .open { background: #fffef8; } .naming #list button:hover { background: #f9e3ee; }
 #list :focus-visible { outline-offset: -3px; outline-color: var(--magenta); }
-#list b { font: 400 17px/1.2 var(--serif); } #list i { float: right; margin-left: 12px; font-style: normal; font-size: 15px; line-height: 21px; }
+#list b { font: 400 17px/1.2 var(--serif); } #list i { float: right; font-style: normal; font-size: 15px; line-height: 21px; }
 #list canvas { display: block; width: 300px; max-width: 100%; height: 13px; margin-top: 5px; border-radius: 1px; }
 #list em { display: none; font: 15px/1.35 var(--serif); margin-top: 7px; } #list .open em { display: block; } #list em q { font-style: italic; quotes: none; }
 #list u { font: 14px/1.3 var(--hand); text-decoration: none; color: #3c4046; display: block; margin-top: 3px; } #list u:empty { display: none; }
@@ -192,7 +192,7 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 }
 @media (max-width: 560px) {
   .chips { gap: 5px; margin-top: 11px; } .chips span { padding: 0 10px; min-height: 36px; font-size: 15px; } #intro #brief { font-size: 19px; } #intro #outlook { font-size: 15px; } #offer { min-height: 0; } #go { margin-top: 13px; } #go button { padding: 0 14px; font-size: 16px; } 
-  #hint { font-size: 15px; line-height: 1.3; padding: 4px 12px 7px; min-height: 50px; } #goal { display: block; padding: 8px 12px 0; } #goal p { font-size: 16px; line-height: 1.25; } #goal span { font-size: 15px; white-space: normal; } #goal div { margin-top: 6px; flex-wrap: wrap; } #goal button { flex: 1 0 auto; min-height: 36px; padding: 0 6px; font-size: 15px; } #helm { gap: 7px 10px; padding: 8px 12px; } #helm button { padding: 0 11px; } #helm dl { gap: 14px; margin-left: 0; } #helm dd { font-size: 19px; } #helm dt { font-size: 14px; }
+  #hint { font-size: 15px; line-height: 1.3; padding: 4px 12px 7px; min-height: 50px; } #goal { display: block; padding: 8px 12px 0; } #goal p { font-size: 16px; line-height: 1.25; } #goal span { font-size: 15px; white-space: normal; } #goal div { margin-top: 6px; } #goal button { flex: 1; min-height: 36px; padding: 0 6px; font-size: 15px; } #helm { gap: 7px 10px; padding: 8px 12px; } #helm button { padding: 0 11px; } #helm dl { gap: 14px; margin-left: 0; } #helm dd { font-size: 19px; } #helm dt { font-size: 14px; }
   .piloted #advice { display: block; position: relative; } .piloted #hint { font-size: 17px; line-height: 1.3; min-height: 112px; padding: 8px 14px 10px; align-items: start; } #bAshore { position: absolute; right: 8px; bottom: 5px; margin: 0; min-height: 30px; font-size: 13px; padding: 0 8px; background: var(--board); }
   #strip { height: 38px; } #tools { left: 10px; right: 10px; justify-content: flex-end; gap: 5px; } #tools button { font-size: 14px; padding: 0 8px; } #wireless { width: auto; left: 10px; right: 10px; top: 54px; max-height: calc(100dvh - 64px); } #air { top: auto; bottom: 8px; font-size: 15px; } .atquay #air { display: none; }
   #helm button { min-width: max-content; } #bBear { flex: 1 1 110px; } #engine { flex: none; } #wheel { flex: 1 0 236px; gap: 4px; } #wheel button { padding: 0 8px; } #wheel output { width: 46px; font-size: 20px; } #bSteer { flex: 1; }
@@ -214,75 +214,8 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 #talk h2 { font: 400 30px/1.1 var(--serif); } #talkJob { margin-top: 3px; font-size: 15px; color: #b9c6c8; } #talkText { margin: 14px 0 16px; } #talkText i { display: block; margin-bottom: 8px; color: #f3dc92; } #talkText p { font: 20px/1.42 var(--serif); } #talkText p + p { margin-top: 9px; } #talkNote { margin: -6px 0 14px; font-size: 15px; color: #f3dc92; }
 #talkAsks { display: grid; gap: 7px; } #talkAsks button { min-height: 42px; padding: 8px 13px; text-align: left; white-space: normal; line-height: 1.3; } #talkAsks .old { color: #93a3a7; }
 #found { position: absolute; z-index: 5; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 62px); transform: translateX(-50%); width: min(520px, calc(100% - 32px)); padding: 15px 18px 13px; border: 1px solid #f3dc92; border-radius: 4px; background: rgba(9, 18, 24, .92); }
-#found h2 { font: 400 27px/1.1 var(--serif); } #found p { font-size: 17px; line-height: 1.42; margin-top: 7px; } #found div { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 11px; color: #f3dc92; } #bFound { flex: none; }
-#logbook ul { list-style: none; } #postNow { margin: 6px 0; } #bookPost p { font: italic 17px/1.42 var(--serif); margin-top: 3px; } #bookPost li, #bookNews li, #bookFound li, #bookOdd li { padding: 10px 0 11px; border-bottom: 1px solid #c9c6b8; } #bookNews p, #bookFound p, #bookOdd p { margin-top: 3px; font: 17px/1.42 var(--serif); } #bookFound { margin-top: 14px; } #bookFound b, #bookOdd b { font: 700 18px/1.2 var(--serif); } #bookFound i, #bookOdd i { float: right; font: 15px/1.5 var(--hand); color: #3c4046; } #bookNews button { margin-top: 8px; } #bookNews i { display: block; font-size: 15px; color: #4c5559; margin-top: 4px; }
-#ports { width: min(460px, calc(100vw - 32px)); } #ports .row { justify-content: flex-end; }
-#portList { list-style: none; display: grid; gap: 6px; margin-top: 14px; } #portList li { margin: 0; } #portList button { display: flex; align-items: center; justify-content: space-between; gap: 4px 14px; width: 100%; text-align: left; } #portList button:hover { border-color: var(--ink); background: #fffef8; } #portList b { font: 700 18px/1.2 var(--serif); } #portList span { font-size: 15px; color: #4c5559; } #portList [aria-current] { border-color: var(--magenta); box-shadow: inset 3px 0 0 var(--magenta); }
+#found h2 { font: 400 27px/1.1 var(--serif); } #found p { font-size: 17px; line-height: 1.42; margin-top: 7px; } #found div { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 11px; color: #f3dc92; }
+#logbook ul { list-style: none; } #bookNews li, #bookFound li { padding: 10px 0 11px; border-bottom: 1px solid #c9c6b8; } #bookNews p, #bookFound p { margin-top: 3px; font: 17px/1.42 var(--serif); } #bookFound { margin-top: 14px; } #bookFound b { font: 700 18px/1.2 var(--serif); } #bookFound i { float: right; font: 15px/1.5 var(--hand); color: #3c4046; } #bookNews button { margin-top: 8px; } #bookNews i { display: block; font-size: 15px; color: #4c5559; margin-top: 4px; }
 #bEbb { background: #23404e; border-color: #4d7689; }
 @media (max-width: 860px) { #talk { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 26px); left: 50%; transform: translateX(-50%); max-height: 62%; } #talkText p { font-size: 18px; } }
 @media (max-width: 560px) { #tools { flex-wrap: wrap; } #found p { font-size: 16px; } #found h2 { font-size: 23px; } }
-
-/* ---------- challenges ---------- */
-#quests { display: none; } .setting #quests { display: flex; } .setting :is(#wheres, #nights, #bOther) { display: none; } .setting:not(.fresh) #bLed { display: none; }
-#quests i { font-style: normal; margin-left: 8px; letter-spacing: .06em; color: #f3dc92; }
-.aims { list-style: none; margin: 10px 0 0; font-size: 16px; line-height: 1.4; } .aims li { position: relative; padding: 1px 0 1px 25px; } .aims li::before { content: "☆"; position: absolute; left: 1px; color: #cfdadb; } .aims .had::before, .aims .won::before { content: "★"; color: #f3dc92; } .aims .won { color: #f3dc92; }
-#home .aims { margin: 2px 0 14px; font-size: 18px; }
-
-/* ---------- the story ---------- */
-#watches { display: none; } .keeping #watches { display: flex; } .keeping :is(#wheres, #nights, #bOther, #bLed) { display: none; }
-#keep { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(1010px, calc(100% - 24px)); padding: 10px 16px 13px; border: 1px solid var(--edge); border-radius: 6px; background: rgba(9, 18, 24, .84); z-index: 3; } #keep[hidden], #keepAsk[hidden] { display: none; }
-#keepTop { display: flex; align-items: center; justify-content: space-between; gap: 8px 18px; flex-wrap: wrap; } #keepTop b { font-weight: 600; font-size: 19px; font-variant-numeric: tabular-nums; } #keepTop span { color: #c3d0d2; font-size: 17px; } #keepTop p { flex: 1 0 100%; } #keepTop div { display: flex; gap: 6px; flex-wrap: wrap; } #keep button { min-height: 40px; }
-#keepSays { margin-top: 8px; min-height: 26px; font-size: 18px; line-height: 1.35; } #keepAsk { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-#bWind { position: relative; overflow: hidden; } #bWind i { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #f3dc92; transform-origin: 0 0; } #bWind.low { border-color: #f3dc92; color: #f3dc92; } #bShine[aria-pressed="true"], #bSelf[aria-pressed="true"] { background: #f3dc92; color: #10181d; border-color: #f3dc92; }
-.homeward.watching #tools :is(#bGlass, #bPhoto) { display: block; } @media (max-width: 860px) { #keep { padding: 8px 10px 10px; } #keepTop div { width: 100%; } #keep button { flex: 1 0 auto; padding: 0 8px; font-size: 15px; min-height: 40px; } #keepSays { font-size: 16px; min-height: 44px; margin-top: 6px; } }
-#bookKeep { margin-bottom: 14px; } #bookKeep p { font: italic 17px/1.42 var(--serif); padding: 8px 0; border-bottom: 1px solid #c9c6b8; }
-#tales { display: none; } .telling.further #tales { display: flex; } .telling :is(#wheres, #nights, #bOther) { display: none; } .telling:not(.fresh) #bLed { display: none; }
-#tale { position: absolute; left: max(4vw, 20px); top: 50%; transform: translateY(-50%); width: min(540px, calc(100% - 40px)); max-height: calc(100% - 120px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #40555f transparent; padding: 20px 24px; border: 1px solid rgba(233, 238, 236, .22); border-radius: 4px; background: rgba(9, 18, 24, .88); z-index: 2; }
-#tale[hidden] { display: none; } #tale h2 { font: 400 30px/1.1 var(--serif); outline: none; } #taleWhen { margin-top: 4px; font-size: 15px; color: #b9c6c8; }
-#taleText { margin: 15px 0 17px; } #taleText p { font: 20px/1.45 var(--serif); } #taleText p + p, #taleText i + p { margin-top: 11px; } #taleText i { display: block; margin-top: 14px; color: #f3dc92; }
-#tale.leaf #taleText p { font: 21px/1.45 Kalam, var(--serif); color: #f0e3c2; } #taleNote { margin: -4px 0 14px; font-size: 16px; line-height: 1.4; color: #cfdadb; }
-#taleGo { display: grid; gap: 7px; } #taleGo button { min-height: 44px; padding: 8px 13px; text-align: left; white-space: normal; line-height: 1.3; } #taleGo .slight { min-height: 38px; color: #b9c6c8; border-color: rgba(233, 238, 236, .2); }
-@media (max-width: 860px) { #tale { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 26px); left: 50%; transform: translateX(-50%); max-height: 68%; padding: 16px 18px; } #taleText p { font-size: 18px; } #tale.leaf #taleText p { font-size: 18px; } }
-
-/* settings */
-#ship:not(.title) :is(#bSettings, #bRecord) { display: none; }
-.title #bPhoto, .homeward #bPhoto, .truth #bPhoto { display: none; } @media (max-width: 860px) { #bPhoto { display: none; } }
-#found.page { left: max(16px, env(safe-area-inset-left)); transform: none; width: min(390px, calc(100% - 32px)); border-color: #8f8a72; background: rgba(238, 232, 212, .94); color: #221f18; padding: 13px 16px 11px; } #found.page h2 { font-size: 22px; } #found.page p { font: 17px/1.42 var(--serif); } #found.page div { color: #6a624a; font-size: 14px; margin-top: 8px; } #found.page button { color: inherit; border-color: #8f8a72; background: none; }
-#recPages { margin-top: 18px; } #recPages summary { font: 700 18px/1.2 var(--serif); cursor: pointer; min-height: 32px; } #recPages ul { list-style: none; padding: 0; } #recPages li { padding: 9px 0; border-bottom: 1px solid #c9c6b8; margin: 0; } #recPages b { font: 700 17px/1.2 var(--serif); } #recPages p { margin-top: 3px; } #recPages li p { font: 17px/1.42 var(--serif); }
-#recTotals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 18px; } #recTotals b { display: block; font: 400 28px/1.1 var(--serif); } #recTotals span { font-size: 15px; color: #4c5559; }
-#recMarks { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 22px; } #recMarks li { margin: 0; padding: 9px 0 10px; border-bottom: 1px solid #c9c6b8; color: #5d6669; } #recMarks b { font: 700 17px/1.2 var(--serif); } #recMarks i { float: right; font: 15px/1.4 var(--hand); } #recMarks p { margin: 2px 0 0; font-size: 15px; } #recMarks .got { color: var(--ink); } #recMarks .got b::before { content: "✓ "; color: #7a5a00; }
-#settings { width: min(560px, calc(100vw - 32px)); } .set { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-top: 10px; } .set > div { display: flex; flex-wrap: wrap; gap: 6px; } .set input { flex: 0 1 230px; min-height: 32px; accent-color: #23404e; }
-#settings .set button { min-height: 38px; padding: 0 12px; } #settings [aria-pressed="true"] { background: #23404e; color: var(--paper); border-color: #23404e; } .keep { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } #keptSay { min-height: 1.4em; }
-.still *, .still *::before, .still *::after { animation: none !important; transition: none !important; }
-/* on a phone the words stay below the buttons at the top, and scroll if there isn't room; Start is always in reach */
-@media (max-width: 560px) { #ship.title #intro { max-height: calc(100% - 84px); } #ship.title #peek { display: none; } }
-@media (max-width: 560px), (max-height: 790px) { #ship.title #go { position: sticky; bottom: -4px; z-index: 1; padding: 8px 0 4px; } #ship.title #go::before { content: ''; position: absolute; inset: -6px 0 -30px -60px; z-index: -1; background: linear-gradient(transparent, rgba(5, 12, 17, .94) 20%); mask-image: linear-gradient(90deg, #000 72%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 72%, transparent); } }
-@media (max-width: 1010px) { #goal span { white-space: normal; } }
-
-/* your boat, under Settings */
-#hulls button { width: 38px; padding: 0; background: var(--c) !important; } #hulls [aria-pressed="true"] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
-.set input[type="text"] { font: inherit; font-size: 16px; min-height: 38px; padding: 0 10px; border: 1px solid #8f8f86; border-radius: 4px; background: #fff; color: var(--ink); }
-/* larger writing, under Settings: everything you read, but not the controls */
-.big { --words: 1.16; } .bigger { --words: 1.32; }
-:is(.big, .bigger) :is(dialog, #intro, #quay, #home, #talk, #tale, #found, #hint, #goal > p, #keepTop > p, #keepSays, #keepAsk, #air, #list, #cargo, #notices, #log, #bookHead, #foot) { zoom: var(--words); }
-:is(.big, .bigger) dialog { max-width: calc((100vw - 32px) / var(--words)); max-height: calc((100dvh - 32px) / var(--words)); }
-@media (max-width: 560px) { :is(.big, .bigger) #quayGo { zoom: calc(1 / var(--words)); } }
-.bigger #list { zoom: 1.18; }
-@media (min-width: 861px) { #goal { flex-wrap: wrap; } #goal > p { flex: 1 1 230px; } #goal > div { justify-content: flex-end; } }
-/* a phone held sideways: the sea and the controls on the left, the chart on the right */
-.title #tools { z-index: 2; }
-@media (max-height: 500px) and (min-width: 561px) {
-  body:not(.wide, .house) #ship:not(.title, .homeward, .truth) { grid-template: minmax(0, 1fr) auto / minmax(0, 1.3fr) minmax(0, 1fr); } body:not(.wide, .house) #ship:not(.title, .homeward, .truth) :is(#view, #band) { grid-column: 1; } body:not(.wide, .house) #ship:not(.title, .homeward, .truth) #table { grid-area: 1 / 2 / 3 / 3; }
-  #band { position: relative; } #tools { flex-wrap: wrap; left: 10px; right: 10px; top: 8px; gap: 4px; } #tools button { font-size: 13px; padding: 0 7px; min-height: 32px; } #tabs button { min-height: 36px; }
-  #goal { display: block; padding: 6px 10px 0; } #goal p { font-size: 15px; line-height: 1.25; padding-right: 150px; } #goal span { font-size: 14px; white-space: normal; } #goal div { margin-top: 4px; gap: 4px; flex-wrap: wrap; justify-content: flex-start; } #goal button { flex: 1 0 auto; min-height: 34px; padding: 0 6px; font-size: 14px; }
-  #hint { font-size: 14px; line-height: 1.25; padding: 4px 10px; min-height: 0; } #strip { height: 26px; }
-  #helm { gap: 4px; padding: 5px 10px 7px; flex-wrap: wrap; } #helm button { padding: 0 7px; min-height: 34px; font-size: 14px; } #bBear { flex: 1 0 auto; } #wheel { gap: 3px; flex: 1 0 auto; } #wheel output { font-size: 17px; width: 40px; } #bSteer { flex: 1; } #helm dl { position: absolute; right: 10px; top: 6px; gap: 9px; margin: 0; } #helm dd { font-size: 15px; } #helm dt { font-size: 12px; }
-  #air { display: none; } #wireless { top: 8px; max-height: calc(100dvh - 16px); } #on-air { min-height: 48px; margin-top: 6px; } #presets button, #offs button { min-height: 32px; } #glassy { height: 36px; } #knobs, #offs { margin-top: 6px; }
-}
-/* the smallest phones */
-@media (max-width: 360px) { #ship.title #tools button { font-size: 12px; padding: 0 4px; } #tools button { font-size: 13px; padding: 0 6px; } #tools { gap: 4px; } #ship:not(.title) #air { display: none; } }
-@media (max-width: 560px) and (max-height: 600px) { #ship:not(.title, .homeward, .truth) { grid-template-rows: minmax(88px, .8fr) auto minmax(0, 1fr); } #strip { height: 26px; } #goal button, #helm button { min-height: 33px; } #hint { min-height: 0; } #helm { gap: 5px 8px; padding-block: 5px; } #helm dl { width: 100%; flex-direction: row; gap: 18px; justify-content: flex-start; } }
-@media (max-height: 500px) { #ship.title #premise { display: none; } }
-@media (max-width: 560px) { .wide #ship:not(.title, .homeward, .truth) #air { top: 104px; bottom: auto; } }
-@media (max-width: 560px) { body:not(.wide) #ship:not(.title, .homeward, .truth) #air { bottom: 46px; } }
-@media (max-height: 500px) and (min-width: 561px) { #ship.truth { grid-template-rows: 0 0 minmax(0, 1fr); } .truth #table { grid-template: minmax(0, 1fr) / minmax(0, 1.25fr) minmax(0, 1fr) !important; } .truth #log { max-height: none; overflow-y: auto; } }
