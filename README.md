@@ -75,7 +75,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `round.js` | Deliveries: the jobs, the pay and the story that runs through them |
 | `creels.js` | Creels in Deliveries: where you can drop one, what's in it, and what it sells for |
 | `route.js` | Finds a safe way by water for the autopilot and Plot course |
-| `radio.js`, `songs.js` | The radio, and the notes it plays |
+| `radio.js`, `songs.js`, `chant.js` | The radio, the notes it plays, and what's sung on the Chapel station |
 | `sound.js` | Sea, wind, rain, hull, engine, foghorn and harbour bells |
 | `fine.js`, `water.js`, `models.js` | The full-detail picture |
 | `props.js` | Models of everything that moves: cargo, people, animals, ships and the wheelhouse |
