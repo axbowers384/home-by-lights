@@ -1,5 +1,5 @@
-/* story.js: The Long Watch. A story in eight trips, played in order. Each one is a few words on the dock, a trip, and what happens when you get there.
-   There's always one thing to do next. The autopilot can finish every trip, but only finding your own way earns a page of the Commander's journal.
+/* story.js: The Long Watch, a story in eight trips, and The Candle Boat, which has six and comes after it. They're played in order. Each one is a few words on the dock, a trip, and what happens when you get there.
+   There's always one thing to do next. The autopilot can finish every trip, but only finding your own way earns a page: of the Commander's journal in the first story, and of the chapel book in the second.
    What you've done is kept in the browser under its own name. The short ids are what's saved, so don't change them. */
 (function () {
 'use strict';
@@ -10,7 +10,8 @@ const P = window.Passages, { dist, bearing, way, dock, M } = window.World, clock
    before and after: pages. A page is {t: paragraphs, say: [[what you can say, the answer]], act: a button that does something, go: what the button says}.
    crew: who's aboard. wait and meet: who else is on the dock before you go, and when you arrive.
    beats: what's said on the way, in order. at: how much of the trip has gone; near: how close you are to whoever you're looking for; tow: miles since you picked them up; omen: something from omens.js instead of a line.
-   seek: somebody to find on the way (they're in calls.js). leaf: the page of the journal */
+   seek: somebody to find on the way (they're in calls.js). leaf: the page of the journal.
+   date: the day, when it's a later one than its sky was made for. The moon's about right. away: who isn't on the dock, though they usually are. candles: put them on the water. ring: a bell, when the page is shown */
 const LEGS = [
   { id: 'parcel', name: 'A parcel for Seal Rock', from: 'enough', to: 'far', sky: 0, leave: 19, mix: { cloud: 1, sea: 1 }, tide: [1, 0.7], out: ['ward'],
     tease: 'Christmas Eve. There’s one parcel left to deliver, and it’s for the keeper on Seal Rock.',
@@ -114,14 +115,104 @@ const LEGS = [
     after: [
       { t: ['Ned takes the rope. He doesn’t say anything about the time. He’s looking over the top of your head, at the sky past the Point.', '“There,” he says. “Did you see that?”', 'You both wait.', '“There,” he says.'] },
       { t: ['In the morning there’s a new notice in the window of the harbour office. It says that Ward Rock light is in good order. Somebody’s drawn a very small paper hat in the corner.', 'Miss Thripp writes to say that you can keep the journal for as long as you like. You look at the last page. Under the Commander’s name he’s copied out two lines.', '“They that go down to the sea in ships, doing business in the great waters: these have seen the works of the Lord, and his wonders in the deep.”'] }],
-    leaf: ['12 February. Home. They ask me whether I will take my island off the chart. I have told them to write beside it that its existence is doubtful. So is my own, on most days, and here I am.'] }
+    leaf: ['12 February. Home. They ask me whether I will take my island off the chart. I have told them to write beside it that its existence is doubtful. So is my own, on most days, and here I am.'] },
+
+  /* ----- The Candle Boat ----- */
+  { id: 'string', name: 'Eleven yards of string', from: 'enough', to: 'kirk', sky: 0, date: '22 January', leave: 18, mix: { cloud: 1, wind: 1, sea: 1 }, tide: [1, 0.8], out: [],
+    tease: '22 January. There’s a postcard from Kirk Holm, asking for string.',
+    before: [
+      { t: ['Ned’s got a postcard for you. It’s come round by Farrow, and it’s taken nine days.', '“Come before the 2nd,” it says. “Bring string. Eleven yards, the soft kind. M.” She hasn’t put “please”, but she’s underlined “soft”.', '“My wife had some,” says Ned. It’s in his pocket already.'],
+        say: [['What happens on the 2nd?', ['“Candlemas,” he says. “They used to come round with a boat. I’d have been about six. A nun in oilskins gave my mother a candle, and she put it in a drawer, for when it was needed.”', '“It’s still in the drawer,” he says.']],
+          ['You’ve read my postcard.', ['“It’s a postcard,” he says. “If she’d wanted it kept quiet, she’d have prayed it.”', 'He looks past you, at the water. “It’ll be for candles,” he says. “They used to come round with a boat.”']]] }],
+    beats: [{ at: 0.15, say: 'The moon’s full. There’s a ring round it, and frost on the string.' }, { at: 0.5, say: 'That’s Merrin Point behind you. It used to feel like leaving.' }, { at: 0.85, say: 'There’s the bell. She rings it for whoever’s out there, and tonight it’s you.', bell: 0.5 }],
+    after: [
+      { t: ['Sister Maud’s got her sleeves rolled up, and the whole chapel smells of honey. There’s a pan of wax on the stove that you could bath a child in.', 'She measures your string along her arm. “That’s wick,” she says. “I was going to have to start on my apron.”'] },
+      { t: ['“Ten candles,” she says. “Nine are for the harbours, one to a house. They burn it when there’s somebody out. The boat went round with them every 2nd of February, from before there was a chart.”', '“Then it stopped. That was 1962. There were eleven of us. Now there’s me, and I can’t row.”'],
+        say: [['Who’s the tenth one for?', ['“Outside,” she says, and she goes on dipping. “It goes on the water. You’ll want to ask who’s out there to get it. So did I. I was told to mind the wax.”']],
+          ['I’ve got an engine.', ['“I know you have. I’ve been listening to it for an hour.” She goes on dipping. “The tenth one’s for outside,” she says. “It goes on the water. You’ll want to ask me about that. Wait until it’s dry.”']]] },
+      { t: ['It takes eleven days, because every coat has to harden before the next. You hold the strings. She tells you which of the sisters sang flat.', 'When you can’t sleep, there’s the chapel book to read. It’s two hundred years of very small handwriting.', 'By the end of it she’s coughing. She says that it’s the steam.'] }],
+    leaf: ['2 February 1788. Nine candles sent out to the houses, and one for the outside. Mother says that we are not to call it an offering. We are not paying anybody. It is manners.'] },
+
+  { id: 'candlemas', name: 'Candlemas', from: 'kirk', to: 'farrow', sky: 1, date: '2 February', leave: 18, mix: { cloud: 2, wind: 2, sea: 2 }, tide: [1, 0.9], out: [],
+    tease: '2 February. The candle boat goes out, for the first time since 1962.',
+    before: [
+      { t: ['She’s packed them in straw, in a box that used to hold kippers. “The mail boat can take the five in the Sound,” she says. “I want the others handed over by somebody with a face.”', '“Farrow first. Old Mrs Mair has waited the longest.” She puts the chapel book in on top. “I know what’s in it,” she says.'] },
+      { t: ['“And this one?” It’s the same as the rest, but she’s tied it upright to a square of cork.', '“Last of all,” she says. “I’ll tell you when.” She coughs until she has to hold the rail.', '“It’s only the steam,” she says. There isn’t any steam.'] }],
+    beats: [{ at: 0.18, say: 'The box is between your feet. The whole boat smells of honey.' }, { at: 0.42, omen: 'elmo' }, { at: 0.7, say: 'There’s a lamp in every window on Farrow. One of them’s lower than the rest, and yellower.' }],
+    after: [
+      { t: ['Una takes you up to the house. Her gran’s in the window in a shawl, beside a stub of candle no taller than a thimble.', '“I’ve been nursing that since 1961,” says old Mrs Mair. “A minute at a time. I’d have been out by Easter.” She lights the new one from it, and only then does she blow it out.'] },
+      { t: ['“Has she told you about the one for outside?” she says. “No. She’ll have said to ask her later.”', '“The last year of the boat, there was a new one in charge of it. Sister Agnes. She’d been to college. She sent out the nine, and she kept the tenth back, because it was a superstition, and candles cost money.”'],
+        say: [['What happened?', ['“Nothing happened,” she says. “The fog came down that night, and it stayed down for forty days. Nobody was drowned. Nobody was hurt. You couldn’t see your own hand, and every one of us could feel something standing there, being patient.”']],
+          ['It’s only a candle.', ['“That’s what she said,” says Mrs Mair. “And the fog came down that night, and stayed for forty days. Nobody was hurt by it. It stood outside the window, like somebody who’s too polite to knock.”']]] },
+      { t: ['“It isn’t wicked, what’s out there,” she says. “I want that understood. But you don’t leave it off the list.”', 'Una’s brother takes the one for Ward Rock across himself, the next calm day. He says he’s got used to the stairs.'] }],
+    leaf: ['2 February 1802. Nine sent out. Put the outside one on the water after dark, over the deep part, and sang. Nothing sang back, which is usual.'] },
+
+  { id: 'forty', name: 'Forty days', from: 'farrow', to: 'far', sky: 2, date: '6 February', leave: 17.75, mix: { cloud: 2, haze: 1, wind: 1, sea: 1 }, tide: [-1, 0.8], out: [],
+    tease: '6 February. Take a candle to the one man in the Sound who’s already got a light.',
+    before: [{ t: ['Una’s gran has knitted you some socks. They’re both for the same foot.', '“It’s Mr Quill’s turn,” says Una. “He’ll tell you that he doesn’t need one. Gran says you’re not to listen to him. She says to look at his hands.”'] }],
+    beats: [{ at: 0.07, say: 'You look back at the window. You can still see it, and then you can’t.' }, { at: 0.3, omen: 'still' }, { at: 0.55, say: 'Merrin Point. You’ve started saying good evening to it.' }, { at: 0.86, say: 'Four flashes. He’ll have written you down by now.' }],
+    after: [
+      { t: ['Mr Quill looks at the candle. Then he looks up at Seal Rock light, which can be seen for twelve miles.', '“I’m not certain that I follow,” he says.'],
+        say: [['It’s for when there’s somebody out.', ['“There’s always somebody out,” he says. “That up there is for them.” He turns the candle over, to see if it says anything underneath.', '“I don’t know that I’ve ever been given one that was for me,” he says.']],
+          ['I was told to look at your hands.', ['He puts them in his pockets. “It’s the stairs,” he says. “At three in the morning. One comes down out of all that light, and for a moment it’s darker than if there’d never been any. One holds on to the rail.”', 'He takes the candle.']]] },
+      { t: ['He’s looked out the old logbooks for you.', '“2 February 1962,” he reads. “Candle boat passed, 2140. 3 February, fog. Fog. Fog. Fog.” He turns a good many pages.', '“14 March, 0300. Fog. A bell, quite close, to seaward.” He looks up. “There’s no bell to seaward,” he says. “I’ve been all the way round with a torch.”'] },
+      { t: ['“And then there’s this. 15 March. Clear. A candle seen on the water, alight, going east.”', '“I’d always supposed that it was a slip of the pen,” says Mr Quill.'] }],
+    leaf: ['4 February 1851. The Farrow boat has brought us an officer of the Navy, very nearly dead of cold. He has a candle inside his coat, and will not say how he came by it. Sister Clare knew it at once. She had made it. She has not told him so.'] },
+
+  { id: 'owing', name: 'What the Commander kept', from: 'far', to: 'aunts', sky: 3, date: '10 February', leave: 19, mix: { cloud: 3, wet: 1, wind: 2, sea: 2 }, tide: [-1, 0.9], out: [],
+    tease: '10 February, Ash Wednesday. The last of the nine goes to the Thripp sisters.',
+    before: [{ t: ['Mr Quill comes down to the water with ash on his forehead. “Father Colm came out with the mail,” he says. “He did me, and then he did the seals.”', '“Miss Thripp’s been on the radio. She asked if you still had the one on the cork. I said that you did. And then she was quiet for so long that I thought I’d lost the station.”'] }],
+    beats: [{ at: 0.12, say: 'Behind you there’s a candle in the window, underneath the light. You wouldn’t see it if you didn’t know.' }, { at: 0.36, omen: 'knock' }, { at: 0.7, say: 'Three flashes, and three islands. You count them anyway.' }],
+    after: [
+      { t: ['Miss Augusta Thripp takes the candle, and hands it to a sister, who hands it to another sister. Then she gives you something in a handkerchief.', 'It’s a candle. It’s gone as brown as a kipper, and it’s been burned about halfway. There’s a square of cork still tied to it.'],
+        say: [['Where did you get this?', ['“It was in his coat,” she says. “The Commander’s. He came home in February of 1851 with a book, and a cough, and that. He’d never say why, and he didn’t like to be asked.”']],
+          ['That’s one of theirs.', ['“It is,” she says. “Sister Maud’s people made it. It was in the Commander’s coat when he came home, in February of 1851. He never could be got to throw it away.”']]] },
+      { t: ['“You’ll have read his journal,” she says. “There’s a page that isn’t in it. He cut that out, and kept it with the candle.” She doesn’t need to look at it.', '“‘On the ninth night it came in to me,’” she says. “‘I had no fire left, and I had begun to talk aloud. It came in to the rocks, over the black water, alight. Nobody had sent it to me. I knew whose it was. I put it out, and I put it in my coat.’”'] },
+      { t: ['She folds up the handkerchief, very small.', '“He said that it was the only light he ever knew of that went looking for anybody,” she says. “And that he’d stolen it. So you see that it isn’t ours. It’s been owing for some time.”'] }],
+    leaf: ['2 February 1916. Nine sent out. There are three of the houses where nobody is coming home now. We asked Mother whether those should be left off. She looked at us, and we sent them.'] },
+
+  { id: 'quiet', name: 'No bell', from: 'aunts', to: 'kirk', sky: 3, date: '13 February', leave: 17.75, mix: { cloud: 3, wind: 3, sea: 3 }, tide: [1, 0.9], out: [], away: ['kirk'],
+    tease: '13 February. Nobody’s heard the bell on Kirk Holm since Tuesday.',
+    before: [{ t: ['It’s Miss Thripp who tells you. “One can hear it from here when the wind’s in the east,” she says. “It’s been in the east since Tuesday.”', 'You wait for her to say the rest of it.', '“I don’t care to say what I’m thinking,” she says. “So I’ve packed you some soup.”'] }],
+    beats: [{ at: 0.08, say: 'There are two candles in the straw now. You’ve put your coat over them.' }, { at: 0.35, say: 'You’re pushing the boat harder than you should, and it’s letting you.' }, { at: 0.55, omen: 'under' }, { at: 0.68, say: 'You keep thinking that you can hear it. It’s only the rigging.' }, { at: 0.8, say: 'There’s the holm. There’s a lamp on the dock. There’s no bell.' }],
+    meet: ['ruth'],
+    after: [
+      { t: ['It’s Ruth Lorne who takes your rope. “I came over with the mail on Wednesday,” she says. “I found her on the floor, with hold of the bell rope. She’d not got the strength to pull it.”', '“It’s her chest. The doctor says that it could go either way. She told him that it always could.”'] },
+      { t: ['Sister Maud’s in a bed by the stove, and there isn’t much of her. She looks at your hands first, to see what’s in them.', 'You give her the brown candle. She holds it for a long time. She smells it. She finds the knot with her thumb.', '“Twice round, and tucked under,” she says. “That’s how I was shown. So that’s how they did it.”'],
+        say: [['When should I take them?', ['“When it’s still,” she says. “You’ll know the place. It’s where you stop being able to hear me.” Then she remembers.', '“Well,” she says. “Somebody had better go and ring, then.”']],
+          ['You ought to be resting.', ['“I’m lying down,” she says. “I may be dying. I’ve never been so rested.” She turns her head towards the window.', '“It’s past the hour,” she says. “Somebody had better go and ring.”']]], },
+      { ring: 1, t: ['The rope’s worn as smooth as the inside of a hand. You pull it and nothing happens. You pull it again, and it’s a good deal louder from underneath.', 'You think about whoever’s out there. Then you do the rest of them.', 'When you come back in, she’s asleep. Ruth says that she counted every stroke, and then she said, “Late.”'] }],
+    leaf: ['2 February 1962. Nine sent out. I have kept the tenth, since I am told that we are to be modern. I read by it. It gives a very good light.', '14 March. Forty days of fog. Tonight I heard our own bell, a long way out on the water. All eleven of us were in the room. I have taken the candle down to the shore.'] },
+
+  { id: 'outside', name: 'The one for outside', from: 'kirk', to: 'ward', sky: 4, date: '16 February', leave: 20, mix: { cloud: 1, wind: 1, sea: 1 }, tide: [1, 0.7], out: [], wait: ['ruth'], away: ['kirk'],
+    tease: '16 February. It’s still.',
+    before: [
+      { t: ['The wind’s gone right down. Sister Maud’s had half an egg, and she says that it’s tonight.', 'Ruth carries the box to the water. There’s nothing in it now except straw, and one white candle, and one brown one.', '“I’m to ring,” says Ruth. “She’s told me how. She’s told me how eleven times.”'] },
+      { t: ['You’d asked Sister Maud what you ought to say, when you put them in.', '“Nothing,” she’d said. “It isn’t a prayer, and it isn’t a payment. It’s so that it’s known that we know.”'],
+        say: [['That we know what?', ['“That it isn’t empty,” she’d said, and she’d shut her eyes. “You’ve been out there. Don’t tell me that you thought it was empty.”']],
+          ['What if they go out?', ['“Then they’ll have gone out,” she’d said, and she’d shut her eyes. “You aren’t being asked to keep them alight. You’re only being asked to put them there.”']]] }],
+    beats: [{ at: 0.08, say: 'There’s the bell, behind you. She’s pulling too hard.', bell: 0.8 }, { at: 0.2, say: 'There it is again, very small. You wait for the next one, and there isn’t a next one.', bell: 0.22 }, { at: 0.27, say: 'This is the place. You stop thinking about the depth.' },
+      { at: 0.3, candles: 1, say: 'You light the brown one first, because it’s waited longest. Then the white one. You put them over the side on their corks, and they stay up.' },
+      { at: 0.36, omen: 'dark', lines: [[3, 'Every light’s gone out. All of them, at once.'], [9, 'No. Look behind you.'], [15, 'There are two left.'], [23, 'They’re back, every one of them, all along the coast.']] },
+      { at: 0.55, say: 'They’re a long way behind you now, and close together. You can’t tell which is which.' }, { at: 0.86, say: 'One flash, and thirty seconds, and one flash. He knows that you’re coming.' }],
+    after: [
+      { t: ['Iain’s got a candle of his own in the kitchen window. It’s been lit since you left the holm.', '“I had the glass on you,” he says. “I saw you put them in. And then I lost every light there is. The Point, and the Farrow windows, and the lamp over my own head. All I had was those two.”'],
+        say: [['Then it did happen.', ['“Twenty seconds,” he says. “I wasn’t frightened. No, I was. But it was like church, when you’re very small, and somebody very old comes in, and everybody stands up.”']],
+          ['Were you frightened?', ['“Yes,” he says. He thinks about it. “I’d sooner have been there than not, though. It was like church, when you’re very small, and somebody very old comes in, and everybody stands up.”']]] },
+      { t: ['“I’ll say this once,” says Iain. “I watched them for an hour. They didn’t go out. They went down. They didn’t tip over, and they weren’t swamped. They went straight down, the two of them, still lit, and I could see them for a long time.”', 'He puts the kettle on.', '“It’s very deep there,” he says.'] },
+      { t: ['The radio wakes you both at six. It’s Ruth.', '“She’s sitting up,” she says. “She’s had the other half of the egg. She wants to know what you’ve done with her box.”'] },
+      { t: ['When you take it back, the chapel book’s open on the table, and the ink’s still wet on this year’s line. At the bottom of the page, somebody in 1788 has copied out a psalm.', '“If I say, Surely the darkness shall cover me; even the night shall be light about me. Yea, the darkness hideth not from thee; but the night shineth as the day: the darkness and the light are both alike to thee.”'] }],
+    leaf: ['2 February, this year. Nine sent out, by engine. Two for the outside. One was ours, and the other had been owing.'] }
 ];
+/* which trips belong to which story, and what you're reading in it */
+const BOOKS = [{ name: 'The Long Watch', first: 0, n: 8, pages: 'the Commander’s journal' }, { name: 'The Candle Boat', first: 8, n: 6, pages: 'the chapel book' }];
 const leg = id => LEGS.find(q => q.id === id), at = id => LEGS.findIndex(q => q.id === id), LAST = LEGS.length;
 
 /* ---------- how far you've got ---------- { leg: how many trips you've finished, pages: [the ids of trips you've earned a page on], unread: the trip you'd finished but not heard the end of } */
 const KEY = 'enough.story'; let book = { leg: 0, pages: [], unread: '' }, now = '';
 try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && Number.isInteger(b.leg)) book = { leg: Math.max(0, Math.min(LAST, b.leg)), pages: Array.isArray(b.pages) ? LEGS.map(q => q.id).filter(id => b.pages.includes(id)) : [], unread: leg(b.unread) ? b.unread : '' }; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(book)); } catch (e) {} };
+const bookOf = id => BOOKS.find(b => at(id) >= b.first && at(id) < b.first + b.n), legsOf = b => LEGS.slice(b.first, b.first + b.n), pagesOf = b => legsOf(b).filter(q => book.pages.includes(q.id)).length;
 /* the trip to offer: the next one, or the last if you've finished them all */
 const next = () => LEGS[Math.min(book.leg, LAST - 1)].id, reached = () => LEGS.slice(0, Math.min(book.leg + 1, LAST));
 /* tied up at the end of a trip. Gives whether this earned a new page */
@@ -139,7 +230,7 @@ const fill = (t, G) => t.map(s => s.replace('{clock}', clock(G.hours).replace(':
 const before = id => leg(id).before.map(p => ({ ...p, stage: 'before' }));
 function after(id, G, won) {
   const q = leg(id), out = q.after.map(p => ({ ...p, t: fill(p.t, G), stage: 'after' })); if (won) out.push({ stage: 'after', leaf: 1, t: q.leaf });
-  if (id === 'home') { const n = book.pages.length; out.push({ stage: 'after', end: 1, t: ['That’s the end of the story.', n === LAST ? 'You’ve read every page of the Commander’s journal. They’re all in your logbook.' : `You’ve read ${n === 0 ? 'none' : n} of the ${LAST} pages of the Commander’s journal. There’s one for each trip you make without the autopilot, and you can make any of them again.`, 'You can go back to Ward Rock whenever you’re exploring. There’ll be somebody on the dock.'] }); } return out;
+  const b = bookOf(id), n = pagesOf(b); if (at(id) === b.first + b.n - 1) out.push({ stage: 'after', end: 1, t: [`That’s the end of ${b.name}.`, n === b.n ? `You’ve read every page of ${b.pages}. They’re all in your logbook.` : `You’ve read ${n === 0 ? 'none' : n} of the ${b.n} pages of ${b.pages}. There’s one for each trip you make without the autopilot, and you can make any of them again.`, b.first ? 'Both stories will still be here if you want to go back to them.' : 'You can go back to Ward Rock whenever you’re exploring. There’ll be somebody on the dock. And there’s another story, when you want one.'] }); return out;
 }
 
 /* ---------- on the way ----------
@@ -150,7 +241,7 @@ function watch(G, o) {
   if (b.near) { if (c && c.state === 'tow') { G.beat = (G.beat || 0) + 1; return null; } if (!c || d > b.near) return null; }
   else if (b.tow) { if (G.towAt === undefined || G.run - G.towAt < b.tow) return null; } else if (G.run < b.at * G.miles) return null;
   if (b.omen && b.omen !== 'dark' && window.World.room(G.x, G.y) < (b.omen === 'ship' ? 480 : 200) && o.left > 1) return null;
-  G.beat = (G.beat || 0) + 1; if (b.omen) return o.left < 0.5 ? null : { omen: b.omen };
+  G.beat = (G.beat || 0) + 1; if (b.omen) return o.left < 0.5 ? null : { omen: b.omen, lines: b.lines }; if (b.candles) G.candles = [G.x, G.y];
   const secs = Math.max(7, 3 + b.say.length / 13); G.beatEnd = o.now + secs + 1.5; return { say: b.say.replace('{where}', c ? o.where(bearing(G.x, G.y, c.x, c.y)) : ''), secs, bell: b.bell || 0 };
 }
 
@@ -158,14 +249,16 @@ function watch(G, o) {
 const SEATS = [[0.52, 2.38, 0.35], [-0.52, 2.38, -0.4]], STAND = [[-0.45, 5.7], [-0.5, 6.7]];
 const aboard = G => { const q = leg(G.story); return [...q.crew || [], ...(q.seek && G.call && G.call.state === 'tow' ? [q.seek.id] : [])]; };
 const ashore = G => { const q = leg(G.story); return (G.stage === 'after' ? q.meet : q.wait) || []; };
-function scene(G, o, onDeck, onLand) {
+function scene(G, o, onDeck, onLand, lights) {
   const { t, calm, mat, mul4, living, mo, z } = o;
+  /* the candles, on the water where you put them. kept: they stay lit whatever else goes out. They look brighter and further apart than they'd be, or you'd lose them */
+  if (G.candles && G.phase === 'sail') { const [x, y] = G.candles, d = dist(G.x, G.y, x, y); if (d < 3) for (const i of [0, 1]) lights.push({ p: [x * M + i * (3 + d * 48) * (G.y - y) / (d || 1), y * M - i * (3 + d * 48) * (G.x - x) / (d || 1), 0.5 + (calm ? 0 : 0.12 * Math.sin(t * 0.9 + i * 2))], c: [1, .62, .24], k: (1.1 + (calm ? 0 : 0.14 * Math.sin(t * 7.7 + i * 3))) * (1 - d / 3.2), r: 3, soft: 90, kept: 1 }); }
   if (G.phase === 'sail') aboard(G).forEach((k, i) => { const [x, y, a] = SEATS[i]; onDeck('seat', 0, mat(x + Math.sin(a) * 0.06, y - Math.cos(a) * 0.06, z(x, y), a)); living('sit_' + k, mat(x, y, z(x, y), a), { t: t + i * 3.7, seed: 41 + i * 9, still: calm, pit: mo.pit, rol: mo.rol }, onDeck); });
   else if (G.phase === 'home') { const D = dock(G.to); ashore(G).forEach((k, i) => { const [x, y] = STAND[i], f = o.frame(D), at = o.apply(f, [x, y, 0]), look = Math.atan2(-(G.x * M - at[0]), G.y * M - at[1]); living(k, mat(at[0], at[1], at[2], look), { t, seed: 23 + i * 7, look: 0, still: calm }, onLand); }); }
 }
 const soon = G => { const q = leg(G.story), all = [...new Set([...(q.crew || []), ...(q.seek ? [q.seek.id] : [])])]; return [...all.map(k => 'sit_' + k), ...(all.length ? ['seat'] : []), ...(q.wait || []), ...(q.meet || [])]; };
 
 /* Iain Lorne's on the dock at Ward Rock once he's been brought home: on the last trip, and ever after */
-const finished = () => now ? at(now) === LAST - 1 : book.leg >= LAST;
-window.Story = { LEGS, TOTAL: LAST, leg, at, next, reached, settle, read, deal, before, after, watch, scene, soon, finished, get book() { return book; }, get now() { return now; }, set now(v) { now = v; } };
+const finished = () => now ? at(now) >= 7 : book.leg >= 8, away = id => !!now && !!leg(now).away && leg(now).away.includes(id);
+window.Story = { BOOKS, bookOf, legsOf, pagesOf, away, LEGS, TOTAL: LAST, leg, at, next, reached, settle, read, deal, before, after, watch, scene, soon, finished, get book() { return book; }, get now() { return now; }, set now(v) { now = v; } };
 })();

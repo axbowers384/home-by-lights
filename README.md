@@ -6,7 +6,7 @@ A night-sailing game for the browser. You're in a small boat with a compass, a p
 
 There are five ways to play:
 
-- **Story:** *The Long Watch*, eight trips in order, with one thing to do next each time. The autopilot can finish it. Finding your own way earns a page of a journal on each trip.
+- **Story:** *The Long Watch*, eight trips in order, with one thing to do next each time. The autopilot can finish it. Finding your own way earns a page of a journal on each trip. When it's finished there's a second story, *The Candle Boat*, in six trips.
 - **Deliveries:** five nights of carrying goods and passengers between seven harbours for money, with people whose stories go on from night to night. **Choose jobs for me** picks a load. It saves in the browser each time you reach a harbour.
 - **Single trip:** one trip to a harbour you choose, in the weather you choose. Pick a ready-made night, or **Mix your own**: five steps each of cloud, haze, wind, sea, and rain, sleet or snow, with the moon you like. **Randomize** picks a mix for you. It can stay the same, get worse, clear up or keep changing on the way.
 - **The outer sound:** the chart runs on east of Merrin Point to Farrow, Kirk Holm and Ward Rock, for single trips and exploring. In `world.js`, `INNER` is the old eastern edge. Deliveries stays west of it, so its saves don't depend on the new water.
@@ -19,7 +19,7 @@ On any of these except Challenges, you may see a red flare, or a light where the
 
 On the title screen, drag or use the left and right arrow keys to look round. The sea, the wind and a distant harbour bell start at your first click or key press, because browsers keep a page silent until then. **Mute sound** (or M) turns them off, and the radio waits until you open it.
 
-**Record**, on the title screen, keeps the miles you've sailed and twenty marks for things worth having done.
+**Record**, on the title screen, keeps the miles you've sailed and twenty-two marks for things worth having done.
 
 **Settings** has volumes, brightness, how fast the view turns, and switches for the swaying, for people in trouble and for things nobody can explain. **Save a copy** there puts everything the game remembers into a file, and **Use a saved copy** puts it back, on this computer or another.
 
