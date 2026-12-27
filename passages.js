@@ -121,6 +121,8 @@ function roam(from, night, own) {
 }
 /* put a mix of weather and a starting place into a trip. There's already some snow lying if it's snowing when you start */
 const settle = (p, mix, s) => ({ ...p, wx: brew(mix, s.miles), fallen: mix.kind === 'snow' && mix.wet ? 0.15 + 0.15 * mix.wet : 0, by: p.free ? 0 : Math.ceil((p.hours + s.miles / 7 + 0.42) * 4) / 4, x: s.x, y: s.y, miles: s.miles });
+/* a trip that's always the same: where, when and in what weather are all given (quests.js) */
+const fixed = (p, mix, s) => settle(p, { ...PLAIN, ...mix, moon: moonOf(p.sky) }, { ...s, miles: window.Route.length(s.x, s.y, window.Route.path(s.x, s.y, p.to)) });
 /* a mix picked by chance, right across the scale, so the odd combinations come up too. It's dry half the time */
 const chance = () => { const n = () => pick([0, 1, 2, 3, 4]), wet = Math.random() < 0.5 ? 0 : pick([1, 2, 3, 4]); return { cloud: wet ? pick([2, 3, 4]) : n(), haze: n(), wind: n(), sea: n(), wet, kind: pick(Object.keys(KINDS)), turn: pick(Object.keys(TURNS)), moon: pick(Object.keys(MOON)) }; };
 /* the same trip in different weather. If you couldn't see two lights from where it starts any more, it starts somewhere else */
@@ -141,5 +143,5 @@ const brief = P => P.free ? `Set out from ${place(P.from).name.replace(/^The /, 
 const outlook = P => `${DAYS[P.sky]}, ${clock(P.hours)}, ${MOONS[P.sky]}${P.look && P.look.aurora && !(P.wx.from && (P.wx.from.cloud > 2 || P.wx.from.haze > 2)) ? ' and northern lights' : ''}. ${forecast(P)}${P.free ? ` Low water’s at ${clock(P.low)}.` : ''}${P.notices.length ? ` ${P.notices.length === 1 ? 'One light isn’t' : 'Two lights aren’t'} working as listed tonight.` : ''}`;
 const verdict = P => { const m = Math.round((P.by - P.hours) * 60); return m >= 1 ? `You arrived ${m === 1 ? 'one minute' : m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} h ${m % 60} min`} early.` : m >= -1 ? 'You arrived right on time.' : `You arrived ${-m < 60 ? `${-m} minutes` : `${Math.floor(-m / 60)} h ${-m % 60} min`} late.`; };
 
-window.Passages = { roam, DAYS, DIALS, KINDS, MOON, TURNS, remix, chance, levels, troubles, looks, PLACES, WORDS, NIGHTS, FIRST, deal, brief, outlook, forecast, verdict, weather, water, place, clock };
+window.Passages = { roam, fixed, OUT, ODDLY, DAYS, DIALS, KINDS, MOON, TURNS, remix, chance, levels, troubles, looks, PLACES, WORDS, NIGHTS, FIRST, deal, brief, outlook, forecast, verdict, weather, water, place, clock };
 })();

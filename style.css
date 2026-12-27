@@ -221,3 +221,9 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 #bEbb { background: #23404e; border-color: #4d7689; }
 @media (max-width: 860px) { #talk { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 26px); left: 50%; transform: translateX(-50%); max-height: 62%; } #talkText p { font-size: 18px; } }
 @media (max-width: 560px) { #tools { flex-wrap: wrap; } #found p { font-size: 16px; } #found h2 { font-size: 23px; } }
+
+/* ---------- challenges ---------- */
+#quests { display: none; } .setting #quests { display: flex; } .setting :is(#wheres, #nights, #bOther) { display: none; } .setting:not(.fresh) #bLed { display: none; }
+#quests i { font-style: normal; margin-left: 8px; letter-spacing: .06em; color: #f3dc92; }
+.aims { list-style: none; margin: 10px 0 0; font-size: 16px; line-height: 1.4; } .aims li { position: relative; padding: 1px 0 1px 25px; } .aims li::before { content: "☆"; position: absolute; left: 1px; color: #cfdadb; } .aims .had::before, .aims .won::before { content: "★"; color: #f3dc92; } .aims .won { color: #f3dc92; }
+#home .aims { margin: 2px 0 14px; font-size: 18px; }

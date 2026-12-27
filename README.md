@@ -4,11 +4,12 @@ A night-sailing game for the browser. You're in a small boat with a compass, a p
 
 ![The view from the wheelhouse: two passengers and a goose on the foredeck, and a harbour town ahead](preview.jpg)
 
-There are three ways to play:
+There are four ways to play:
 
 - **Deliveries:** five nights of carrying goods and passengers between seven harbours for money. It saves in the browser each time you reach a harbour.
 - **Single trip:** one trip to a harbour you choose, in the weather you choose. Pick a ready-made night, or **Mix your own**: five steps each of cloud, haze, wind, sea, and rain, sleet or snow, with the moon you like. **Randomize** picks a mix for you. It can stay the same, get worse, clear up or keep changing on the way.
 - **Explore:** no destination and no deadline. Start from any harbour, in any weather, and go where you like. There are eight things to find, some by following clues across the chart, and a logbook that remembers them in the browser. There's somebody to talk to on every dock. **Landings** lists all seven harbours, and the autopilot takes you to the one you pick.
+- **Challenges:** ten set trips, the same every time, with stars to win. You get one star for arriving, even on the autopilot. The rest are for things like being on time and finding your own way.
 
 "Show me how to play" is a guided first trip.
 
@@ -56,6 +57,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `world.js` | The islands, depths, lighthouses, harbours, the way in to each one, and tide |
 | `chart.js` | The printed chart and the pencil marks on it |
 | `passages.js` | Single trips: destinations, the weather mixer and how weather changes on the way, faulty lights |
+| `quests.js` | Challenges: the ten trips, their stars and the record of what you've won |
 | `round.js` | Deliveries: the jobs, the pay and the story that runs through them |
 | `route.js` | Finds a safe way by water for the autopilot and Plot course |
 | `radio.js`, `songs.js` | The radio, and the notes it plays |
