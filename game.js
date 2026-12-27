@@ -10,7 +10,7 @@ const pad = (n, k = 3) => String(Math.round(n)).padStart(k, '0'), deg = b => pad
 const clock = P.clock;
 const turn = (a, b) => ((b - a + 540) % 360) - 180;              // shortest way round from a to b
 const nm = id => P.place(id).name.replace(/^The /, 'the ');       // a place, in the middle of a sentence
-const reading = () => $('help').open || $('logbook').open || $('ports').open || $('settings').open;
+const reading = () => $('help').open || $('logbook').open || $('ports').open || $('settings').open || $('record').open;
 const metres = d => `${Math.max(10, Math.round(d / 10) * 10)} metres`;
 const far = d => d < 0.095 ? `${Math.max(10, Math.round(d * 185.2) * 10)} metres` : `${d.toFixed(1)} miles`;
 
@@ -366,12 +366,20 @@ addEventListener('keydown', e => {
   if (G.phase !== 'sail' || reading() || e.metaKey || e.ctrlKey || e.altKey) return; const t = e.target, btn = t.closest && t.closest('button'), k = e.key; if ((k === ' ' || k === 'Enter') && btn) return;
   let used = true;
   if (k === 'ArrowUp' && desk && !btn) setDesk(0); else if (/^Arrow(Left|Right)$/.test(k) || (/^Arrow(Up|Down)$/.test(k) && !btn)) { if (!e.repeat) pressKey(k); }
-  else if (k === ' ') takeBearing(); else if (k === 'g' || k === 'G') setGlass(!glass); else if (k === 'l' || k === 'L') setLamp(lamp === 'red' ? 'white' : 'red'); else if (k === 's' || k === 'S') { autopilot(false); engine(0); } else if (k === 'f' || k === 'F') engine(2); else if (k === 'b' || k === 'B') setView(wide ? (roomy.matches ? 'house' : 'panels') : 'wide', true); else if ((k === 'v' || k === 'V') && !G.pilot) { const o = roomy.matches ? ['house', 'wide', 'panels'] : ['wide', 'panels']; setView(o[(o.indexOf(house ? 'house' : wide ? 'wide' : 'panels') + 1) % o.length], true); } else if ((k === 'c' || k === 'C') && house) setDesk(!desk); else if (k === 'a' || k === 'A') $('bAuto').click(); else if (k === 'p' || k === 'P') plot(); else if ((k === 'h' || k === 'H') && gear().horn) hoot(); else if ((k === 't' || k === 'T') && !G.pilot) $('bSwift').click(); else if (k === 'm' || k === 'M') $('bSound').click(); else if (k === '?') help(); else if (k === 'Escape') { if (desk) setDesk(0); else if (wide) setWide(false, true); closePop(); if (pending) cancelNaming(); } else used = false;
+  else if (k === ' ') takeBearing(); else if (k === 'g' || k === 'G') setGlass(!glass); else if (k === 'l' || k === 'L') setLamp(lamp === 'red' ? 'white' : 'red'); else if (k === 's' || k === 'S') { autopilot(false); engine(0); } else if (k === 'f' || k === 'F') engine(2); else if (k === 'b' || k === 'B') setView(wide ? (roomy.matches ? 'house' : 'panels') : 'wide', true); else if ((k === 'v' || k === 'V') && !G.pilot) { const o = roomy.matches ? ['house', 'wide', 'panels'] : ['wide', 'panels']; setView(o[(o.indexOf(house ? 'house' : wide ? 'wide' : 'panels') + 1) % o.length], true); } else if ((k === 'c' || k === 'C') && house) setDesk(!desk); else if (k === 'o' || k === 'O') shooting = true; else if (k === 'a' || k === 'A') $('bAuto').click(); else if (k === 'p' || k === 'P') plot(); else if ((k === 'h' || k === 'H') && gear().horn) hoot(); else if ((k === 't' || k === 'T') && !G.pilot) $('bSwift').click(); else if (k === 'm' || k === 'M') $('bSound').click(); else if (k === '?') help(); else if (k === 'Escape') { if (desk) setDesk(0); else if (wide) setWide(false, true); closePop(); if (pending) cancelNaming(); } else used = false;
   if (used) e.preventDefault();
 });
 addEventListener('blur', () => { held = 0; stopKeys(); });
 /* a Mac doesn't say when a key comes up if Command is down, so Command lets go of everything */
 for (const n of ['keydown', 'keyup']) addEventListener(n, e => { if (e.key === 'Meta') stopKeys(); else if (n === 'keyup') liftKey(e.key); });
+
+/* a photo: what's just been drawn, before the browser clears it, with the date and time in the corner */
+let shooting = false; $('bPhoto').addEventListener('click', () => { shooting = true; });
+function photo() {
+  const from = $('sea'), c = document.createElement('canvas'), g = c.getContext('2d'), w = c.width = from.width, h = c.height = from.height, s = Math.max(13, h * 0.022); g.filter = from.style.filter || 'none'; g.drawImage(from, 0, 0); g.filter = 'none';
+  g.font = `italic ${s}px "Old Standard TT", Georgia, serif`; g.textAlign = 'right'; g.fillStyle = 'rgba(240, 240, 232, .8)'; g.shadowColor = '#000'; g.shadowBlur = s / 2; const day = G.round ? R.dated(G.round.night) : G.story ? '' : P.DAYS[G.sky]; g.fillText(`${day ? day + ', ' : ''}${clock(G.hours)}`, w - s, h - s);
+  c.toBlob(b => { if (!b) return; const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = `home-by-the-lights-${clock(G.hours).replace(':', '')}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); say('Photo saved. It’s with your downloads.', 5); }, 'image/jpeg', 0.92);
+}
 
 /* ---------- the start and the end ---------- */
 let next = null;                                                 // the passage on offer
@@ -487,7 +495,8 @@ function castOff(auto) {
 }
 function tieUp(p) {
   const T = G.round; engine(0); G.course = null; G.track.push([G.x, G.y]); arrivedAt = now; log[p.id] = (log[p.id] || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(log)); } catch (e) {} pending && cancelNaming();
-  R.land(T, p.id, G.hours, { miles: G.run, touched: G.aground, vis: wx.vis, fallen: G.fallen || 0, own: !G.helped && G.run > 1, saved: Calls.home(G) }); hideFound(); atQuay(T, BERTH * 1000 + 100);
+  R.land(T, p.id, G.hours, { miles: G.run, touched: G.aground, vis: wx.vis, fallen: G.fallen || 0, own: !G.helped && G.run > 1, saved: Calls.home(G) }); hideFound(); const G0 = G, wx0 = wx; atQuay(T, BERTH * 1000 + 100);
+  const got = Record.news(Record.arrive(G0, wx0, R.funded(T))); if (got) { const n = document.createElement('p'); n.textContent = got; $('quayNews').append(n); }
 }
 /* ---------- exploring: no job, no deadline, and things to find (finds.js knows what and where) ---------- */
 let oddNow = null, foundUntil = 0;                              // the light that isn't in the list, if it's in the sight; when to put the card away
@@ -595,7 +604,7 @@ function arrive() {
   const led = !!G.pilot, free = !!G.free, told = G.story && Story.settle(G); G.pilot = null; runPilot(); ship.classList.remove('piloted'); if (!free) log[G.to] = (log[G.to] || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(log)); localStorage.setItem('enough.home', '1'); } catch (e) {}
   $('ports').close(); berth(bound); unpinTable(); G.phase = 'home'; G.done = true; G.throttle = 0; G.course = null; G.track.push([G.x, G.y]); arrivedAt = now; setLamp('white'); lock = null; setGlass(false); closePop(); if (pending) cancelNaming(); ship.classList.add('homeward');
   $('homeHead').textContent = `You’ve reached ${nm(G.to)}`; $('homeText').textContent = `It’s ${clock(G.hours)}. ${P.verdict(G)}${led ? ' That’s the end of the lesson. You know how to find your way now.' : ''}`;
-  const saved = Calls.home(G); hideFound(); if (free) ashoreFree(); if (saved) $('homeText').textContent += ` ${saved.text}`; judge(led); for (const id of ['bTalk', 'bOut', 'bTide', 'bBook2', 'bEnd']) $(id).hidden = !free; $('bTruth').classList.toggle('solid', !free && !G.quest);
+  const saved = Calls.home(G); hideFound(); if (free) ashoreFree(); if (saved) $('homeText').textContent += ` ${saved.text}`; judge(led); { const got = Record.news(Record.arrive(Object.assign(G, { pilot: led || null }), wx)); G.pilot = null; if (got) $('homeText').textContent += ` ${got}`; } for (const id of ['bTalk', 'bOut', 'bTide', 'bBook2', 'bEnd']) $(id).hidden = !free; $('bTruth').classList.toggle('solid', !free && !G.quest);
   const here = G; if (told) { G.stage = 'after'; G.told = told; } setTimeout(() => { if (G.phase === 'home' && G === here) { if (told) showTale(Story.after(G.story, G, told.fresh), 0); else $('home').hidden = false; } }, calm ? 0 : BERTH * 1000 + 100);
 }
 /* ---------- the story (story.js has the words) ---------- a trip is a few pages on the dock, the trip itself, and a few more pages when you arrive */
@@ -826,6 +835,7 @@ function step(dt, draw = true) {
   const beamOn = g.spot && lamp !== 'red' && (under ? dist(G.x, G.y, ...way(bound.id).end) < 0.8 || (G.free && Finds.near.d < 0.3) : glide) && !down, showBoat = !glass && fov > 30 && (G.phase !== 'title' || !!(sea && sea.fine)), Rd = window.Radio.set;
   sea && sea.render({ t, dt, x: G.x, y: G.y, heading: G.heading, az: cAz, pitch: cP, fov: cF, raw: cP, speed: G.speed, still: calm, ms: quality > 0.75 ? 4 : quality > 0.55 ? 2 : 1, cover: wx.cover === undefined ? G.look.cover - 0.10 * (wx.rain || 0) : wx.cover, dull: wx.dull || 0, over, blown, aurora: G.look.aurora * Math.max(0, wx.vis * 1.6 - 0.6) * (1 - (wx.dull || 0)), frost: Math.max(G.look.frost, G.fallen || 0), sea: swell, gleam: G.free ? Finds.gleam(G) : 0, hours: G.hours, night: G.sky, vis: wx.vis, adapt: adapt * (1 + 1.6 * Omens.flash(G)), offX, offY, lights, showBoat, lamp: lamps,
     scene: motion => Life.scene({ G, T: G.round, gear: g, t, dt, motion, house: inside, vis: wx.vis, az: cAz, calm, dockIn: glide ? BERTH - (now - glide.t) : 0 }), house: inside, steady: down, dial: [Rd.at / 100, Rd.on ? 1 : 0, 0], paint: R.paint(G.round), spot: beamOn ? { at: inside ? [0, -0.95, 3.24] : [0, 3.85, 1.68], az: G.heading + Math.max(-75, Math.min(75, turn(G.heading, cAz))) } : null, rain: rainy * (wx.thick || 1), snow: wx.snow * (wx.thick || 1), wind, wet: wetness, wipe: wx.rain > 0.05 || wetness > 0.3 ? t : -1 });
+  if (shooting && sea) { shooting = false; photo(); }
   if (house && sea) pinTable();
   drawHud(); if (G.phase === 'sail') drawTape();
   if (chart && (G.phase === 'sail' || G.phase === 'truth')) { if (G.phase === 'truth' && reveal < 1) { reveal = Math.min(1, reveal + dt / 3.4); chart.touch(); } if ((G.lines.length > 1 || (guide && guide.aim)) && G.phase === 'sail' && frame % 3 === 0) chart.touch(); chart.draw(G, { t: now, mark: marked || (G.phase === 'sail' && G.spot) || null, rules: G.free && G.phase === 'sail' ? Finds.lines().map(l => ({ ...l, name: LIGHTS[l.i].name })) : null, finds: G.free ? Finds.drawn() : null, lit: litRow >= 0 ? [litRow] : null, red: lamp === 'red' && G.phase === 'sail', aim: guide && guide.aim, bound: G.free ? null : [bound.x, bound.y], entry: G.phase === 'sail' && (!G.free || G.near) ? bound.id : '', rings: G.phase === 'sail' && !G.free ? G.round ? ringsNow : G.story ? [...(helping() ? [{ x: G.call.x, y: G.call.y, first: true, label: 'The light on the Hounds' }] : []), { x: bound.x, y: bound.y, first: !helping(), label: bound.name }] : [{ x: bound.x, y: bound.y, first: true, label: `Arrive by ${clock(G.by)}` }] : null, reveal, fonts: fontsIn }); }
