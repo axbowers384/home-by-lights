@@ -11,7 +11,8 @@ function ground(x, y) { const d = deep(x, y), r = room(x, y); return d < 24 && r
 const near = (G, T) => pots(T).reduce((a, p) => { const d = dist(G.x, G.y, p.x, p.y); return !a || d < a.d ? { p, d } : a; }, null);
 /* what the button would do here: haul, drop, or nothing */
 function can(G, T, port) {
-  if (!T || !T.gear.creels) return ''; const n = near(G, T); if (n && n.d < NEAR) return stamp(T, G.hours) - n.p.at < 0.25 ? '' : 'haul';
+  if (!T || !T.gear.creels) return ''; const n = near(G, T), now = stamp(T, G.hours); if (n && n.p.at > now) n.p.at = now;      // the page was reloaded, so the night's gone back to the last harbour
+  if (n && n.d < NEAR) return now - n.p.at < 0.25 ? '' : 'haul';
   return pots(T).length < MOST && !(n && n.d < SHY) && port > 0.35 && room(G.x, G.y) > 25 && deep(G.x, G.y) > 4 ? 'drop' : '';
 }
 const LIE = { rock: 'There’s rock under it, and weed. That’s lobster ground.', sand: 'It’s gone down on sand. There’ll be crabs, if there’s anything.', mud: 'It’s a long way down, on to mud. You may not get much.' };
@@ -33,8 +34,9 @@ const ODD = [
 function haul(G, T) {
   const n = near(G, T); if (!n) return null; const { p } = n, now = stamp(T, G.hours), soak = now - p.at; T.pots = pots(T).filter(q => q !== p); G.hours += 0.1; T.hauled = (T.hauled || 0) + 1;
   let seed = p.s; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647, g = ground(p.x, p.y); r(); r();
-  const been = (T.fished || []).filter(([x, y, at]) => dist(x, y, p.x, p.y) < 0.25 && now - at < 60).length; T.fished = [...(T.fished || []), [p.x, p.y, now]].slice(-12);
-  if (soak < HOUR) return { name: 'Too soon', text: `It’s only been down for ${Math.max(1, Math.round(soak * 60))} minutes. There’s nothing in it yet except the bait, and something’s having a look at that.`, pay: 0 };
+  const been = (T.fished || []).filter(([x, y, at]) => dist(x, y, p.x, p.y) < 0.25 && now - at < 60).length;
+  if (soak < HOUR) return { name: 'Too soon', text: `It’s only been down for ${Math.max(5, Math.round(soak * 12) * 5)} minutes. There’s nothing in it yet except the bait, and something’s having a look at that.`, pay: 0 };
+  T.fished = [...(T.fished || []), [p.x, p.y, now]].slice(-12);
   const odd = T.hauled > 3 && r() < 0.13 && ODD[(T.oddest || 0) % ODD.length]; if (odd) { T.oddest = (T.oddest || 0) + 1; T.catch = (T.catch || 0) + odd.pay; return { name: 'The creel', text: odd.text, pay: odd.pay }; }
   const k = Math.min(1, 0.45 + soak / 14) / (1 + been * 0.9), num = m => Math.min(6, Math.floor(m * k * (0.55 + 0.9 * r()) + 0.35)), L = num(g === 'rock' ? 2.6 : g === 'sand' ? 0.6 : 0), C = num(g === 'rock' ? 1.6 : g === 'sand' ? 4 : 1), W = num(g === 'mud' ? 4 : 1), pay = L * 5 + C * 2; T.catch = (T.catch || 0) + pay;
   const got = [L && some(L, 'lobster'), C && some(C, 'crab'), W && some(W, 'whelk')].filter(Boolean); const why = been ? ' You’ve had this ground already. It wants leaving alone for a night or two.' : g === 'mud' ? ' It’s too deep out here. Try close in, among the rocks.' : '';

@@ -7,7 +7,7 @@ A night-sailing game for the browser. You're in a small boat with a compass, a p
 There are five ways to play:
 
 - **Story:** *The Long Watch*, eight trips in order, with one thing to do next each time. The autopilot can finish it. Finding your own way earns a page of a journal on each trip. When it's finished there's a second story, *The Candle Boat*, in six trips, and then a third, *The Wings of the Morning*, in six.
-- **Deliveries:** five nights of carrying goods and passengers between seven harbours for money, with people whose stories go on from night to night. **Choose jobs for me** picks a load. It saves in the browser each time you reach a harbour.
+- **Deliveries:** five nights of carrying goods and passengers between seven harbours for money, with people whose stories go on from night to night. **Choose jobs for me** picks a load. It saves in the browser each time you reach a harbour. You can also buy creels (lobster pots), drop them anywhere, and haul them later.
 - **Single trip:** one trip to a harbour you choose, in the weather you choose. Pick a ready-made night, or **Mix your own**: five steps each of cloud, haze, wind, sea, and rain, sleet or snow, with the moon you like. **Randomize** picks a mix for you. It can stay the same, get worse, clear up or keep changing on the way.
 - **The outer sound:** the chart runs on east of Merrin Point to Farrow, Kirk Holm and Ward Rock, for single trips and exploring. In `world.js`, `INNER` is the old eastern edge. Deliveries stays west of it, so its saves don't depend on the new water.
 - **Lighthouse:** keep the light on Ward Rock for a night. You're up on the gallery with a hand lamp. Look out for ships, write down what each one is and which way she's going, and shine the lamp at any that are coming at the rocks. There are five nights, about six minutes each.
@@ -73,6 +73,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `quests.js` | Challenges: the thirteen trips, tonight's trip, their stars and the record of what you've won |
 | `story.js` | The story: its eight trips, everything said in them, and how far you've got |
 | `round.js` | Deliveries: the jobs, the pay and the story that runs through them |
+| `creels.js` | Creels in Deliveries: where you can drop one, what's in it, and what it sells for |
 | `route.js` | Finds a safe way by water for the autopilot and Plot course |
 | `radio.js`, `songs.js` | The radio, and the notes it plays |
 | `sound.js` | Sea, wind, rain, hull, engine, foghorn and harbour bells |
