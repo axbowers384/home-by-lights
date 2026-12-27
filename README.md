@@ -10,7 +10,7 @@ There are five ways to play:
 - **Deliveries:** five nights of carrying goods and passengers between seven harbours for money, with people whose stories go on from night to night. **Choose jobs for me** picks a load. It saves in the browser each time you reach a harbour.
 - **Single trip:** one trip to a harbour you choose, in the weather you choose. Pick a ready-made night, or **Mix your own**: five steps each of cloud, haze, wind, sea, and rain, sleet or snow, with the moon you like. **Randomize** picks a mix for you. It can stay the same, get worse, clear up or keep changing on the way.
 - **The outer sound:** the chart runs on east of Merrin Point to Farrow, Kirk Holm and Ward Rock, for single trips and exploring. In `world.js`, `INNER` is the old eastern edge. Deliveries stays west of it, so its saves don't depend on the new water.
-- **Explore:** no destination and no deadline. Start from any harbour, in any weather, and go where you like. There are twelve things to find, some by following clues across the chart, and a logbook that remembers them in the browser. There's somebody to talk to on every dock. **Landings** lists all seven harbours, and the autopilot takes you to the one you pick.
+- **Explore:** no destination and no deadline. Start from any harbour, in any weather, and go where you like. There are twelve things to find, some by following clues across the chart, and a logbook that remembers them in the browser. There's somebody to talk to on every dock. You always have a letter aboard for somebody, so there's always somewhere to go, and if you find your own way there they'll read it out to you. **Landings** lists every harbour, and the autopilot takes you to the one you pick.
 - **Challenges:** thirteen set trips, the same every time, with stars to win, and **Tonight's trip**, which is picked by the date and is the same for everybody that day. You get one star for arriving, even on the autopilot. The rest are for things like being on time and finding your own way.
 
 On any of these except Challenges, you may see a red flare, or a light where the chart shows nothing. Somebody's in trouble. Go to them and tow them in, or carry on and another boat will reach them.
@@ -19,7 +19,7 @@ On any of these except Challenges, you may see a red flare, or a light where the
 
 On the title screen, drag or use the left and right arrow keys to look round. The sea, the wind and a distant harbour bell start at your first click or key press, because browsers keep a page silent until then. **Mute sound** (or M) turns them off, and the radio waits until you open it.
 
-**Record**, on the title screen, keeps the miles you've sailed and twenty-two marks for things worth having done.
+**Record**, on the title screen, keeps the miles you've sailed and twenty-four marks for things worth having done.
 
 **Settings** has volumes, brightness, how fast the view turns, and switches for the swaying, for people in trouble and for things nobody can explain. **Save a copy** there puts everything the game remembers into a file, and **Use a saved copy** puts it back, on this computer or another.
 
@@ -81,6 +81,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `life.js` | Where those things are: the other boats and their lights, your deck, the landings |
 | `crew.js` | Loading and unloading: the dockhands who carry the cargo, and passengers walking on and off |
 | `finds.js` | Exploring: what there is to find, the clues to it, the tide going up and down, and the logbook |
+| `post.js` | Exploring: the letters you carry from dock to dock |
 | `calls.js` | People in trouble at sea: flares, lanterns, and towing them in |
 | `omens.js` | Things that happen on a crossing that nobody can explain, and the notes on them in the logbook |
 | `talk.js` | Exploring: the people on the docks, and everything they say |
