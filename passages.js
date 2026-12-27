@@ -2,7 +2,7 @@
    Single trips have a mix of weather you can set. deal() makes a passage as plain data: destination, start, date, hour, weather, tide, troubles. */
 (function () {
 'use strict';
-const { W, H, INNER, D2R, LIGHTS, PLACES, STARTS, ODD, elevAt, bearing, dist, reach, tonight, hash, through } = window.World;
+const { W, H, D2R, LIGHTS, PLACES, STARTS, ODD, elevAt, bearing, dist, reach, tonight, hash, through } = window.World;
 const roll = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const place = id => PLACES.find(p => p.id === id), light = id => LIGHTS.find(l => l.id === id);
 const clock = h => { const m = Math.floor(h * 60 + 1e-6); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
@@ -15,10 +15,7 @@ const WORDS = {
   biscuit: { hours: [17.5, 22.5], where: 'at the lower left of the chart', near: 'It’s on the island’s east side.' },
   aunts: { hours: [17.5, 20], where: 'at the bottom of the chart, left of the middle', near: 'It’s on the north side of the biggest island. Keep clear of the two small ones.' },
   nearly: { hours: [17.5, 21], where: 'at the lower right of the chart', near: 'It’s on the north side of Dunlin, just west of the green light.' },
-  far: { hours: [17.5, 23], where: 'above the middle of the chart', near: 'It’s on the south side of the rock.' },
-  farrow: { hours: [17.5, 21], where: 'in the outer sound, at the top', near: 'It’s on the south side of the island, by the red light.' },
-  kirk: { hours: [17.5, 22], where: 'in the outer sound, at the lower left', near: 'It’s on the north side of the island.' },
-  ward: { hours: [17.5, 22], where: 'at the far right of the chart', near: 'It’s on the west side of the rock.' }
+  far: { hours: [17.5, 23], where: 'above the middle of the chart', near: 'It’s on the south side of the rock.' }
 };
 const DAYS = ['Christmas Eve', 'New Year’s Eve', '8 January', '14 January', '18 January'], MOONS = ['full moon', 'no moon', 'no moon', 'half moon', 'bright moon'];
 
@@ -98,16 +95,16 @@ function water(id) {
   sea.set(id, d); return d;
 }
 function startFor(id, vis) {
-  const d = water(id), P = place(id), east = P.outer, x0 = east ? INNER + 0.6 : 0.6, x1 = (east ? W : INNER) - 0.6;
+  const d = water(id), P = place(id);
   for (let t = 0; t < 900; t++) {
-    const x = roll(x0, x1), y = roll(0.5, H - 0.7), far = d[Math.floor(y / G) * GW + Math.floor(x / G)], loose = t > 500; if (far < (loose ? 2.4 : 3.2) || far > 7.6 || elevAt(x, y) > -20) continue;
+    const x = roll(0.6, W - 0.6), y = roll(0.5, H - 0.7), far = d[Math.floor(y / G) * GW + Math.floor(x / G)], loose = t > 500; if (far < (loose ? 2.4 : 3.2) || far > 7.6 || elevAt(x, y) > -20) continue;
     let clear = true; for (let a = 0; a < 360 && clear; a += 30) if (elevAt(x + 0.32 * Math.sin(a * D2R), y + 0.32 * Math.cos(a * D2R)) > -5) clear = false; if (!clear) continue;
     /* at least three honest lights, and two of them well apart */
     const see = LIGHTS.filter(L => L.x === L.cx && L.y === L.cy && reach(L, x, y, 2.5, vis) > 0.15); if (see.length < (loose ? 2 : 3)) continue;
     let best = 0; for (const p of see) for (const q of see) best = Math.max(best, Math.abs(Math.sin((bearing(x, y, p.x, p.y) - bearing(x, y, q.x, q.y)) * D2R))); if (best < 0.6) continue;
     return { x, y, miles: far };
   }
-  const s = east ? { x: 14.2, y: 4.3 } : pick(STARTS); return { ...s, miles: 5 };
+  const s = pick(STARTS); return { ...s, miles: 5 };
 }
 
 let last = '';
@@ -124,8 +121,6 @@ function roam(from, night, own) {
 }
 /* put a mix of weather and a starting place into a trip. There's already some snow lying if it's snowing when you start */
 const settle = (p, mix, s) => ({ ...p, wx: brew(mix, s.miles), fallen: mix.kind === 'snow' && mix.wet ? 0.15 + 0.15 * mix.wet : 0, by: p.free ? 0 : Math.ceil((p.hours + s.miles / 7 + 0.42) * 4) / 4, x: s.x, y: s.y, miles: s.miles });
-/* a trip that's always the same: where, when and in what weather are all given (quests.js) */
-const fixed = (p, mix, s) => settle(p, { ...PLAIN, ...mix, moon: moonOf(p.sky) }, { ...s, miles: window.Route.length(s.x, s.y, window.Route.path(s.x, s.y, p.to)) });
 /* a mix picked by chance, right across the scale, so the odd combinations come up too. It's dry half the time */
 const chance = () => { const n = () => pick([0, 1, 2, 3, 4]), wet = Math.random() < 0.5 ? 0 : pick([1, 2, 3, 4]); return { cloud: wet ? pick([2, 3, 4]) : n(), haze: n(), wind: n(), sea: n(), wet, kind: pick(Object.keys(KINDS)), turn: pick(Object.keys(TURNS)), moon: pick(Object.keys(MOON)) }; };
 /* the same trip in different weather. If you couldn't see two lights from where it starts any more, it starts somewhere else */
@@ -146,5 +141,5 @@ const brief = P => P.free ? `Set out from ${place(P.from).name.replace(/^The /, 
 const outlook = P => `${DAYS[P.sky]}, ${clock(P.hours)}, ${MOONS[P.sky]}${P.look && P.look.aurora && !(P.wx.from && (P.wx.from.cloud > 2 || P.wx.from.haze > 2)) ? ' and northern lights' : ''}. ${forecast(P)}${P.free ? ` Low water’s at ${clock(P.low)}.` : ''}${P.notices.length ? ` ${P.notices.length === 1 ? 'One light isn’t' : 'Two lights aren’t'} working as listed tonight.` : ''}`;
 const verdict = P => { const m = Math.round((P.by - P.hours) * 60); return m >= 1 ? `You arrived ${m === 1 ? 'one minute' : m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} h ${m % 60} min`} early.` : m >= -1 ? 'You arrived right on time.' : `You arrived ${-m < 60 ? `${-m} minutes` : `${Math.floor(-m / 60)} h ${-m % 60} min`} late.`; };
 
-window.Passages = { GW, roam, fixed, OUT, ODDLY, DAYS, DIALS, KINDS, MOON, TURNS, remix, chance, levels, troubles, looks, PLACES, WORDS, NIGHTS, FIRST, deal, brief, outlook, forecast, verdict, weather, water, place, clock };
+window.Passages = { roam, DAYS, DIALS, KINDS, MOON, TURNS, remix, chance, levels, troubles, looks, PLACES, WORDS, NIGHTS, FIRST, deal, brief, outlook, forecast, verdict, weather, water, place, clock };
 })();

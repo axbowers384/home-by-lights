@@ -8,7 +8,7 @@ let cost = null; const fields = new Map();
 function survey() {
   cost = new Float32Array(NX * NY);
   for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) {
-    const x = (i + 0.5) * S, y = (j + 0.5) * S; if (elevAt(x, y) > -3) continue; const off = Math.abs(x - 8.7) < 0.5 && Math.abs(y - 5.3) < 0.5 ? offPier(x, y) : 1; if (off < 0.028) continue; let c = off < 0.06 ? 4 : 1;
+    const x = (i + 0.5) * S, y = (j + 0.5) * S; if (elevAt(x, y) > -3 || offPier(x, y) < 0.028) continue; let c = offPier(x, y) < 0.06 ? 4 : 1;
     for (let a = 0; a < 12; a++) { const s = Math.sin(a * Math.PI / 6), k = Math.cos(a * Math.PI / 6); if (elevAt(x + s * 0.08, y + k * 0.08) > -3) { c = 9; break; } if (elevAt(x + s * 0.17, y + k * 0.17) > -3) c = Math.max(c, 3); }
     cost[j * NX + i] = c;
   }

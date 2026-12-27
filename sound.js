@@ -8,10 +8,8 @@ function start() {
   if (A) { A.ctx.resume(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A = build(new C()); fade(true);
 }
-/* how loud everything is, then the sea and weather, then the engine (settings.js). 1 is how it was made */
-const LOUD = [1, 1, 1]; function level(...v) { [LOUD[0], LOUD[1], LOUD[2]] = v; if (A) [A.all, A.out, A.boat].forEach((g, i) => g.gain.setTargetAtTime(v[i], A.ctx.currentTime, 0.05)); }
 function build(ctx) {
-  const sr = ctx.sampleRate, all = ctx.createGain(), master = ctx.createGain(), out = ctx.createGain(), boat = ctx.createGain(); all.connect(master); master.gain.value = 0; master.connect(ctx.destination); all.gain.value = LOUD[0]; out.gain.value = LOUD[1]; boat.gain.value = LOUD[2]; out.connect(all); boat.connect(all);      // out: everything but the engine and the radio
+  const sr = ctx.sampleRate, out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination);
   const buf = (s, f) => { const b = ctx.createBuffer(1, Math.round(sr * s), sr), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = f(i / sr, i, d); return b; };
   const white = buf(5, () => Math.random() * 2 - 1);
   const chain = (...n) => { for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]); return n[0]; };
@@ -31,15 +29,15 @@ function build(ctx) {
   const rainAir = gain(0), rainWood = gain(0), rf = filt('lowpass', 1300, 1.1); chain(loop(white, 1), filt('highpass', 3000), rainAir, outside); chain(loop(patter, 1), rf, rainWood, out); chain(loop(patter, 0.63), rf);
   /* the engine */
   const tonk = buf(0.2, t => (Math.sin(2 * Math.PI * (58 * t + 1.1 * (1 - Math.exp(-t * 38)))) * Math.exp(-t * 21) + (Math.random() * 2 - 1) * 0.16 * Math.exp(-t * 55)) * 0.9);
-  const eng = loop(tonk, 1), eg = gain(0), ef = filt('lowpass', 340); chain(eng, ef, eg, boat);
+  const eng = loop(tonk, 1), eg = gain(0), ef = filt('lowpass', 340); chain(eng, ef, eg, out);
   /* a big ship's engines, somewhere near */
   const thrum = gain(0), tp = ctx.createStereoPanner(); { const a = gain(1); lfo(3.1, 0.35, a.gain); for (const [f, v] of [[36, 0.6], [72.6, 0.35], [109, 0.12]]) { const o = ctx.createOscillator(), g = gain(v); o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.connect(a); o.start(); } chain(a, thrum, tp, outside); }
   const hp = ctx.createStereoPanner(), hg = gain(0), hornIn = chain(filt('lowpass', 320), hg, hp, outside);
   /* the bell at the nearest harbour: thin and dull a long way off, clear close to */
   const bp = ctx.createStereoPanner(), bg = gain(0), bf = filt('lowpass', 900, 0.4); chain(bf, bg, bp, outside);
-  return { ctx, all, master, boat, out, outside, bf, bg, bp, bell: 0, wall, roar, wash, wind, rig, along, af, hiss, rainAir, rainWood, rf, eng, eg, ef, thrum, tp, hornIn, hg, hp, white, on: true, horn: 0, lap: 0, creak: 0, load: 0, roll: 0, gain, filt };
+  return { ctx, out, outside, bf, bg, bp, bell: 0, wall, roar, wash, wind, rig, along, af, hiss, rainAir, rainWood, rf, eng, eg, ef, thrum, tp, hornIn, hg, hp, white, on: true, horn: 0, lap: 0, creak: 0, load: 0, roll: 0, gain, filt };
 }
-function fade(on) { if (!A) return; A.on = on; A.master.gain.setTargetAtTime(on ? 1.15 : 0, A.ctx.currentTime, 0.4); }
+function fade(on) { if (!A) return; A.on = on; A.out.gain.setTargetAtTime(on ? 1.15 : 0, A.ctx.currentTime, 0.4); }
 /* called every frame.
    speed 0..1; rough, rain, snow 0..1; wind: the same, if it isn't what the sea would suggest; pit, roll: how the boat's lying, in radians; slap: the bow has just come down, how hard; house: you're indoors; quiet: tied up; title: the title screen, with no engine to talk over
    horn, hornPan: the foghorn; ship: { d: miles, pan, big, toot }; bell: the nearest harbour's, { d: miles, pan, note: Hz, rest: how much longer than usual between rings } */
@@ -76,26 +74,8 @@ const hit = rise => (g, t, v, d) => { g.setValueAtTime(0.0001, t); g.linearRampT
 function call(kind, pan, v) {
   if (!A || !A.on) return; const t = A.ctx.currentTime;
   if (kind === 'whale') { noise(1.5, 1500, 0.5, 0.55 * v, hit(0.07), { type: 'lowpass', to: 380, pan, into: A.outside }); noise(1.0, 2600, 0.6, 0.12 * v, hit(0.05), { pan, into: A.outside }); noise(0.9, 300, 0.8, 0.30 * v, hit(0.3), { at: 1.5, to: 620, pan, into: A.outside }); return; }
-  /* a flare: a pop a long way off, and a hiss */
-  if (kind === 'flare') { noise(0.35, 700, 0.6, 0.55 * v, hit(0.006), { type: 'lowpass', to: 160, pan, into: A.outside }); noise(2.6, 3200, 0.8, 0.05 * v, hit(0.5), { at: 0.2, to: 1800, pan, into: A.outside }); return; }
-  /* your own horn, and one a very long way off */
-  if (kind === 'honk' || kind === 'farhorn') { const p = A.ctx.createStereoPanner(), f = A.filt('lowpass', kind === 'honk' ? 1100 : 210); p.pan.value = pan; f.connect(p); p.connect(kind === 'honk' ? A.out : A.outside); blast(kind === 'honk' ? [[196, .5], [247, .35]] : [[73, .6], [92.5, .4]], kind === 'honk' ? 1.1 : 4.5, f, 0.2 * v); return; }
-  /* something moving a long way down; three knocks on the hull; a boom from the sky; sparks; a great many wings */
-  if (kind === 'rumble') { for (const [f, k] of [[31, .5], [43, .34], [58, .16]]) { const o = A.ctx.createOscillator(), g = A.gain(0); o.type = 'triangle'; o.frequency.setValueAtTime(f * 1.12, t); o.frequency.linearRampToValueAtTime(f * 0.86, t + 8); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k * v, t + 3.4); g.gain.linearRampToValueAtTime(0, t + 8.4); o.connect(g); g.connect(A.out); o.start(t); o.stop(t + 8.5); } noise(7.5, 90, 0.7, 0.5 * v, hit(3), { type: 'lowpass' }); return; }
-  if (kind === 'knock') { for (let i = 0; i < 3; i++) { noise(0.16, 210, 2.2, 1.1 * v, hit(0.004), { type: 'lowpass', at: i * 0.62, pan }); noise(0.05, 760, 3, 0.22 * v, hit(0.002), { at: i * 0.62, pan }); } return; }
-  /* old ice giving way */
-  if (kind === 'crack') { noise(0.07, 2100, 1.2, 0.8 * v, hit(0.002), { pan, into: A.outside }); noise(0.9, 520, 1.6, 0.35 * v, hit(0.004), { at: 0.03, to: 160, pan, into: A.outside }); for (let i = 0; i < 16; i++) noise(0.04, 2600 + Math.random() * 2600, 3, 0.09 * v * Math.random(), hit(0.004), { at: 0.2 + Math.random() * 2.4, pan, into: A.outside }); return; }
-  if (kind === 'boom') { noise(3.8, 130, 0.6, 1.2 * v, hit(0.05), { type: 'lowpass', to: 45, pan, into: A.outside }); noise(2.6, 90, 0.6, 0.6 * v, hit(0.3), { type: 'lowpass', at: 0.7, to: 40, pan: -pan, into: A.outside }); return; }
-  if (kind === 'crackle') { for (let i = 0; i < 26; i++) noise(0.03, 3600 + Math.random() * 3600, 2, 0.10 * v * Math.random(), hit(0.002), { at: Math.random() * 3.2, pan: pan + Math.random() * 0.4 - 0.2 }); return; }
-  if (kind === 'wings') { for (let i = 0; i < 46; i++) { const at = Math.random() * 6.5, p = clamp(pan + Math.random() * 0.8 - 0.4, -1, 1), n = 0.06 * v * (0.3 + 0.7 * Math.random()); for (let j = 0; j < 4; j++) noise(0.09, 700 + Math.random() * 900, 1.1, n, hit(0.03), { at: at + j * 0.115, pan: p, into: A.outside }); } return; }
-  if (kind === 'whistle') { const p = A.ctx.createStereoPanner(); p.pan.value = pan; p.connect(A.outside); for (let i = 0; i < 3; i++) { const o = A.ctx.createOscillator(), l = A.ctx.createOscillator(), a = A.gain(90), g = A.gain(0), u = t + i * 0.55; o.frequency.value = 2350; l.frequency.value = 31; l.connect(a); a.connect(o.frequency); g.gain.setValueAtTime(0, u); g.gain.linearRampToValueAtTime(0.05 * v, u + 0.03); g.gain.setValueAtTime(0.05 * v, u + 0.3); g.gain.linearRampToValueAtTime(0, u + 0.38); o.connect(g); g.connect(p); for (const x of [o, l]) { x.start(u); x.stop(u + 0.4); } } return; }
   const o = A.ctx.createOscillator(), f = A.filt('bandpass', 620, 1.4), g = A.gain(0), p = A.ctx.createStereoPanner(), d = 1.1 + Math.random() * 1.2, n = 250 + Math.random() * 150; o.type = 'sawtooth'; o.frequency.setValueAtTime(n * 0.8, t); o.frequency.linearRampToValueAtTime(n * (1.25 + Math.random() * 0.4), t + d * 0.4); o.frequency.linearRampToValueAtTime(n * 0.7, t + d); f.frequency.setValueAtTime(420, t); f.frequency.linearRampToValueAtTime(900, t + d * 0.45); f.frequency.linearRampToValueAtTime(380, t + d); p.pan.value = pan;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16 * v, t + d * 0.25); g.gain.linearRampToValueAtTime(0.13 * v, t + d * 0.7); g.gain.linearRampToValueAtTime(0, t + d); o.connect(f); f.connect(g); g.connect(p); p.connect(A.outside); o.start(t); o.stop(t + d + 0.05);
-}
-/* a bell a long way behind you, one stroke. v: how loud, 0 to 1 */
-function toll(note, v) {
-  if (!A || !A.on) return; const t = A.ctx.currentTime, f = A.filt('lowpass', 700 + 2200 * v, 0.4); f.connect(A.outside);
-  for (const [r, k, d] of [[0.5, .5, 5], [1, 1, 3.6], [1.2, .35, 2.6], [2.01, .4, 1.8], [2.74, .16, 1]]) { const o = A.ctx.createOscillator(), g = A.gain(0); o.frequency.value = note * r; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.17 * v * k, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0002, t + d); o.connect(g); g.connect(f); o.start(t); o.stop(t + d + 0.1); }
 }
 /* the bow coming down: a thump through the boat, a crash of water, and the spray falling */
 function slap(k) {
@@ -109,5 +89,5 @@ const pencil = () => noise(0.42, 3400, 1.1, 0.10, (g, t, v, d) => { g.setValueAt
 const gravel = () => { for (let i = 0; i < 5; i++) setTimeout(() => noise(0.5, 180 + Math.random() * 500, 0.8, 0.9, (g, t, v, d) => { g.setValueAtTime(v * Math.random(), t); g.exponentialRampToValueAtTime(0.001, t + d); }), i * 190); };
 /* alongside: the fender takes it, and things are put down on the planks */
 const bumpUp = () => { noise(0.22, 210, 1.2, 0.5, hit(0.01), { type: 'lowpass' }); noise(0.30, 480, 3, 0.10, hit(0.05), { at: 0.12 }); }, putDown = () => { noise(0.12, 260, 1.4, 0.35, hit(0.006), { type: 'lowpass', pan: 0.35 }); noise(0.05, 1300, 2, 0.05, hit(0.004), { pan: 0.35 }); };
-window.Sound = { level, call, toll, toot: b => A && toot(b), start, fade, tick, pencil, gravel, bumpUp, putDown, ready: () => !!A, node: () => A && { ctx: A.ctx, out: A.all }, build: c => (A = build(c)) };
+window.Sound = { call, start, fade, tick, pencil, gravel, bumpUp, putDown, ready: () => !!A, node: () => A && { ctx: A.ctx, out: A.out }, build: c => (A = build(c)) };
 })();
