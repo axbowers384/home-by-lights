@@ -47,6 +47,8 @@ function traffic(h, x, y) {
   }
   return ships;
 }
+/* somebody else's ships, instead (keep.js) */
+function cast(list) { ships.length = 0; ships.push(...list); return ships; }
 /* which one is in the sight, and which way she's going, as her lights show it */
 function inSight(x, y, az, tol, vis) {
   let best = null, bd = tol; for (const s of ships) { if (s.d > 4.2 * vis) continue; const a = Math.abs(turn(az, bearing(x, y, s.x, s.y))), wide = Math.atan(SHIPS[s.kind].len / 2 / (s.d * M)) / D2R; if (a < bd + wide) { bd = a; best = s; } } if (!best) return null;
@@ -135,5 +137,5 @@ function scene(o) {
   if (G.omen) window.Omens.scene(G, { t, calm: o.calm, az: o.az, house: o.house, mat, sound: window.Sound.call }, onLand, lights);
   return { aboard, ashore, lights, floats, lantern, wake, soon: T ? window.Crew.soon(T) : G.story ? window.Story.soon(G) : [] };
 }
-window.Life = { traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };
+window.Life = { cast, traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };
 })();
