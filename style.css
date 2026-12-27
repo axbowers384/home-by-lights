@@ -229,6 +229,13 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 #home .aims { margin: 2px 0 14px; font-size: 18px; }
 
 /* ---------- the story ---------- */
+#watches { display: none; } .keeping #watches { display: flex; } .keeping :is(#wheres, #nights, #bOther, #bLed) { display: none; }
+#keep { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(1010px, calc(100% - 24px)); padding: 10px 16px 13px; border: 1px solid var(--edge); border-radius: 6px; background: rgba(9, 18, 24, .84); z-index: 3; } #keep[hidden], #keepAsk[hidden] { display: none; }
+#keepTop { display: flex; align-items: center; justify-content: space-between; gap: 8px 18px; flex-wrap: wrap; } #keepTop b { font-weight: 600; font-size: 19px; font-variant-numeric: tabular-nums; } #keepTop span { color: #c3d0d2; font-size: 17px; } #keepTop p { flex: 1 0 100%; } #keepTop div { display: flex; gap: 6px; flex-wrap: wrap; } #keep button { min-height: 40px; }
+#keepSays { margin-top: 8px; min-height: 26px; font-size: 18px; line-height: 1.35; } #keepAsk { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+#bWind { position: relative; overflow: hidden; } #bWind i { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #f3dc92; transform-origin: 0 0; } #bWind.low { border-color: #f3dc92; color: #f3dc92; } #bShine[aria-pressed="true"], #bSelf[aria-pressed="true"] { background: #f3dc92; color: #10181d; border-color: #f3dc92; }
+.homeward.watching #tools :is(#bGlass, #bPhoto) { display: block; } @media (max-width: 860px) { #keep { padding: 8px 10px 10px; } #keepTop div { width: 100%; } #keep button { flex: 1 0 auto; padding: 0 8px; font-size: 15px; min-height: 40px; } #keepSays { font-size: 16px; min-height: 44px; margin-top: 6px; } }
+#bookKeep { margin-bottom: 14px; } #bookKeep p { font: italic 17px/1.42 var(--serif); padding: 8px 0; border-bottom: 1px solid #c9c6b8; }
 #tales { display: none; } .telling.further #tales { display: flex; } .telling :is(#wheres, #nights, #bOther) { display: none; } .telling:not(.fresh) #bLed { display: none; }
 #tale { position: absolute; left: max(4vw, 20px); top: 50%; transform: translateY(-50%); width: min(540px, calc(100% - 40px)); max-height: calc(100% - 120px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #40555f transparent; padding: 20px 24px; border: 1px solid rgba(233, 238, 236, .22); border-radius: 4px; background: rgba(9, 18, 24, .88); z-index: 2; }
 #tale[hidden] { display: none; } #tale h2 { font: 400 30px/1.1 var(--serif); outline: none; } #taleWhen { margin-top: 4px; font-size: 15px; color: #b9c6c8; }

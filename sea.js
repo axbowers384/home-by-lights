@@ -338,10 +338,10 @@ function create(canvas, sky) {
     if (planetsFor !== s.night) { planetsFor = s.night; const p = N.planets.flatMap(([ra, dec, mag], i) => star4(ra, dec, mag, [0.8, 0.6, 1.5][i])); gl.bindBuffer(gl.ARRAY_BUFFER, vStar.b); gl.bufferSubData(gl.ARRAY_BUFFER, (nStars - 3) * 16, new Float32Array(p)); }
     const w = canvas.width, h = canvas.height, asp = w / h, tv = Math.tan(s.fov * D2R / 2) / Math.sqrt(asp) * 1.0, th = tv * asp;
     const hd = s.heading * D2R, sh = Math.sin(hd), ch = Math.cos(hd), { heave, pit, rol } = window.Air.ride, HELM = window.Models.HELM, f0 = [sh, ch, 0], r0 = [ch, -sh, 0], bf = [sh * Math.cos(pit), ch * Math.cos(pit), Math.sin(pit)], u1 = [-sh * Math.sin(pit), -ch * Math.sin(pit), Math.cos(pit)], br = r0.map((v, i) => v * Math.cos(rol) + u1[i] * Math.sin(rol)), bu = u1.map((v, i) => v * Math.cos(rol) - r0[i] * Math.sin(rol)), rot = [...br, ...bf, ...bu], arm = [0, 1, 2].map(i => br[i] * HELM[0] + bf[i] * HELM[1] + bu[i] * HELM[2]), org = [-arm[0], -arm[1], -arm[2]];
-    const az = s.az * D2R, rl = az - hd, give = s.fov < 30 ? 0.05 : 0.30 + 0.70 * (s.steady || 0), pt = (s.raw === undefined ? s.pitch : s.raw) * D2R + (Math.cos(rl) * pit + Math.sin(rl) * rol) * give, tilt = (Math.cos(rl) * rol - Math.sin(rl) * pit) * give, cz = Math.cos(az), sz = Math.sin(az), cp = Math.cos(pt), sp = Math.sin(pt), cr = Math.cos(tilt), sr = Math.sin(tilt);
+    const az = s.az * D2R, rl = az - hd, give = s.lift ? 0 : s.fov < 30 ? 0.05 : 0.30 + 0.70 * (s.steady || 0), pt = (s.raw === undefined ? s.pitch : s.raw) * D2R + (Math.cos(rl) * pit + Math.sin(rl) * rol) * give, tilt = (Math.cos(rl) * rol - Math.sin(rl) * pit) * give, cz = Math.cos(az), sz = Math.sin(az), cp = Math.cos(pt), sp = Math.sin(pt), cr = Math.cos(tilt), sr = Math.sin(tilt);
     const F = [sz * cp, cz * cp, sp], R0 = [cz, -sz, 0], U0 = [-sz * sp, -cz * sp, cp];
     const R = R0.map((v, i) => v * cr + U0[i] * sr), U = U0.map((v, i) => v * cr - R0[i] * sr);
-    const EQ = eqMatrix(s.hours, N), moon = moonDir(s.hours, N), sun = sunDir(s.hours, N), lit = moonLight(s.hours, N) * (1 - (s.dull || 0)), dusk = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 18.5) / 9)), eye = heave + arm[2], cam = [s.x * M, s.y * M, eye], I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    const EQ = eqMatrix(s.hours, N), moon = moonDir(s.hours, N), sun = sunDir(s.hours, N), lit = moonLight(s.hours, N) * (1 - (s.dull || 0)), dusk = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 18.5) / 9)), eye = (s.lift || 0) + heave + arm[2], cam = [s.x * M, s.y * M, eye], I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     const px = Math.pow(h / 460, 0.7);
     const set = pr => { gl.useProgram(pr.p); const u = pr.u; if (u.uF) gl.uniform3fv(u.uF, F); if (u.uR) gl.uniform3fv(u.uR, R); if (u.uU) gl.uniform3fv(u.uU, U); if (u.uTan) gl.uniform2f(u.uTan, th, tv); if (u.uRes) gl.uniform2f(u.uRes, w, h); if (u.uTime) gl.uniform1f(u.uTime, s.t % 3600); if (u.uExp) gl.uniform1f(u.uExp, s.adapt * (1 + 0.5 * (1 - lit))); if (u.uLit) gl.uniform1f(u.uLit, lit); if (u.uSun) gl.uniform3fv(u.uSun, sun); if (u.uGP) gl.uniform3fv(u.uGP, mul(EQ, unit(192.86, 27.13))); if (u.uGC) gl.uniform3fv(u.uGC, mul(EQ, unit(266.4, -28.94))); if (u.uVis) gl.uniform1f(u.uVis, s.vis); if (u.uDusk) gl.uniform1f(u.uDusk, dusk); if (u.uMoon) gl.uniform3fv(u.uMoon, moon); if (u.uCam) gl.uniform3fv(u.uCam, cam); if (u.uEye) gl.uniform1f(u.uEye, eye); if (u.uAir) gl.uniform4f(u.uAir, s.cover === undefined ? 0.5 : s.cover, (s.over === undefined ? s.t : s.over) % 90000, s.dull || 0, Math.max(0.3, Math.min(1.9, Math.pow(s.sea || 1, 0.7)))); return u; };
     const rel = (x, y, z) => { const a = x - cam[0], b = y - cam[1], d = Math.hypot(a, b), o = Math.max(d - 6200, 0); return [a, b, z - o * o / 14900000 - eye]; };
@@ -383,11 +383,12 @@ function create(canvas, sky) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.depthMask(false);
     u = set(beam); gl.bindVertexArray(vBeam.v);
     for (const q of s.lights) {
-      const L = q.L; if (!L.rot || q.d > 7) continue; const p = rel(L.x * M, L.y * M, L.lampZ); if (p[2] < -eye) continue;
+      const L = q.L; if (!L.rot || L.out || q.d > 7) continue; const p = rel(L.x * M, L.y * M, L.lampZ); if (p[2] < -eye) continue;
       const k = Math.min(0.6, 0.95 / (1 + q.d * 0.55)) * (0.55 + 1.5 * Math.max(0, 1 - s.vis)) * s.adapt;
       gl.uniform3fv(u.uA, p); gl.uniform1f(u.uLen, 3300); const c = COLOUR[L.col]; gl.uniform3f(u.uC, c[0] * k, c[1] * k, c[2] * k * 1.1);
       for (const [st, du] of L.seq) { const a = ((s.t + L.ph - st - du / 2) / L.T) * 2 * Math.PI; gl.uniform3f(u.uB, Math.sin(a), Math.cos(a), 0.0015); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 50); }
     }
+    if (s.ray) { const q = s.ray, a = q.az * D2R; gl.uniform3fv(u.uA, rel(...q.from)); gl.uniform1f(u.uLen, 5200); gl.uniform3f(u.uC, 0.3, 0.28, 0.23); gl.uniform3f(u.uB, Math.sin(a), Math.cos(a), -q.dip); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 50); }
     gl.disable(gl.DEPTH_TEST);
 
     /* a shooting star now and then */

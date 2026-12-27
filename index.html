@@ -54,12 +54,13 @@
     <div id="intro">
       <h1>Home by the Lights</h1>
       <p id="premise">Sail between the islands at night. You find your way by the lighthouses, because each one flashes in its own pattern.</p>
-      <fieldset id="modes" class="chips"><legend class="sr">What would you like to do?</legend><label><input type="radio" autocomplete="off" name="mode" id="m-tale" value="tale"><span>Story</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-round" value="round"><span>Deliveries</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-single" value="single"><span>Single trip</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-free" value="free"><span>Explore</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-set" value="set"><span>Challenges</span></label></fieldset>
+      <fieldset id="modes" class="chips"><legend class="sr">What would you like to do?</legend><label><input type="radio" autocomplete="off" name="mode" id="m-tale" value="tale"><span>Story</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-round" value="round"><span>Deliveries</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-single" value="single"><span>Single trip</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-free" value="free"><span>Explore</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-set" value="set"><span>Challenges</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-keep" value="keep"><span>Lighthouse</span></label></fieldset>
       <div id="offer" aria-live="polite"><p id="brief">Loading…</p><p id="outlook"></p><ul id="aims" class="aims" hidden></ul></div>
       <fieldset id="wheres" class="chips"><legend id="reached">Where to?</legend></fieldset>
       <fieldset id="nights" class="chips"><legend>Weather</legend></fieldset>
       <fieldset id="quests" class="chips"><legend id="questsHead">Choose a challenge</legend></fieldset>
       <fieldset id="tales" class="chips"><legend id="talesHead">Go back to an earlier trip</legend><button id="bTome" type="button" hidden></button></fieldset>
+      <fieldset id="watches" class="chips"><legend id="watchesHead">Choose a night</legend></fieldset>
       <div id="mixer" role="group" aria-label="Your own weather" hidden></div>
       <div id="go"><button id="bGo" class="solid" disabled>Start</button><button id="bOther">Different trip</button><button id="bLogbook">Logbook</button><button id="bChance">Randomize</button><button id="bMixed">Done mixing</button><button id="bLed" disabled>Show me how to play</button></div>
     </div>
@@ -87,6 +88,12 @@
     </div>
     <section id="talk" aria-labelledby="talkName" hidden><h2 id="talkName"></h2><p id="talkJob"></p><div id="talkText" aria-live="polite"></div><p id="talkNote" hidden>It’s in your logbook.</p><div id="talkAsks"></div></section>
     <section id="tale" aria-labelledby="taleName" hidden><h2 id="taleName" tabindex="-1"></h2><p id="taleWhen"></p><div id="taleText" aria-live="polite"></div><p id="taleNote" hidden></p><div id="taleGo"></div></section>
+  </section>
+
+  <section id="keep" aria-label="The watch" hidden>
+    <div id="keepTop"><p><b id="keepClock"></b> <span id="keepHow"></span></p><div><button id="bShine" aria-pressed="false" title="Space">Shine the lamp</button><button id="bWrite" title="N">Write her down</button><button id="bWind" title="W">Wind the light<i></i></button><button id="bBlow" title="H">Sound the horn</button><button id="bSelf" aria-pressed="false">Do it for me</button><button id="bDone">Leave</button></div></div>
+    <p id="keepSays" aria-live="polite"></p>
+    <div id="keepAsk" hidden></div>
   </section>
 
   <section id="band" aria-label="Helm">
@@ -158,6 +165,7 @@
   <h3>Challenges</h3>
   <p><b>Tonight’s trip</b> is different every day, and the same for everybody who plays that day. After it come thirteen set trips that never change. Each one has stars to win. The first star is for arriving, however you do it. The others are for things like being on time, or finding your own way by the lights. You can try each one as often as you like, and you keep any star you’ve won.</p>
   <h3>Exploring</h3>
+  <p><b>Lighthouse</b> puts you on the gallery at Ward Rock for a night. Look for lights on the water. Red means she’s going left, green means she’s going right, and both together mean she’s coming straight at you. Put the hand lamp on any ship that’s heading for the rocks, and keep it on her until she turns. Write down each ship before she’s out of sight, and wind the light before it runs down. The keys are Space for the lamp, N to write her down, W to wind, and H for the horn. You can have it done for you, but then there are no stars, and you don’t see the old logbook.</p>
   <p><b>Explore</b> has no destination and no deadline. Pick a harbour to start from, go where you like, and land wherever you want. There are twelve things out there to find, four of them in the outer sound. Some you’ll come across. For others you’ll need a clue: the people on the docks hear things, so land and talk to them, and there may be something faint on the radio. The logbook keeps your clues and what you’ve found, and it’s still there next time you play.</p>
   <p>If you’d like somewhere to go, there’s always <b>the post</b>. You’ve a letter aboard for somebody on another dock, and whoever you take it to will give you the next. <b>Plot course</b> sets a course for it. Bring a letter in without the autopilot, and they’ll read it out to you.</p>
   <p>Click the chart and choose <b>Autopilot to here</b> to be taken to any place on the water. Or press <b>Landings</b> and pick one from the list, and the autopilot will take you there and tie up. Some things only show near low water, which is given at the top of the controls.</p>
@@ -235,6 +243,8 @@
   <ul id="bookLeaves"></ul>
   <h3 id="leafHead2">The chapel book</h3>
   <ul id="bookLeaves2"></ul>
+  <h3 id="keepHead">The keepers’ logbook, Ward Rock</h3>
+  <ul id="bookKeep"></ul>
   <h3 id="oddHead">What you can’t explain</h3>
   <ul id="bookOdd"></ul>
   <p id="bookTip" class="small"></p>
@@ -271,6 +281,7 @@
 <script src="passages.js"></script>
 <script src="quests.js"></script>
 <script src="story.js"></script>
+<script src="keep.js"></script>
 <script src="round.js"></script>
 <script src="songs.js" async></script>
 <script src="radio.js"></script>
