@@ -58,6 +58,7 @@ const PEOPLE = {
     asks: [
       { id: 'bell', if: () => got('steeple') && said('thoughts.gran'), once: 1, q: 'I found the steeple on Middle Bank.', a: 'Is the bell still in it?', then: [
         { id: 'rings', q: 'Yes. The swell rings it.', a: ['Then it does ring. It’s me that’s been standing in the wrong place.', 'Will you do something for me? Next time you go by, stop the engine for a minute. She’d have liked somebody to stop.'] }] },
+      { id: 'post', if: () => window.Post.done(), once: 1, q: 'I put your letter over the side.', a: ['I know. I saw you stop. And then I heard them all, one after another, right round the Sound.', 'And then there was the other one. Thirty years I’ve stood here, and I’ve heard it once, and it was underneath everything. Don’t tell me what it was.'] },
       { id: 'whales', if: () => got('whales'), once: 1, q: 'I found the whales.', a: 'How many did you see?', then: [
         { id: 'three', q: 'Three.', a: 'There were two last winter. Oh, that’s good. That’s very good.' }] },
       { id: 'why', q: 'What were you listening for?', a: 'A bell. It’s silly. My gran was born on Middle Bank.', then: [

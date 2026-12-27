@@ -159,6 +159,7 @@
   <p><b>Tonight’s trip</b> is different every day, and the same for everybody who plays that day. After it come thirteen set trips that never change. Each one has stars to win. The first star is for arriving, however you do it. The others are for things like being on time, or finding your own way by the lights. You can try each one as often as you like, and you keep any star you’ve won.</p>
   <h3>Exploring</h3>
   <p><b>Explore</b> has no destination and no deadline. Pick a harbour to start from, go where you like, and land wherever you want. There are twelve things out there to find, four of them in the outer sound. Some you’ll come across. For others you’ll need a clue: the people on the docks hear things, so land and talk to them, and there may be something faint on the radio. The logbook keeps your clues and what you’ve found, and it’s still there next time you play.</p>
+  <p>If you’d like somewhere to go, there’s always <b>the post</b>. You’ve a letter aboard for somebody on another dock, and whoever you take it to will give you the next. <b>Plot course</b> sets a course for it. Bring a letter in without the autopilot, and they’ll read it out to you.</p>
   <p>Click the chart and choose <b>Autopilot to here</b> to be taken to any place on the water. Or press <b>Landings</b> and pick one from the list, and the autopilot will take you there and tie up. Some things only show near low water, which is given at the top of the controls.</p>
   <h3>Other boats</h3>
   <p>At night you can tell which way a boat is going from its lights. Red is on its left side and green is on its right. If you see both, it’s coming towards you. If you see only white, it’s going away. They’ll keep clear of you.</p>
@@ -226,6 +227,10 @@
   <h3 id="newsHead">What you’ve heard</h3>
   <ul id="bookNews"></ul>
   <ul id="bookFound"></ul>
+  <h3 id="postHead">The post</h3>
+  <p id="postNow"></p>
+  <ul id="bookPost"></ul>
+  <p><button id="bPost" hidden>Carry the post again</button></p>
   <h3 id="leafHead">Commander Thripp’s journal</h3>
   <ul id="bookLeaves"></ul>
   <h3 id="leafHead2">The chapel book</h3>
@@ -261,6 +266,7 @@
 <script src="calls.js"></script>
 <script src="omens.js"></script>
 <script src="squall.js"></script>
+<script src="post.js"></script>
 <script src="talk.js"></script>
 <script src="passages.js"></script>
 <script src="quests.js"></script>

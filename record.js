@@ -31,6 +31,8 @@ const MARKS = [
   { id: 'boat', name: 'The lifeboat', how: 'Pay for all of it, in Deliveries.', won: t => t && t.funded },
   { id: 'finds', name: 'Nothing left to find', how: 'Find everything there is, in Explore.', far: () => [F.count(), F.FINDS.length] },
   { id: 'pages2', name: 'The whole pilot book', how: 'Pass every place that has a page in it.', far: () => [window.Pilot.count(), window.Pilot.PAGES.length] },
+  { id: 'post', name: 'The post', how: 'Deliver every letter, in Explore.', far: () => [window.Post.count(), window.Post.TOTAL] },
+  { id: 'post2', name: 'Read out loud', how: 'Have every letter read to you, by finding your own way with it.', far: () => [window.Post.book.read.length, window.Post.TOTAL] },
   { id: 'odd', name: 'You’ve stopped asking', how: 'Meet everything that can’t be explained.', far: () => [O.count(), O.OMENS.length] }
 ];
 const won = (m, t) => m.far ? (([n, all]) => n >= all)(m.far()) : !!m.won(t);
