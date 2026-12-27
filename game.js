@@ -731,7 +731,14 @@ function onGallery(Z) {
   for (const l of Keep.lights(w, now)) Z.lights.push({ p: [l.x * M, l.y * M, l.z], c: l.c, k: l.k, r: l.far ? 9 : 5, soft: 200 }); return Z;
 }
 let watchSaid = 0;
-function tellWatch(text, secs = 9) { $('keepSays').textContent = text; watchSaid = now + secs; }
+function tellWatch(text, secs = 9) { put('keepSays', text); watchSaid = now + secs; }
+/* what to do next, when nobody's said anything lately. Once you've kept a night, it only speaks up about a ship in danger or the clockwork */
+function watchAdvice(w, v) {
+  if (w.auto || w.over || w.odd) return ''; const at = q => whereabouts(bearing(...Keep.HERE, q.x, q.y)), bad = w.boats.find(q => q.bad && q.late && q.state === 'going' && Keep.near(w, q));
+  if (bad) return w.lamp && Keep.beam(w, az) === bad ? 'Hold the lamp on her until she turns.' : `Look ${at(bad)}, and shine the lamp on her until she turns.`;
+  if (Keep.out(w)) return 'The light’s out. Press Wind the light.'; if (w.wound < 22) return 'Press Wind the light, before it stops.';
+  if (Keep.kept()) return ''; if (v && !v.log) return 'Press Write her down while you’re looking at her.'; const q = w.boats.find(q => !q.log && q.state !== 'aground' && Keep.near(w, q)); return q ? `There’s a light ${at(q)}, and it isn’t in the log yet. Look at it.` : '';
+}
 /* a page, on the same card the stories use */
 function watchPage(head, when, text, buttons) {
   const T = $('taleText'), A = $('taleGo'); telling = true; T.innerHTML = A.innerHTML = ''; $('tale').classList.remove('leaf'); $('taleNote').hidden = true; $('taleName').textContent = head; $('taleWhen').textContent = when; for (const s of text) { const e = document.createElement('p'); e.textContent = s; T.append(e); }
@@ -754,7 +761,7 @@ function keeping(dt) {
 }
 function showWatch() {
   const w = G.watch, T = w.tally, v = Keep.sight(w, az, perPx() * vw * 0.03), n = T.right + T.wrong; put('keepClock', clock(G.hours)); put('keepHow', v ? v.log ? `${Keep.KINDS[v.kind].name[0].toUpperCase()}${Keep.KINDS[v.kind].name.slice(1)}, ${v.d.toFixed(1)} miles. She’s in the log.` : `A light, ${v.d.toFixed(1)} miles. She isn’t in the log yet.` : n ? `${n} in the log.` : 'Nothing in the log yet.');
-  $('bWrite').disabled = !v || !!v.log; $('bWind').firstElementChild.style.transform = `scaleX(${(w.wound / Keep.WIND).toFixed(3)})`; $('bWind').classList.toggle('low', w.wound < 22); $('bBlow').disabled = w.horn > 0; $('bShine').setAttribute('aria-pressed', w.lamp); if (now > watchSaid && $('keepAsk').hidden && $('keepSays').textContent) $('keepSays').textContent = '';
+  $('bWrite').disabled = !v || !!v.log; $('bWind').firstElementChild.style.transform = `scaleX(${(w.wound / Keep.WIND).toFixed(3)})`; $('bWind').classList.toggle('low', w.wound < 22); $('bBlow').disabled = w.horn > 0; $('bShine').setAttribute('aria-pressed', w.lamp); if (now > watchSaid && $('keepAsk').hidden) put('keepSays', watchAdvice(w, v));
 }
 function shine_(on) { const w = G.watch; if (!w || w.over || telling) return; w.lamp = on; stirred = now; window.Sound.pencil(); showWatch(); }
 function windUp() { const w = G.watch; if (!w || w.over || telling) return; const was = Keep.out(w); Keep.wind(w); window.Sound.call('crackle', 0, 0.5); tellWatch(was ? 'It takes a minute to get going again. There. It’s lit.' : 'You wind the weight up to the top.', 5); showWatch(); }
@@ -774,7 +781,7 @@ function dawn() {
   const w = G.watch, T = w.tally, r = Keep.settle(w), n = Keep.night(w.id), text = []; Keep.WARD.out = 0; w.lamp = false; $('keep').hidden = true; setGlass(false); showWatches();
   G.hours = 32.35; az = 122; pitch = 4; lock = null; look(true);
   text.push('It’s gone eight o’clock, and it’s getting light. The keeper comes up with two mugs, and reads what you’ve written before he says anything.');
-  text.push(`${['No ships', 'One ship', 'Two ships', 'Three ships', 'Four ships', 'Five ships', 'Six ships', 'Seven ships', 'Eight ships', 'Nine ships', 'Ten ships'][T.ships] || `${T.ships} ships`} came by. ${T.hit ? `${some(T.hit, 'ship').replace(/^o/, 'O')} touched the rocks.` : 'Nobody touched the rocks.'} ${w.dark ? `The light was out for ${Math.max(1, Math.round(w.dark * 600 / w.long))} minutes.` : 'The light never stopped.'} ${T.right === T.ships && !T.wrong ? 'Every one of them’s in the log, and put down right.' : `You put ${T.right} of them down right.`}`);
+  text.push(`${['No ships', 'One ship', 'Two ships', 'Three ships', 'Four ships', 'Five ships', 'Six ships', 'Seven ships', 'Eight ships', 'Nine ships', 'Ten ships'][T.ships] || `${T.ships} ships`} came by. ${T.hit ? `${['', 'One ship', 'Two ships', 'Three ships', 'Four ships', 'Five ships'][T.hit] || `${T.hit} ships`} touched the rocks.` : 'Nobody touched the rocks.'} ${w.dark ? `The light was out for ${Math.max(1, Math.round(w.dark * 600 / w.long))} minutes.` : 'The light never stopped.'} ${T.right === T.ships && !T.wrong ? 'Every one of them’s in the log, and put down right.' : T.right ? `You put ${T.right} of them down right.` : T.wrong ? 'You didn’t put any of them down right.' : 'You didn’t write any of them down.'}`);
   text.push(r.own ? `★ ${Keep.GOALS.filter((_, i) => r.won[i]).join('. ★ ')}`.replace(/^★ $/, 'No stars tonight. There’ll be other nights.') : 'You had it done for you tonight, so there are no stars. Keep the watch yourself, and he’ll show you what the old logbook says for the same date.');
   if (r.own) text.push(`He turns the old logbook round, so you can read it. “${n.log}”`); const got = Record.news(Record.check()); if (got) text.push(got);
   const i = Keep.NIGHTS.indexOf(n), k = Keep.NIGHTS[i + 1]; watchPage(T.hit ? 'Morning' : 'Morning, and all’s well', `Ward Rock, ${clock(G.hours)}`, text, [...(k ? [[`Go on to “${k.name}”`, () => { dip(); openWatch(k.id); }, 'solid']] : []), ['Keep this night again', () => { dip(); openWatch(n.id); }], ['Finish', toTitle, k ? 'slight' : 'solid']]);
