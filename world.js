@@ -66,15 +66,16 @@ const INLETS = [
 const HARBOUR = { x: 8.74, y: 5.36 };
 /* the two piers at Port Merrin, shore end first. They're solid: see through() and pier() */
 const PIERS = [[[8.44, 5.61], [8.413, 5.19]], [[8.985, 5.172], [8.516, 5.067]]];
-const beside = (x, y, [a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); };
+const beside = (x, y, p) => { const a = p[0], b = p[1]; const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); };
 /* how far you are from the nearer pier */
-const offPier = (x, y) => Math.min(...PIERS.map(p => beside(x, y, p)));
+const offPier = (x, y) => Math.min(beside(x, y, PIERS[0]), beside(x, y, PIERS[1]));
 /* which pier a straight line runs into, or -1 */
 const through = (x0, y0, x1, y1) => PIERS.findIndex(([a, b]) => { const s = (px, py, qx, qy, rx, ry) => Math.sign((qx - px) * (ry - py) - (qy - py) * (rx - px)); return s(x0, y0, x1, y1, ...a) !== s(x0, y0, x1, y1, ...b) && s(...a, ...b, x0, y0) !== s(...a, ...b, x1, y1); });
 /* which pier you're touching, or -1 */
 const pier = (x, y) => PIERS.findIndex(p => beside(x, y, p) < 0.0065);
 
-function local(o, x, y) { const c = Math.cos(o.rot * D2R), s = Math.sin(o.rot * D2R), dx = x - o.x, dy = y - o.y; return [dx * c + dy * s, -dx * s + dy * c]; }
+for (const o of [...ISLES, ...SHOALS, ...INLETS]) { o.c = Math.cos(o.rot * D2R); o.s = Math.sin(o.rot * D2R); }
+function local(o, x, y) { const c = o.c, s = o.s, dx = x - o.x, dy = y - o.y; return [dx * c + dy * s, -dx * s + dy * c]; }
 
 function elevation(x, y) {
   let e = -44 - 26 * fbm(x * 0.55 + 3, y * 0.55, 3, 11) - 9 * fbm(x * 2.2, y * 2.2, 2, 21);
@@ -84,6 +85,8 @@ function elevation(x, y) {
     const mr = Math.min(o.rx, o.ry), far = Math.max(o.rx, o.ry) + 0.9;
     if (Math.abs(x - o.x) > far || Math.abs(y - o.y) > far) continue;
     const wf = 1.25 / Math.max(0.16, mr), wa = mr * (mr > 0.25 ? 0.8 : 0.45);
+    /* too far off to be any higher than the sea floor, however the noise falls: 0.94 is as big as four octaves get */
+    const low = (Math.hypot(x - o.x, y - o.y) - wa * 1.34) / Math.max(o.rx, o.ry); if (low > 1 && (1 - low) * mr * (mr < 0.2 ? 150 : 95) < e) continue;
     const wx = x + wa * fbm(x * wf, y * wf, 4, 31), wy = y + wa * fbm(x * wf + 40, y * wf, 4, 37);
     const [u, v] = local(o, wx, wy), d = Math.hypot(u / o.rx, v / o.ry), s = (1 - d) * mr;
     let h;
@@ -99,6 +102,7 @@ function elevation(x, y) {
     const d = Math.hypot(u / o.l, v / o.w); if (d < 3) e = Math.min(e, -9 + 34 * Math.max(0, d - 0.55) ** 1.3 * (o.w / 0.1) * (1 + e / 60));
   }
   for (const o of SHOALS) {
+    if (Math.hypot(x - o.x, y - o.y) > 2.4 * Math.max(o.rx, o.ry) + 0.13) continue;      // the noise moves it 0.124 at most
     const [u, v] = local(o, x + 0.1 * fbm(x * 3, y * 3, 3, 61), y + 0.1 * fbm(x * 3 + 9, y * 3, 3, 67));
     const d = Math.hypot(u / o.rx, v / o.ry); if (d > 2.4) continue;
     const h = o.top - 26 * Math.pow(Math.max(0, d - 0.45), 1.5) + 1.3 * fbm(x * 8, y * 8, 2, 71);
@@ -108,16 +112,16 @@ function elevation(x, y) {
   /* the bay at Enough, and a dredged way in on 050 degrees */
   const ax = Math.sin(50 * D2R), ay = Math.cos(50 * D2R), px = x - HARBOUR.x, py = y - HARBOUR.y;
   const along = px * ax + py * ay, across = px * ay - py * ax;
-  const warp = 0.1 * fbm(x * 5, y * 5, 3, 111), bay = Math.hypot((along + 0.06 + warp) / 0.3, (across + warp) / 0.25);
+  const warp = Math.abs(along) < 1 && Math.abs(across) < 1 ? 0.1 * fbm(x * 5, y * 5, 3, 111) : 0, bay = Math.hypot((along + 0.06 + warp) / 0.3, (across + warp) / 0.25);
   if (bay < 2.2) e = Math.min(e, -6 + 26 * Math.max(0, bay - 0.92) ** 1.1);
   /* a valley running up behind the quay, where the village is */
-  if (along > 0.02 && along < 1.15) {
+  if (along > 0.02 && along < 1.15 && Math.abs(across) < 1.3) {
     const side = Math.max(0, Math.abs(across + 0.05 * Math.sin(along * 9) + 0.12 * fbm(x * 4, y * 4, 3, 121)) - 0.1);
     e = Math.min(e, Math.max(2.5, (along - 0.24) * 95) + 420 * side ** 1.35 + 1500 * Math.max(0, 0.22 - along) * Math.min(1, side * 8) + 620 * Math.max(0, along - 0.62) ** 1.2);
   }
   if (along < 0 && along > -1.9) { const w = 0.2 + 0.12 * -along; e = Math.min(e, -9 - 6 * Math.min(1, -along) + 90 * Math.max(0, Math.abs(across) - w)); }
   /* the piers stand on banks of tipped rock */
-  for (const p of PIERS) { const d = beside(x, y, p); if (d < 0.06) e = Math.max(e, Math.min(-3.6, -3.6 - 520 * (d - 0.014))); }
+  if (Math.abs(px) < 0.6 && Math.abs(py) < 0.6) for (const p of PIERS) { const d = beside(x, y, p); if (d < 0.06) e = Math.max(e, Math.min(-3.6, -3.6 - 520 * (d - 0.014))); }
   return e;
 }
 

@@ -15,6 +15,8 @@ function contour(level, from = E) {
     return id;
   };
   for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
+    /* most of the sheet is all above or all below: look at the four corners directly, away from the edges */
+    if (i > 0 && j > 0 && i < NX && j < NY) { const k = (j - 1) * NX + i - 1, o = from[k] > level; if (o === from[k + 1] > level && o === from[k + NX] > level && o === from[k + NX + 1] > level) continue; }
     const a = at(i, j) > level, b = at(i + 1, j) > level, c = at(i + 1, j + 1) > level, d = at(i, j + 1) > level, n = a | b << 1 | c << 2 | d << 3;
     if (!n || n === 15) continue;
     const S = () => cut(i, j, i + 1, j), Ea = () => cut(i + 1, j, i + 1, j + 1), N = () => cut(i, j + 1, i + 1, j + 1), We = () => cut(i, j, i, j + 1);
