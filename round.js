@@ -114,6 +114,7 @@ function land(T, at, hours, leg) {
   const here = T.waiting.filter(j => j.from === at); for (const j of here) { if (T.aboard.length >= HOLD(T)) { news.push({ t: `There’s no room on board for ${thing(j)}. Come back when you’ve delivered something.` }); continue; } T.waiting = T.waiting.filter(k => k !== j); T.aboard.push(j); news.push({ t: `Collected ${thing(j)}. Next: ${j.live ? 'take' : 'deliver'} to ${nm(j.to)}${j.by ? ` by ${clock(j.by)}` : ''}.` }); }
   if (leg.saved) { if (leg.saved.pay) earn(leg.saved.pay); news.push({ t: leg.saved.text, pay: leg.saved.pay, sub: leg.saved.own ? 'They paid you more because you’d found your own way.' : '' }); }
   /* finding your own way pays a little more each time you do it running */
+  if (leg.faced) { earn(6); news.push({ t: 'You met the squall bow first, and everything’s dry. They’ve heard, and they’ve added something for it.', pay: 6 }); }
   T.own = leg.own ? (T.own || 0) + 1 : leg.miles > 1 ? 0 : T.own || 0; if (leg.own) { const n = Math.min(10, BONUS + T.own - 1); earn(n); news.push({ t: `You found your own way here, without the autopilot.${T.own > 1 ? ` That’s ${T.own < 7 ? WORD(T.own) : T.own} times running.` : ''}`, pay: n }); }
   if (T.night && T.notices.length < 2 && Math.random() < 0.18) { const t = P.troubles('enough').find(q => !T.notices.some(o => o.id === q.id)); if (t) { T.notices = [...T.notices, t]; news.push({ t: `Warning for sailors: ${t.text}` }); } }
   if (!news.length) news.push({ t: 'You had nothing to deliver or collect here.' });

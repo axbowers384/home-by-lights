@@ -1,7 +1,7 @@
 /* game.js: the boat, the sight, the strip, the pencil and the way home. */
 {
 'use strict';
-const { W, H, D2R, LIGHTS, PLACES, elevAt, bearing, dist, norm360, shine, reach, stream, tonight, through, pier, HARBOUR, M, dock, way, room } = window.World, P = window.Passages, R = window.Round, Q = window.Quests, { Life, Air, Finds, Talk, Calls, Omens, Story } = window, { HOUSE } = window.Props;
+const { W, H, D2R, LIGHTS, PLACES, elevAt, bearing, dist, norm360, shine, reach, stream, tonight, through, pier, HARBOUR, M, dock, way, room } = window.World, P = window.Passages, R = window.Round, Q = window.Quests, { Life, Air, Finds, Talk, Squall, Calls, Omens, Story } = window, { HOUSE } = window.Props;
 const $ = id => document.getElementById(id), ship = $('ship');
 const SPEED = [0, 4, 8], EYE = 2.5, RUSH = 20, PXS = 15;         // knots; metres; how fast the clock runs under way; strip pixels a second
 const Prefs = window.Prefs; let calm = Prefs.still();          // calm: nothing sways or drifts. It can change while you play, so tick asks each frame
@@ -68,6 +68,7 @@ function advice() {
   if (pending) return `Now find the light with the same pattern in the list and choose it. Your bearing was ${deg(pending.b)}.`;
   const live = G.lines.filter(l => !l.used && l.fade > 0.35), front = K[13].k > 0.1 && K[14].k > 0.1, to = nm(bound.id), tap = TAP.toLowerCase();
   if (helping() && !danger) return G.auto ? `The autopilot is taking you to ${G.story ? where() : 'whoever’s out there'}.` : 'Steer for the marker. Slow down when you’re close.';
+  if (G.squall && !danger) { const q = G.squall, on = Squall.off(G) <= 40; return q.t < Squall.HIT ? on ? 'Your bow’s towards it. Hold on.' : `The squall’s coming from the south-west, ${whereabouts(q.from)}. Turn the bow into it.` : q.fell ? 'It’s passing over you.' : on ? 'You’re taking it on the bow. Hold her there.' : 'The sea’s coming aboard. Turn the bow into it.'; }
   if (G.auto) return `The autopilot is taking you to ${where()}. You’ll arrive at about ${clock(G.hours + window.Route.length(G.x, G.y, G.way) / SPEED[2])}.`;
   if (danger) return danger.stopped ? `The boat has stopped, because there’s land ${metres(danger.d)} ahead. Press Turn away from land.` : `There’s land ${metres(danger.d)} ahead. Turn ${danger.side < 0 ? 'left' : 'right'}.`;
   const e = entry(); if (e) {
@@ -440,13 +441,27 @@ function helpThem() {
 $('bCall').addEventListener('click', helpThem);
 /* things nobody can explain (omens.js) */
 const rough = () => wx.rough === undefined ? 0 : wx.rough;
+/* a squall (squall.js). Turning into it by the button puts you back on the course you had when it's gone by */
+function squalls(dt) {
+  if (!Prefs.v.squalls && !G.squall) return;
+  const n = Squall.watch(G, dt, wx, !!(G.call || G.omen || danger || G.near || G.inn || pending || oddNow || (G.free && Finds.near.d < 0.7)), G.free ? 9 : dist(G.x, G.y, ...way(bound.id).end)); wx = Squall.weather(G, wx, G.look.cover, (G.fallen || 0) > 0.3 || G.look.frost > 0.6); if (!n) return; stirred = now;
+  if (n.warn) { hideFound(); setGlass(false); window.Sound.call('rumble', Math.sin(turn(az, G.squall.from) * D2R) * 0.8, 0.8); say(Squall.off(G) < 25 ? 'The stars are going out ahead of you. It’s a squall. Your bow’s towards it already, so hold on.' : `The stars are going out in the south-west, ${whereabouts(G.squall.from)}. It’s a squall. Turn the bow into it.`, Squall.HIT); }
+  if (n.hit === false) say('It’s caught you on the side, and the sea’s come aboard.', 10);
+  if (n.end) {
+    const b = G.back; G.back = null; say(n.good ? 'It’s gone by. The lights are coming back, one at a time.' : 'It’s gone by. It took eight minutes to pump the water out.', 9);
+    if (b && !G.auto) { if (b.auto) autopilot(true); else if (b.plotted && G.dr) plot(); else { G.want = b.want; engine(b.throttle || 2); } }
+  }
+  goalNow(); hintNow();
+}
+function faceIt() { const q = G.squall; if (!q || G.phase !== 'sail') return; if (!G.back) G.back = { auto: G.auto, plotted: G.plotted, want: G.want, throttle: G.throttle }; helm(q.from); az = q.from; pitch = 3; lock = null; engine(1); stirred = now; note = null; say('You’re turning into it.', 6); goalNow(); }
+$('bFace').addEventListener('click', faceIt);
 function omens(dt) {
   if (!Prefs.v.odd && !G.story && !G.omen) return;
-  const n = Omens.watch(G, { dt, vis: wx.vis, rough: rough(), cloud: 1 - (wx.cover === undefined ? G.look.cover : wx.cover), lights: K.reduce((a, q) => a + (q.k > 0.2), 0), busy: !!G.call || !!danger || !!G.near || foundUntil > 0 || !!pending || oddNow || (G.free && Finds.near.d < 0.7), left: G.free ? 9 : dist(G.x, G.y, ...way(bound.id).end), where: whereabouts }); if (!n) return;
+  const n = Omens.watch(G, { dt, vis: wx.vis, rough: rough(), cloud: 1 - (wx.cover === undefined ? G.look.cover : wx.cover), lights: K.reduce((a, q) => a + (q.k > 0.2), 0), busy: !!G.squall || !!G.call || !!danger || !!G.near || foundUntil > 0 || !!pending || oddNow || (G.free && Finds.near.d < 0.7), left: G.free ? 9 : dist(G.x, G.y, ...way(bound.id).end), where: whereabouts }); if (!n) return;
   if (n.say) { stirred = now; say(n.say, n.secs); } if (n.end && n.fresh && !G.story) card(n.end.name, n.end.text, `It’s in your logbook, with ${Omens.count() === 1 ? 'nothing else like it yet' : `${Omens.count() - 1} other${Omens.count() > 2 ? 's' : ''} like it`}.`);
 }
 function callers() {
-  if (!Prefs.v.help && !G.story && !G.call) return;
+  if ((G.squall || !Prefs.v.help) && !G.story && !G.call) return;
   const n = Calls.watch(G, G.free ? null : way(bound.id).end, helping()); if (!n) return; stirred = now;
   if (n.seen) say(n.seen.hail.replace('{where}', whereabouts(bearing(G.x, G.y, G.call.x, G.call.y))), 16); if (n.gone) { G.help = 0; say(R.funded(G.round) ? 'The lifeboat’s reached them. They’ll be all right.' : 'Another boat has reached them. They’ll be all right.', 9); }
   if (n.met) {
@@ -455,7 +470,7 @@ function callers() {
   }
   goalNow(); hintNow(); chart.touch();
 }
-function wayIn() { const c = G.call && G.call.state === 'seen' && !danger; $('bCall').hidden = !c || !!G.story; if (c) put('bCall', helping() ? 'Carry on without them' : 'Go to them'); const e = !danger && !G.auto && !G.inn && !G.pilot && entry(); $('bNudge').hidden = !danger && !e; put('bNudge', danger ? 'Turn away from land' : e && e.last ? 'Steer for the landing' : 'Steer for the way in'); }
+function wayIn() { $('bFace').hidden = !(G.phase === 'sail' && Squall.near(G) && Squall.off(G) > 12 && Math.abs(turn(G.want, G.squall.from)) > 12); const c = G.call && G.call.state === 'seen' && !danger; $('bCall').hidden = !c || !!G.story; if (c) put('bCall', helping() ? 'Carry on without them' : 'Go to them'); const e = !danger && !G.auto && !G.inn && !G.pilot && entry(); $('bNudge').hidden = !danger && !e; put('bNudge', danger ? 'Turn away from land' : e && e.last ? 'Steer for the landing' : 'Steer for the way in'); }
 function sayOffer() { const q = next.quest && Q.of(next); aims('aims', q && Q.goals(q)); $('brief').textContent = q ? q.text : next.story ? Story.leg(next.story).name : P.brief(next); $('outlook').textContent = next.story ? Story.leg(next.story).tease : P.outlook(next); showMix(); }
 function showOffer() { sayOffer(); G = Object.assign(fresh(), { to: next.to, sky: next.sky, wx: next.wx, look: next.look, hours: next.hours, by: next.by, tide: next.tide, fallen: next.fallen || 0 }); setNight(G); look(true); }
 /* what there is to win on a challenge, and what you've won: ticked if it's yours already, or if you did it just now */
@@ -495,7 +510,7 @@ function castOff(auto) {
 }
 function tieUp(p) {
   const T = G.round; engine(0); G.course = null; G.track.push([G.x, G.y]); arrivedAt = now; log[p.id] = (log[p.id] || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(log)); } catch (e) {} pending && cancelNaming();
-  R.land(T, p.id, G.hours, { miles: G.run, touched: G.aground, vis: wx.vis, fallen: G.fallen || 0, own: !G.helped && G.run > 1, saved: Calls.home(G) }); hideFound(); const G0 = G, wx0 = wx; atQuay(T, BERTH * 1000 + 100);
+  R.land(T, p.id, G.hours, { miles: G.run, touched: G.aground, vis: wx.vis, fallen: G.fallen || 0, own: !G.helped && G.run > 1, faced: G.faced, saved: Calls.home(G) }); hideFound(); const G0 = G, wx0 = wx; atQuay(T, BERTH * 1000 + 100);
   const got = Record.news(Record.arrive(G0, wx0, R.funded(T))); if (got) { const n = document.createElement('p'); n.textContent = got; $('quayNews').append(n); }
 }
 /* ---------- exploring: no job, no deadline, and things to find (finds.js knows what and where) ---------- */
@@ -520,7 +535,7 @@ function roaming() {
 /* a page of the old pilot book (pilot.js), on a quiet stretch */
 function pilotBook(dt) {
   if (G.pilot || G.story || !Prefs.v.pages) return; const knows = G.auto || G.free || !!(G.dr && dist(...G.dr, G.x, G.y) < 0.3);
-  const p = window.Pilot.watch(G, dt, knows, !!(G.call || G.omen || danger || G.near || G.inn || pending || oddNow || desk || foundUntil > 0 || (G.free && Finds.near.d < 0.6) || (note && now < note.until))); if (!p) return;
+  const p = window.Pilot.watch(G, dt, knows, !!(G.squall || G.call || G.omen || danger || G.near || G.inn || pending || oddNow || desk || foundUntil > 0 || (G.free && Finds.near.d < 0.6) || (note && now < note.until))); if (!p) return;
   card(p.name, p.text, 'From the pilot book. Every page you’ve had is under Record.'); $('found').classList.add('page'); foundUntil = now + 20;
 }
 function card(name, text, foot) { $('found').classList.remove('page'); $('foundName').textContent = name; $('foundText').textContent = text; $('foundCount').textContent = foot; $('found').hidden = false; foundUntil = now + 30; stirred = now; window.Sound.pencil(); }
@@ -690,7 +705,7 @@ let swift = false, swiftPref = null; try { swiftPref = localStorage.getItem('eno
 function setSwift(v, by) { if (by) { swiftPref = v ? '1' : '0'; try { localStorage.setItem('enough.swift', swiftPref); } catch (e) {} } swift = v; $('bSwift').setAttribute('aria-pressed', v); $('bSwift').textContent = v ? 'Time: fast' : 'Time: normal'; }
 $('bSwift').addEventListener('click', () => { stirred = now; setSwift(!swift, true); });
 /* the clock runs fast in open water, and slows as you get near anything, so there's time to steer. It slows for the last mile to the harbour you're bound for, too */
-const hurry = () => { const f = Math.min(1, Math.max(0, (room(G.x, G.y) - 70) / 580)); const near = G.free ? Math.min(Finds.slow(), G.auto || !G.left ? 1 : Math.min(1, Math.max(0, (dist(G.x, G.y, ...way(bound.id).end) - 0.3) / 0.6))) : G.auto || G.pilot || !G.left ? 1 : Math.min(1, Math.max(0, (dist(G.x, G.y, ...way(bound.id).end) - 0.55) / 0.8)); return 5 + (RUSH - 5) * Math.min(near, Calls.slow(G), G.omen ? G.omen.id === 'ship' ? 0 : 0.25 : 1, f * f * (3 - 2 * f)) + (swift ? BRISK * easy() : 0); };
+const hurry = () => { const f = Math.min(1, Math.max(0, (room(G.x, G.y) - 70) / 580)); const near = G.free ? Math.min(Finds.slow(), G.auto || !G.left ? 1 : Math.min(1, Math.max(0, (dist(G.x, G.y, ...way(bound.id).end) - 0.3) / 0.6))) : G.auto || G.pilot || !G.left ? 1 : Math.min(1, Math.max(0, (dist(G.x, G.y, ...way(bound.id).end) - 0.55) / 0.8)); return 5 + (RUSH - 5) * Math.min(near, Calls.slow(G), G.omen ? G.omen.id === 'ship' ? 0 : 0.25 : 1, G.squall ? 0 : 1, f * f * (3 - 2 * f)) + (swift && !G.squall ? BRISK * easy() : 0); };
 /* how far you could go in a direction before running out of water, in metres */
 function clearFor(b, max) { const s = Math.sin(b * D2R) / M, c = Math.cos(b * D2R) / M, need = Math.min(17, room(G.x, G.y) * 0.9); for (let d = 8; d < max; d += 8) if (room(G.x + s * d, G.y + c * d) < need) return d; return Infinity; }
 /* keep a look-out ahead. Warn in good time, and stop short of the shore rather than run into it */
@@ -720,7 +735,7 @@ function sail(dt) {
   const s = Math.sin(G.heading * D2R), c = Math.cos(G.heading * D2R), run = G.speed * dh, [u, v] = drift();
   offX += G.speed * 0.9 * dt * s; offY += G.speed * 0.9 * dt * c; G.run += run; let nx = G.x + s * run + u * dh, ny = G.y + c * run + v * dh, slid = null;
   if (nx < 0.06 || ny < 0.06 || nx > W - 0.06 || ny > H - 0.06) { nx = Math.min(W - 0.06, Math.max(0.06, nx)); ny = Math.min(H - 0.06, Math.max(0.06, ny)); if (G.throttle) { engine(0); G.speed = 0; G.course = null; say('That’s the edge of the chart. There’s nothing drawn past here. Turn round.', 9); } }
-  callers(); wx = P.weather(G.wx, G.run); omens(dt); pilotBook(dt); if (!G.turned && wx.f > 0.25) { G.turned = 1; if (G.wx.turn) say(G.wx.turn, 10); }
+  callers(); wx = P.weather(G.wx, G.run); squalls(dt); omens(dt); pilotBook(dt); if (!G.turned && wx.f > 0.25) { G.turned = 1; if (G.wx.turn) say(G.wx.turn, 10); }
   if (wx.rain > 0.2) G.fallen = Math.max(0, (G.fallen || 0) - dt * 0.03);
   if (wx.snow > 0.1) G.fallen = Math.min(0.9, (G.fallen || 0) + dt * 0.02 * wx.snow);
   if ((room(nx, ny) < 9 && room(nx, ny) <= room(G.x, G.y)) || through(G.x, G.y, nx, ny) >= 0) { const q = shove(dt, nx, ny); slid = [q[0] - G.x, q[1] - G.y];[nx, ny] = q; }
