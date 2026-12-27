@@ -63,12 +63,12 @@ function watch(G, end, going) {
 function finish(G) { G.call = null; G.callAt = G.free ? G.run + roll(4, 8) : 0; }
 /* tied up with somebody in tow. own: you found your own way with them. Gives what to say and what they pay */
 function home(G) {
-  const c = G.call; if (!c) return null; const p = who(c.id), towed = c.state === 'tow', own = !G.helped; finish(G); if (SOUGHT.includes(p)) return null; if (!towed) return { name: p.name, text: 'Whoever sent up that signal is safe. Another boat got to them.', pay: 0 };
-  book.met = [...book.met.filter(i => i !== p.id), p.id]; book.n++; try { localStorage.setItem(KEY, JSON.stringify(book)); } catch (e) {} return { name: p.name, text: p.home, pay: own ? 30 : 18, own };
+  const c = G.call; if (!c) return null; const p = who(c.id), towed = c.state === 'tow', own = !G.helped; finish(G); if (SOUGHT.includes(p)) return null; if (!towed) return { name: p.name, text: window.Round.funded(G.round) ? 'Whoever sent up that signal is safe. The lifeboat got to them.' : 'Whoever sent up that signal is safe. Another boat got to them.', pay: 0 };
+  book.met = [...book.met.filter(i => i !== p.id), p.id]; book.n++; try { localStorage.setItem(KEY, JSON.stringify(book)); } catch (e) {} return { name: p.name, text: p.home, pay: (own ? 30 : 18) + (G.round && G.round.gear.tow ? 10 : 0), own };
 }
 /* the clock runs slowly when you're close, so you don't go past them */
 const slow = G => { const c = G.call; return !c || c.state !== 'seen' ? 1 : Math.min(1, Math.max(0, (dist(G.x, G.y, c.x, c.y) - 0.12) / 0.4)); };
-const drag = G => G.call && G.call.state === 'tow' && !G.story ? 0.78 : 1;
+const drag = G => G.call && G.call.state === 'tow' && !G.story && !(G.round && G.round.gear.tow) ? 0.78 : 1;
 
 /* ---------- what it looks like ---------- */
 KINDS.skiff = () => [part('body', k => {

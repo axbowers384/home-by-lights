@@ -76,6 +76,8 @@ function call(kind, pan, v) {
   if (kind === 'whale') { noise(1.5, 1500, 0.5, 0.55 * v, hit(0.07), { type: 'lowpass', to: 380, pan, into: A.outside }); noise(1.0, 2600, 0.6, 0.12 * v, hit(0.05), { pan, into: A.outside }); noise(0.9, 300, 0.8, 0.30 * v, hit(0.3), { at: 1.5, to: 620, pan, into: A.outside }); return; }
   /* a flare: a pop a long way off, and a hiss */
   if (kind === 'flare') { noise(0.35, 700, 0.6, 0.55 * v, hit(0.006), { type: 'lowpass', to: 160, pan, into: A.outside }); noise(2.6, 3200, 0.8, 0.05 * v, hit(0.5), { at: 0.2, to: 1800, pan, into: A.outside }); return; }
+  /* your own horn, and one a very long way off */
+  if (kind === 'honk' || kind === 'farhorn') { const p = A.ctx.createStereoPanner(), f = A.filt('lowpass', kind === 'honk' ? 1100 : 210); p.pan.value = pan; f.connect(p); p.connect(kind === 'honk' ? A.out : A.outside); blast(kind === 'honk' ? [[196, .5], [247, .35]] : [[73, .6], [92.5, .4]], kind === 'honk' ? 1.1 : 4.5, f, 0.2 * v); return; }
   /* something moving a long way down; three knocks on the hull; a boom from the sky; sparks; a great many wings */
   if (kind === 'rumble') { for (const [f, k] of [[31, .5], [43, .34], [58, .16]]) { const o = A.ctx.createOscillator(), g = A.gain(0); o.type = 'triangle'; o.frequency.setValueAtTime(f * 1.12, t); o.frequency.linearRampToValueAtTime(f * 0.86, t + 8); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k * v, t + 3.4); g.gain.linearRampToValueAtTime(0, t + 8.4); o.connect(g); g.connect(A.out); o.start(t); o.stop(t + 8.5); } noise(7.5, 90, 0.7, 0.5 * v, hit(3), { type: 'lowpass' }); return; }
   if (kind === 'knock') { for (let i = 0; i < 3; i++) { noise(0.16, 210, 2.2, 1.1 * v, hit(0.004), { type: 'lowpass', at: i * 0.62, pan }); noise(0.05, 760, 3, 0.22 * v, hit(0.002), { at: i * 0.62, pan }); } return; }
@@ -103,5 +105,5 @@ const pencil = () => noise(0.42, 3400, 1.1, 0.10, (g, t, v, d) => { g.setValueAt
 const gravel = () => { for (let i = 0; i < 5; i++) setTimeout(() => noise(0.5, 180 + Math.random() * 500, 0.8, 0.9, (g, t, v, d) => { g.setValueAtTime(v * Math.random(), t); g.exponentialRampToValueAtTime(0.001, t + d); }), i * 190); };
 /* alongside: the fender takes it, and things are put down on the planks */
 const bumpUp = () => { noise(0.22, 210, 1.2, 0.5, hit(0.01), { type: 'lowpass' }); noise(0.30, 480, 3, 0.10, hit(0.05), { at: 0.12 }); }, putDown = () => { noise(0.12, 260, 1.4, 0.35, hit(0.006), { type: 'lowpass', pan: 0.35 }); noise(0.05, 1300, 2, 0.05, hit(0.004), { pan: 0.35 }); };
-window.Sound = { call, toll, start, fade, tick, pencil, gravel, bumpUp, putDown, ready: () => !!A, node: () => A && { ctx: A.ctx, out: A.out }, build: c => (A = build(c)) };
+window.Sound = { call, toll, toot: b => A && toot(b), start, fade, tick, pencil, gravel, bumpUp, putDown, ready: () => !!A, node: () => A && { ctx: A.ctx, out: A.out }, build: c => (A = build(c)) };
 })();

@@ -119,5 +119,5 @@ $('bOff').addEventListener('click', () => { set.on = !set.on; if (set.on) window
 $('bAir').addEventListener('click', () => show(!open)); $('bShut').addEventListener('click', () => { show(false); $('bAir').focus(); });
 $('wireless').addEventListener('keydown', e => { if (e.key === 'Escape') { show(false); $('bAir').focus(); } e.stopPropagation(); });
 face();
-window.Radio = { tapped: () => heardFor > 5, STATIONS, tick, tune, show, playing, programme, get open() { return open; }, get on() { return set.on; }, get asked() { return asked; }, beacon: () => set.on && near().id === 'beacon' && clean(near()) > 0.5 && goal === null, forecast: t => { if ($('forecast').textContent !== t) $('forecast').textContent = t; }, get set() { return set; }, get R() { return R; } };
+window.Radio = { tapped: () => heardFor > 5, STATIONS, tick, tune, show, playing, programme, get open() { return open; }, get on() { return set.on; }, get asked() { return asked; }, beacon: () => set.on && near().id === 'beacon' && clean(near()) > 0.5 && goal === null, get set() { return set; }, get R() { return R; } };
 })();
