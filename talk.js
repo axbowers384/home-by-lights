@@ -219,7 +219,7 @@ Object.assign(PEOPLE, {
   }
 });
 /* is there anybody there? Nobody meets you on Ward Rock until the story (story.js) has been played through */
-const there = id => id !== 'ward' || !!(window.Story && window.Story.finished());
+const there = id => !(window.Story && window.Story.away(id)) && (id !== 'ward' || !!(window.Story && window.Story.finished()));
 
 const nice = a => Array.isArray(a) ? a : [a], pick = a => a[Math.floor(Math.random() * a.length)];
 const met = id => said(id + '.hello'), name = id => met(id) ? PEOPLE[id].name : PEOPLE[id].seen;

@@ -59,7 +59,7 @@
       <fieldset id="wheres" class="chips"><legend id="reached">Where to?</legend></fieldset>
       <fieldset id="nights" class="chips"><legend>Weather</legend></fieldset>
       <fieldset id="quests" class="chips"><legend id="questsHead">Choose a challenge</legend></fieldset>
-      <fieldset id="tales" class="chips"><legend id="talesHead">Go back to an earlier trip</legend></fieldset>
+      <fieldset id="tales" class="chips"><legend id="talesHead">Go back to an earlier trip</legend><button id="bTome" type="button" hidden></button></fieldset>
       <div id="mixer" role="group" aria-label="Your own weather" hidden></div>
       <div id="go"><button id="bGo" class="solid" disabled>Start</button><button id="bOther">Different trip</button><button id="bLogbook">Logbook</button><button id="bChance">Randomize</button><button id="bMixed">Done mixing</button><button id="bLed" disabled>Show me how to play</button></div>
     </div>
@@ -152,7 +152,7 @@
     <li>Do the same with a second light, well off to one side. You’re where the two lines cross. Tap that point and press <b>I’m here</b>.</li>
   </ol>
   <h3>Story</h3>
-  <p><b>The Long Watch</b> is a story in eight trips, played in order. There’s always one thing to do next. Each trip has something to read on the dock, and people talk to you on the way. The autopilot can finish every trip, but there’s a page of an old journal for each one you make without it. You can go back to a trip you’ve finished to win its page.</p>
+  <p><b>The Long Watch</b> is a story in eight trips, played in order. There’s always one thing to do next. Each trip has something to read on the dock, and people talk to you on the way. The autopilot can finish every trip, but there’s a page of an old journal for each one you make without it. You can go back to a trip you’ve finished to win its page. When it’s over there’s a second story, <b>The Candle Boat</b>, in six.</p>
   <h3>Deliveries</h3>
   <p>Choose up to four jobs at a harbour, then deliver each one before its deadline. Or press <b>Choose jobs for me</b>, and you’ll be given a load that pays well and fits together. Late jobs pay half. Harbours close at midnight, and there are five nights. Your progress is saved each time you reach a harbour. You can spend your earnings on the boat at Port Merrin, Dunlin Bay and Calder Haven.</p>
   <h3>Challenges</h3>
@@ -228,6 +228,8 @@
   <ul id="bookFound"></ul>
   <h3 id="leafHead">Commander Thripp’s journal</h3>
   <ul id="bookLeaves"></ul>
+  <h3 id="leafHead2">The chapel book</h3>
+  <ul id="bookLeaves2"></ul>
   <h3 id="oddHead">What you can’t explain</h3>
   <ul id="bookOdd"></ul>
   <p id="bookTip" class="small"></p>

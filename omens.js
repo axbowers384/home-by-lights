@@ -41,8 +41,9 @@ function plan(G) {
   if (G.quest || G.pilot || G.story) return 0; const far = G.x > INNER; if (G.free) return G.run + roll(1.5, far ? 3 : 5);
   if (G.round && G.round.night === 0 && G.round.legs < 3) return 0; return Math.random() < (far ? 0.85 : 0.42) ? roll(0.7, 2.2) : 0;
 }
-function start(G, id) {
-  const q = G.omen = { id, t: 0, n: 0, shot: 0 }; if (id !== 'ship') return q;
+/* lines: what to say instead, if it's part of a story */
+function start(G, id, lines) {
+  const q = G.omen = { id, t: 0, n: 0, shot: 0, lines }; if (id !== 'ship') return q;
   q.side = Math.random() < 0.5 ? -1 : 1; q.h = G.heading; q.hd = (G.heading - q.side * 90 + 360) % 360; cross(G, q); return q;
 }
 /* the ship crosses ahead of you from one side to the other. The clock's running fast, so she's placed by where you are, or you'd be past her before you'd seen her */
@@ -57,7 +58,7 @@ function watch(G, o) {
   }
   const k = find(q.id); q.t += o.dt; if (q.id === 'ship') cross(G, q);
   if (q.t > k.long) { G.omen = null; return { end: k, fresh: note(k.id, G) }; }
-  const next = k.say[q.n]; if (next && q.t > next[0]) { q.n++; return { say: next[1].replace('{where}', q.x === undefined ? '' : o.where(bearing(G.x, G.y, q.x, q.y))), secs: (k.say[q.n] ? k.say[q.n][0] : k.long + 4) - next[0] }; } return null;
+  const say = q.lines || k.say, next = say[q.n]; if (next && q.t > next[0]) { q.n++; return { say: next[1].replace('{where}', q.x === undefined ? '' : o.where(bearing(G.x, G.y, q.x, q.y))), secs: (say[q.n] ? say[q.n][0] : k.long + 4) - next[0] }; } return null;
 }
 
 /* ---------- what it does to the world ---------- */

@@ -585,7 +585,7 @@ function showBook() {
   for (const f of Finds.FINDS) { const g = Finds.book.found[f.id]; if (!g) continue; const li = el('li', '', F); el('b', f.name, li); el('i', `${P.DAYS[g.sky]}, ${clock(g.at)}`, li); el('p', Finds.fill(f.text, f.id), li); }
   { const U = $('bookOdd'), seen = Omens.OMENS.filter(q => Omens.book[q.id]); U.innerHTML = ''; $('oddHead').hidden = !seen.length; for (const q of seen) { const g = Omens.book[q.id], li = el('li', '', U); el('b', q.name, li); el('i', `${P.DAYS[g.sky] || ''}, ${clock(g.at)}`, li); el('p', q.text, li); } }
   for (const h of news) { const li = el('li', '', N); el('p', h.text, li); if (h.left) { if (on) el('button', h.left === 2 ? 'Find the two lights' : 'Find the other light', li).addEventListener('click', () => { $('logbook').close(); ruleNext(); }); else el('i', 'Once you’ve set out, open the logbook again to rule these on the chart.', li); } }
-  { const U = $('bookLeaves'), got = Story.book.pages; U.innerHTML = ''; $('leafHead').hidden = !got.length; for (const id of got) for (const s of Story.leg(id).leaf) el('p', s, el('li', '', U)); }
+  for (const [i, u, h] of [[0, 'bookLeaves', 'leafHead'], [1, 'bookLeaves2', 'leafHead2']]) { const U = $(u), got = Story.legsOf(Story.BOOKS[i]).map(q => q.id).filter(id => Story.book.pages.includes(id)); U.innerHTML = ''; $(h).hidden = !got.length; for (const id of got) for (const s of Story.leg(id).leaf) el('p', s, el('li', '', U)); }
   $('newsHead').hidden = !news.length; $('bookTip').textContent = n === all ? '' : 'The people on the docks hear things, so land and talk to them. Some things are drawn on the chart once you’ve found them.'; const b = $('bForget'); b.hidden = !!G.free && G.phase !== 'title' || (!n && !news.length); b.textContent = 'Start a new logbook'; delete b.dataset.sure; $('logbook').showModal(); $('logbook').scrollTop = 0;
 }
 for (const id of ['bBook', 'bBook2', 'bLogbook']) $(id).addEventListener('click', showBook); $('bShutBook').addEventListener('click', () => $('logbook').close());
@@ -633,8 +633,9 @@ let telling = false, upward = false;      // reading a page; looking up at the l
 function shutTale() { telling = upward = false; Story.now = ''; $('tale').hidden = true; }
 /* on the title screen: how far you've got, and a way back to the trips you've finished */
 function showTales() {
-  const got = Story.reached().map(q => q.id), any = got.includes((document.querySelector('[name=tale]:checked') || {}).value); for (const q of Story.LEGS) { const r = $('t-' + q.id); r.parentElement.hidden = !got.includes(q.id); r.nextElementSibling.classList.toggle('got', Story.book.pages.includes(q.id)); }
-  if (!any || G.story) $('t-' + Story.next()).checked = true; ship.classList.toggle('further', Story.book.leg > 0); $('talesHead').textContent = `The Long Watch, ${Story.book.leg >= Story.TOTAL ? 'finished' : `trip ${Story.book.leg + 1} of ${Story.TOTAL}`}. ${Story.book.pages.length} of ${Story.TOTAL} pages of the journal.`;
+  const got = Story.reached().map(q => q.id), now = (document.querySelector('[name=tale]:checked') || {}).value; if (!got.includes(now) || G.story) $('t-' + Story.next()).checked = true;
+  const tome = Story.bookOf((document.querySelector('[name=tale]:checked') || {}).value), other = Story.BOOKS.find(b => b !== tome), done = Math.min(tome.n, Story.book.leg - tome.first); for (const q of Story.LEGS) { const r = $('t-' + q.id); r.parentElement.hidden = !got.includes(q.id) || Story.bookOf(q.id) !== tome; r.nextElementSibling.classList.toggle('got', Story.book.pages.includes(q.id)); }
+  ship.classList.toggle('further', Story.book.leg > 0); $('talesHead').textContent = `${tome.name}, ${done >= tome.n ? 'finished' : `trip ${done + 1} of ${tome.n}`}. ${Story.pagesOf(tome)} of ${tome.n} pages of ${tome.pages}.`; $('bTome').hidden = Story.book.leg < other.first || Story.book.leg < Story.BOOKS[1].first; $('bTome').textContent = `Go to ${other.name}`;
 }
 /* stand on the dock you'll be leaving. If you'd stopped before hearing the end of the last trip, that comes first */
 function openTale(id) {
@@ -646,15 +647,16 @@ function openTale(id) {
 /* one page at a time, with one button to go on, or a choice of things to say */
 function showTale(pages, n, said) {
   const p = pages[n], q = Story.leg(G.story), el = (tag, text, to) => { const e = document.createElement(tag); e.textContent = text; to.append(e); return e; }, T = $('taleText'), A = $('taleGo'), end = n === pages.length - 1, add = (text, f, c = '') => { const b = el('button', text, A); b.className = c; b.addEventListener('click', f); return b; };
-  telling = true; upward = !!p.up; $('tale').hidden = false; $('tale').classList.toggle('leaf', !!p.leaf); $('taleName').textContent = p.leaf ? 'From the Commander’s journal' : q.name; $('taleWhen').textContent = p.leaf ? 'You found your own way tonight, and you’re too wide awake to sleep. You read a page.' : `${P.place(G.to).name}, ${P.DAYS[G.sky]}, ${clock(G.hours)}`;
+  const tome = Story.bookOf(q.id).pages; if (p.ring && said === undefined) window.Sound.toll(P.place(G.to).bell, 1);
+  telling = true; upward = !!p.up; $('tale').hidden = false; $('tale').classList.toggle('leaf', !!p.leaf); $('taleName').textContent = p.leaf ? `From ${tome}` : q.name; $('taleWhen').textContent = p.leaf ? 'You found your own way tonight, and you’re too wide awake to sleep. You read a page.' : `${P.place(G.to).name}, ${q.date || P.DAYS[G.sky]}, ${clock(G.hours)}`;
   T.innerHTML = A.innerHTML = ''; if (said === undefined) for (const s of p.t) el('p', s, T); else { el('i', p.say[said][0], T); for (const s of p.say[said][1]) el('p', s, T); }
-  const go = () => showTale(pages, n + 1), leaving = end && p.stage === 'before', asks = p.say && said === undefined, note = leaving ? Story.at(q.id) ? 'Find your own way there, without the autopilot, and you’ll read a page of the Commander’s journal tonight.' : 'You can find your own way by the lights, or let the autopilot take you.' : end && p.stage === 'after' && !p.leaf && !p.end && G.told && !G.told.own ? 'The autopilot brought you in tonight. There’s a page of the Commander’s journal here if you come back and find your own way.' : '';
+  const go = () => showTale(pages, n + 1), leaving = end && p.stage === 'before', asks = p.say && said === undefined, note = leaving ? Story.at(q.id) ? `Find your own way there, without the autopilot, and you’ll read a page of ${tome} tonight.` : 'You can find your own way by the lights, or let the autopilot take you.' : end && p.stage === 'after' && !p.leaf && !p.end && G.told && !G.told.own ? `The autopilot brought you in tonight. There’s a page of ${tome} here if you come back and find your own way.` : '';
   $('taleNote').hidden = !note || asks; $('taleNote').textContent = note;
   if (asks) p.say.forEach(([line], i) => add(line, () => showTale(pages, n, i)));
   else if (p.act === 'lamp') add(p.go, () => { G.notices = G.notices.filter(o => o.id !== 'ward'); setNight(G); look(true); window.Sound.call('crackle', 0, 0.7); go(); }, 'solid');
   else if (leaving) { add('Set off', () => sailTale(false), 'solid'); add('Set off on autopilot', () => sailTale(true)); }
   else if (!end) add('Go on', go, 'solid');
-  else { Story.read(); if (p.end) add('Finish', toTitle, 'solid'); else { const k = Story.LEGS[Story.at(q.id) + 1]; k ? add(`Go on to “${k.name}”`, () => { dip(); openTale(k.id); }, 'solid') : add('Go on', toTitle, 'solid'); } }
+  else { Story.read(); if (p.end) { add('Finish', toTitle, 'solid'); const k = Story.LEGS[Story.at(q.id) + 1]; if (k) add(`Start “${Story.bookOf(k.id).name}”`, () => { dip(); openTale(k.id); }); } else { const k = Story.LEGS[Story.at(q.id) + 1]; k ? add(`Go on to “${k.name}”`, () => { dip(); openTale(k.id); }, 'solid') : add('Go on', toTitle, 'solid'); } }
   if (n === 0 && said === undefined && p.stage === 'after' && G.track.length > 2) add('Compare my track', () => truth(), 'slight'); if (!asks && !p.end && (end || n === 0)) add('Save and quit', toTitle, 'slight');
   $('tale').scrollTop = 0; $('taleName').focus({ preventScroll: true });
 }
@@ -667,7 +669,7 @@ function sailTale(auto) {
 /* on the way: what's said, and when something strange happens */
 function tales() {
   const n = Story.watch(G, { now, busy: !!danger || !!pending || foundUntil > now, left: dist(G.x, G.y, ...way(bound.id).end), where: whereabouts }); if (!n) return; stirred = now;
-  if (n.omen) Omens.start(G, n.omen); else { say(n.say, n.secs); if (n.bell) window.Sound.toll(P.place(Story.leg(G.story).from).bell, n.bell); }
+  if (n.omen) Omens.start(G, n.omen, n.lines); else { say(n.say, n.secs); if (n.bell) window.Sound.toll(P.place(Story.leg(G.story).from).bell, n.bell); }
 }
 /* the end of a challenge: which stars you won, and what to do next */
 function judge(led) {
@@ -874,7 +876,7 @@ $('quests').insertAdjacentHTML('beforeend', [Q.today(), ...Q.QUESTS].map(q => `<
 $('q-' + (Q.count(Q.QUESTS[0].id) < Q.stars(Q.QUESTS[0].id) ? Q.QUESTS[0].id : Q.after(Q.QUESTS[0].id))).checked = true; showQuests();
 for (const r of document.querySelectorAll('[name=where],[name=night],[name=quest]')) r.addEventListener('change', offer);
 for (const r of document.querySelectorAll('[name=mode]')) r.addEventListener('change', () => { $('bGo').textContent = 'Start'; $('bOther').textContent = 'Different trip'; $('bOther').hidden = false; delete $('bOther').dataset.sure; setMode(r.value); });
-$('tales').insertAdjacentHTML('beforeend', Story.LEGS.map((q, i) => `<label><input type="radio" autocomplete="off" name="tale" id="t-${q.id}" value="${q.id}"><span>${i + 1}. ${q.name}</span></label>`).join('')); $('tales').addEventListener('change', offer); $('t-' + Story.next()).checked = true; showTales();
+$('tales').insertAdjacentHTML('beforeend', Story.LEGS.map((q, i) => `<label><input type="radio" autocomplete="off" name="tale" id="t-${q.id}" value="${q.id}"><span>${i - Story.bookOf(q.id).first + 1}. ${q.name}</span></label>`).join('')); $('tales').addEventListener('change', offer); $('tales').append($('bTome')); $('bTome').addEventListener('click', () => { const b = Story.BOOKS.find(b => b !== Story.bookOf(chosen('tale'))), l = Story.legsOf(b), n = Story.at(Story.next()) - b.first; $('t-' + l[Math.max(0, Math.min(l.length - 1, n))].id).checked = true; showTales(); offer(); }); $('t-' + Story.next()).checked = true; showTales();
 $('bPilot').addEventListener('click', () => { $('help').close(); begin(true); });
 
 /* ---------- setting out ---------- */
