@@ -7,7 +7,7 @@ const P = window.Passages, { dist, bearing, way, dock, M } = window.World, clock
 
 /* ---------- the trips ----------
    from, to, sky (which night), leave (hours), mix and tide as in quests.js. out: lights that aren't working. tease: the line on the title screen.
-   before and after: pages. A page is {t: paragraphs, say: [[what you can say, the answer]], act: a button that does something, go: what the button says}.
+   before and after: pages. A page is {t: paragraphs, say: [[what you can say, the answer]], act: a button that does something, go: what the button says, dawn: it's morning by now, at this hour}.
    crew: who's aboard. wait and meet: who else is on the dock before you go, and when you arrive.
    beats: what's said on the way, in order. at: how much of the trip has gone; near: how close you are to whoever you're looking for; tow: miles since you picked them up; omen: something from omens.js instead of a line.
    squall: a squall instead of a line. seek: somebody to find on the way (they're in calls.js), and what the chart calls the place. leaf: the page of the journal.
@@ -114,7 +114,7 @@ const LEGS = [
     beats: [{ at: 0.07, say: 'One flash. You count to thirty. One flash.' }, { at: 0.3, say: 'You give the Deep plenty of room. It isn’t only that you’re afraid of it.' }, { at: 0.55, say: 'That’s Merrin Point, white and then red. You’d forgotten how many lights there are.' }, { at: 0.82, say: 'The Point’s between you and the Ward now. You look back anyway, and there’s the loom of it on the sky.' }],
     after: [
       { t: ['Ned takes the rope. He doesn’t say anything about the time. He’s looking over the top of your head, at the sky past the Point.', '“There,” he says. “Did you see that?”', 'You both wait.', '“There,” he says.'] },
-      { t: ['In the morning there’s a new notice in the window of the harbour office. It says that Ward Rock light is in good order. Somebody’s drawn a very small paper hat in the corner.', 'Miss Thripp writes to say that you can keep the journal for as long as you like. You look at the last page. Under the Commander’s name he’s copied out two lines.', '“They that go down to the sea in ships, doing business in the great waters: these have seen the works of the Lord, and his wonders in the deep.”'] }],
+      { dawn: 32.3, t: ['In the morning there’s a new notice in the window of the harbour office. It says that Ward Rock light is in good order. Somebody’s drawn a very small paper hat in the corner.', 'Miss Thripp writes to say that you can keep the journal for as long as you like. You look at the last page. Under the Commander’s name he’s copied out two lines.', '“They that go down to the sea in ships, doing business in the great waters: these have seen the works of the Lord, and his wonders in the deep.”'] }],
     leaf: ['12 February. Home. They ask me whether I will take my island off the chart. I have told them to write beside it that its existence is doubtful. So is my own, on most days, and here I am.'] },
 
   /* ----- The Candle Boat ----- */
@@ -200,7 +200,7 @@ const LEGS = [
         say: [['Then it did happen.', ['“Twenty seconds,” he says. “I wasn’t frightened. No, I was. But it was like church, when you’re very small, and somebody very old comes in, and everybody stands up.”']],
           ['Were you frightened?', ['“Yes,” he says. He thinks about it. “I’d sooner have been there than not, though. It was like church, when you’re very small, and somebody very old comes in, and everybody stands up.”']]] },
       { t: ['“I’ll say this once,” says Iain. “I watched them for an hour. They didn’t go out. They went down. They didn’t tip over, and they weren’t swamped. They went straight down, the two of them, still lit, and I could see them for a long time.”', 'He puts the kettle on.', '“It’s very deep there,” he says.'] },
-      { t: ['The radio wakes you both at six. It’s Ruth.', '“She’s sitting up,” she says. “She’s had the other half of the egg. She wants to know what you’ve done with her box.”'] },
+      { dawn: 32, t: ['The radio wakes you both at eight. It’s Ruth.', '“She’s sitting up,” she says. “She’s had the other half of the egg. She wants to know what you’ve done with her box.”'] },
       { t: ['When you take it back, the chapel book’s open on the table, and the ink’s still wet on this year’s line. At the bottom of the page, somebody in 1788 has copied out a psalm.', '“If I say, Surely the darkness shall cover me; even the night shall be light about me. Yea, the darkness hideth not from thee; but the night shineth as the day: the darkness and the light are both alike to thee.”'] }],
     leaf: ['2 February, this year. Nine sent out, by engine. Two for the outside. One was ours, and the other had been owing.'] },
 
@@ -296,7 +296,7 @@ const LEGS = [
       { t: ['There’s a scrape. She’s got a flint, because a match would be cheating. It takes her nine goes.', 'Then there’s a flame, about as big as a fingernail. She lights the tall candle from it, and holds it out to Daniel. “You’ve to sing it,” she says. “Father Colm’s got one leg.”', '“I can’t sing,” says Daniel.', '“No,” she says. “I don’t suppose that you can.”'] },
       { t: ['He’s terrible. He gets a third of it wrong. Nobody minds. They’re lighting their candles, one from another, all down the chapel, and you can see their faces.', '“This is the night,” he sings, “of which it’s written: And the night shall be lit up like the day.”', 'Nan Tulloch’s got hold of your sleeve. She isn’t crying. She’s listening, very hard, as if it were a boat coming in.'],
         say: [['Do you believe that?', ['“I don’t know,” she says. “Ask me in the morning.” She holds her candle to yours until it catches.']], ['Say nothing.', ['“Well,” she says, after a time, “he’s here, anyway.” You don’t know which of them she means. She holds her candle to yours until it catches.']]] },
-      { t: ['In the morning, Daniel’s sitting on his suitcase at the end of the dock. He stands up when he sees you, and it falls over.', '“What’s the nearest you go?” he says.', 'You tell him that there’s a village with thirty houses, and a hall, and a woman who’s got nobody to knit for.', '“That’s the one,” he says. He’s got the fare counted out in his glove. And shouldn’t somebody be sorry for them, you think, for four men and one old woman, and also a great many hens?'] }],
+      { dawn: 32.5, t: ['In the morning, Daniel’s sitting on his suitcase at the end of the dock. He stands up when he sees you, and it falls over.', '“What’s the nearest you go?” he says.', 'You tell him that there’s a village with thirty houses, and a hall, and a woman who’s got nobody to knit for.', '“That’s the one,” he says. He’s got the fare counted out in his glove. And shouldn’t somebody be sorry for them, you think, for four men and one old woman, and also a great many hens?'] }],
     leaf: ['(There’s nothing on this page. He’s folded down the corner, so as to be able to find it again.)'] }
 ];
 /* which trips belong to which story, and what you're reading in it */

@@ -9,7 +9,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 -
 const ROUND = 12.4, height = G => -Math.cos((G.hours - G.low) / ROUND * 2 * Math.PI);          // -1 at low water, 1 at high
 const nextLow = G => G.low + ROUND * Math.ceil((G.hours - G.low) / ROUND - 1e-6), bare = G => height(G) < -0.5;      // showing for about two hours either side
 /* the night comes round again: exploring never sees daylight */
-const DUSK = 17.5, DAWN = 31;
+const DUSK = 17.5, DAWN = 32.4;      // half past five, and nearly half past eight the next morning, when it's light enough to see by
 function waitLow(G) { let h = nextLow(G); while (h >= DAWN && ((h % 24) >= 7 && (h % 24) < DUSK)) h += ROUND; const slept = h >= DAWN; h %= 24; if (h < 7) h += 24; G.hours = G.low = h; return slept; }
 
 /* ---------- things ----------

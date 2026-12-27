@@ -530,7 +530,8 @@ function putOut() {
 }
 /* once a frame, under way */
 function roaming(dt) {
-  if (G.hours >= Finds.DAWN) { autopilot(false); engine(0); Finds.sleep(G); G.lines = []; look(true); dip(); say('It’s getting light, so you anchor and sleep until dusk. It’s now 17:30.', 12); }
+  if (G.hours >= Finds.DAWN) { autopilot(false); engine(0); Finds.sleep(G); G.lines = []; look(true); dip(); say('It’s day, and nothing out here needs a light. You anchor, and sleep until dusk. It’s now 17:30.', 12); G.paled = 0; }
+  else if (G.hours >= 31.3 && !G.paled && !(note && now < note.until)) { G.paled = 1; stirred = now; say('It’s getting light in the south-east.', 9); }
   /* you set out from the outer buoys. Once you're well clear of them, or have turned back in past them, the harbour you came from is somewhere you can land, like any other */
   if (!G.left) { const w = way(G.from), off = dist(G.x, G.y, ...w.end), out = dist(...w.gate, ...w.end); if (off > out + 0.4 || off < out - 0.05) G.left = true; }
   /* the harbour that matters is the nearest one, unless you're on your way into one */
@@ -665,7 +666,7 @@ function openTale(id) {
 function showTale(pages, n, said) {
   const p = pages[n], q = Story.leg(G.story), el = (tag, text, to) => { const e = document.createElement(tag); e.textContent = text; to.append(e); return e; }, T = $('taleText'), A = $('taleGo'), end = n === pages.length - 1, add = (text, f, c = '') => { const b = el('button', text, A); b.className = c; b.addEventListener('click', f); return b; };
   const tome = Story.bookOf(q.id).pages; if (p.ring && said === undefined) window.Sound.toll(P.place(G.to).bell, 1);
-  telling = true; upward = !!p.up; $('tale').hidden = false; $('tale').classList.toggle('leaf', !!p.leaf); $('taleName').textContent = p.leaf ? `From ${tome}` : q.name; $('taleWhen').textContent = p.leaf ? 'You found your own way tonight, and you’re too wide awake to sleep. You read a page.' : `${P.place(G.to).name}, ${q.date || P.DAYS[G.sky]}, ${clock(G.hours)}`;
+  if (p.dawn && G.hours < p.dawn) { G.hours = p.dawn; dip(); look(true); } telling = true; upward = !!p.up; $('tale').hidden = false; $('tale').classList.toggle('leaf', !!p.leaf); $('taleName').textContent = p.leaf ? `From ${tome}` : q.name; $('taleWhen').textContent = p.leaf ? 'You found your own way tonight, and you’re too wide awake to sleep. You read a page.' : `${P.place(G.to).name}, ${G.hours > 30 ? 'the next morning' : q.date || P.DAYS[G.sky]}, ${clock(G.hours)}`;
   T.innerHTML = A.innerHTML = ''; if (said === undefined) for (const s of p.t) el('p', s, T); else { el('i', p.say[said][0], T); for (const s of p.say[said][1]) el('p', s, T); }
   const go = () => showTale(pages, n + 1), leaving = end && p.stage === 'before', asks = p.say && said === undefined, note = leaving ? Story.at(q.id) ? `Find your own way there, without the autopilot, and you’ll read a page of ${tome} tonight.` : 'You can find your own way by the lights, or let the autopilot take you.' : end && p.stage === 'after' && !p.leaf && !p.end && G.told && !G.told.own ? `The autopilot brought you in tonight. There’s a page of ${tome} here if you come back and find your own way.` : '';
   $('taleNote').hidden = !note || asks; $('taleNote').textContent = note;
@@ -746,12 +747,13 @@ function mind(dt) {
 }
 function watchKey(e) { const k = e.key.toLowerCase(); if (telling) return false; if (/^arrow/.test(k)) { if (e.target.closest && e.target.closest('#keepAsk')) return false; if (!e.repeat) pressKey(e.key); return true; } if (e.repeat) return false; if (k === ' ') { if (e.target.closest && e.target.closest('button')) return false; shine_(!G.watch.lamp); } else if (k === 'n') writeDown(); else if (k === 'w') windUp(); else if (k === 'h') blow(); else if (k === 'g') setGlass(!glass); else return false; return true; }
 function dawn() {
-  const w = G.watch, T = w.tally, r = Keep.settle(w), n = Keep.night(w.id), text = []; G.hours = 30; Keep.WARD.out = 0; w.lamp = false; $('keep').hidden = true; setGlass(false); showWatches();
-  text.push('It’s six o’clock, and the east’s gone grey. The keeper comes up with two mugs, and reads what you’ve written before he says anything.');
-  text.push(`${T.ships} came by. ${T.hit ? `${some(T.hit, 'ship').replace(/^o/, 'O')} touched the rocks.` : 'Nobody touched the rocks.'} ${w.dark ? `The light was out for ${Math.max(1, Math.round(w.dark * 600 / w.long))} minutes.` : 'The light never stopped.'} ${T.right === T.ships && !T.wrong ? 'Every one of them’s in the log, and put down right.' : `You put ${T.right} of them down right.`}`);
+  const w = G.watch, T = w.tally, r = Keep.settle(w), n = Keep.night(w.id), text = []; Keep.WARD.out = 0; w.lamp = false; $('keep').hidden = true; setGlass(false); showWatches();
+  G.hours = 32.35; az = 122; pitch = 4; lock = null; look(true);
+  text.push('It’s gone eight o’clock, and it’s getting light. The keeper comes up with two mugs, and reads what you’ve written before he says anything.');
+  text.push(`${['No ships', 'One ship', 'Two ships', 'Three ships', 'Four ships', 'Five ships', 'Six ships', 'Seven ships', 'Eight ships', 'Nine ships', 'Ten ships'][T.ships] || `${T.ships} ships`} came by. ${T.hit ? `${some(T.hit, 'ship').replace(/^o/, 'O')} touched the rocks.` : 'Nobody touched the rocks.'} ${w.dark ? `The light was out for ${Math.max(1, Math.round(w.dark * 600 / w.long))} minutes.` : 'The light never stopped.'} ${T.right === T.ships && !T.wrong ? 'Every one of them’s in the log, and put down right.' : `You put ${T.right} of them down right.`}`);
   text.push(r.own ? `★ ${Keep.GOALS.filter((_, i) => r.won[i]).join('. ★ ')}`.replace(/^★ $/, 'No stars tonight. There’ll be other nights.') : 'You had it done for you tonight, so there are no stars. Keep the watch yourself, and he’ll show you what the old logbook says for the same date.');
   if (r.own) text.push(`He turns the old logbook round, so you can read it. “${n.log}”`); const got = Record.news(Record.check()); if (got) text.push(got);
-  const i = Keep.NIGHTS.indexOf(n), k = Keep.NIGHTS[i + 1]; watchPage(T.hit ? 'Morning' : 'Morning, and all’s well', `Ward Rock, 06:00`, text, [...(k ? [[`Go on to “${k.name}”`, () => { dip(); openWatch(k.id); }, 'solid']] : []), ['Keep this night again', () => { dip(); openWatch(n.id); }], ['Finish', toTitle, k ? 'slight' : 'solid']]);
+  const i = Keep.NIGHTS.indexOf(n), k = Keep.NIGHTS[i + 1]; watchPage(T.hit ? 'Morning' : 'Morning, and all’s well', `Ward Rock, ${clock(G.hours)}`, text, [...(k ? [[`Go on to “${k.name}”`, () => { dip(); openWatch(k.id); }, 'solid']] : []), ['Keep this night again', () => { dip(); openWatch(n.id); }], ['Finish', toTitle, k ? 'slight' : 'solid']]);
 }
 $('bShine').addEventListener('click', () => shine_(!G.watch.lamp)); $('bWrite').addEventListener('click', writeDown); $('bWind').addEventListener('click', windUp); $('bBlow').addEventListener('click', blow); $('bDone').addEventListener('click', () => toTitle());
 $('bSelf').addEventListener('click', () => { const w = G.watch; w.auto = !w.auto; if (w.auto) w.helped = true; else w.lamp = false; $('bSelf').setAttribute('aria-pressed', w.auto); tellWatch(w.auto ? 'You can just watch. There won’t be any stars for tonight.' : 'It’s yours again.', 7); });
