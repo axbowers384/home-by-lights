@@ -856,17 +856,20 @@ const wayPast = (x, y) => through(x, y, HARBOUR.x, HARBOUR.y) >= 0 ? 'The way in
 function drawHud(q) {
   const d = DPR(), c = hc; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, vw, vh); marker = null; if (G.phase === 'watch' && !telling) return instruments(c); if (G.phase !== 'sail') return; if (dim * (1 - down) >= 0.03) instruments(c); if (down < 0.5) waymarks(c);
 }
+/* where the buttons along the top leave room for the compass. On a very shallow view it goes along the bottom */
+let gapL = 325, gapR = 0; const gaps = () => { const v = $('view').getBoundingClientRect(), a = $('views').getBoundingClientRect(), b = $('bGlass').getBoundingClientRect(); gapL = a.width ? a.right - v.left + 24 : 24; gapR = b.width ? b.left - v.left - 24 : vw - 330; };
 function instruments(c) {
-  const s = spread(), X = a => vw / 2 + Math.tan(a * D2R) / s.h * vw / 2, hf = Math.atan(s.h) / D2R, top = vw < 780 ? 58 : 14;
+  if (!gapR || frame % 30 === 0) gaps();
+  const s = spread(), X = a => vw / 2 + Math.tan(a * D2R) / s.h * vw / 2, hf = Math.atan(s.h) / D2R, low = vh < (vw < 780 ? 205 : 150), under = low || vw < 780 || gapR < vw / 2 + 34, top = low ? vh - 32 : under ? 58 : 14;
   if (fov < 40) { const r = Math.min(vh * 0.62, vw * 0.42), o = Math.min(r * 0.6, vw / 2 - r * 0.9); c.globalAlpha = Math.min(1, (40 - fov) / 20); c.fillStyle = 'rgba(2,5,8,.93)'; c.fillRect(0, 0, vw, vh); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out'; for (const k of [-1, 1]) { const e = c.createRadialGradient(vw / 2 + k * o, vh / 2, r * 0.93, vw / 2 + k * o, vh / 2, r); e.addColorStop(0, '#000'); e.addColorStop(1, 'transparent'); c.fillStyle = e; c.beginPath(); c.arc(vw / 2 + k * o, vh / 2, r, 0, 7); c.fill(); } c.globalCompositeOperation = 'source-over'; }
   /* compass card along the top */
   c.fillStyle = c.strokeStyle = '#e9eeec'; c.textAlign = 'center'; c.textBaseline = 'top'; const st = glass ? 1 : 5, big = glass ? 5 : 30;
-  for (let a = Math.ceil((az - hf) / st) * st; a < az + hf; a += st) { const x = X(a - az), f = 1 - Math.abs(x / vw * 2 - 1) ** 3; if (Math.abs(x - vw / 2) < 52 && a % big === 0) continue; const m = a % big === 0, t = a % (glass ? 5 : 10) === 0; c.globalAlpha = f * (m ? 0.95 : 0.5); c.fillRect(x - 0.5, top, 1, m ? 11 : t ? 8 : 5); if (m) { const b = norm360(a); c.font = '15px "Sofia Sans Semi Condensed",sans-serif'; if (vw < 780 || (x < vw - 330 && x > 325)) c.fillText({ 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[b] || pad(b), x, top + 14); } }
+  for (let a = Math.ceil((az - hf) / st) * st; a < az + hf; a += st) { const x = X(a - az), f = 1 - Math.abs(x / vw * 2 - 1) ** 3; if (Math.abs(x - vw / 2) < 52 && a % big === 0) continue; const m = a % big === 0, t = a % (glass ? 5 : 10) === 0; c.globalAlpha = f * (m ? 0.95 : 0.5); c.fillRect(x - 0.5, top, 1, m ? 11 : t ? 8 : 5); if (m) { const b = norm360(a); c.font = '15px "Sofia Sans Semi Condensed",sans-serif'; if (under || (x < gapR && x > gapL)) c.fillText({ 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[b] || pad(b), x, top + 14); } }
   c.globalAlpha = 1; { const x = X(Math.max(-88, Math.min(88, turn(az, G.heading)))); if (x > 0 && x < vw && Math.abs(turn(az, G.heading)) < 88) { c.beginPath(); c.moveTo(x, top + 1); c.lineTo(x - 5, top - 8); c.lineTo(x + 5, top - 8); c.closePath(); c.fill(); } }
-  c.font = '27px "Old Standard TT",serif'; c.shadowColor = '#04090c'; c.shadowBlur = 8; c.fillText(deg(az), vw / 2 + 4, top + 11); c.shadowBlur = 0; c.fillRect(vw / 2 - 0.5, top - 4, 1, 14);
+  c.font = `${low ? 20 : 27}px "Old Standard TT",serif`; c.shadowColor = '#04090c'; c.shadowBlur = 8; c.fillText(deg(az), vw / 2 + 4, top + 11); c.shadowBlur = 0; c.fillRect(vw / 2 - 0.5, top - 4, 1, 14);
   /* the pilot's ring, or a nudge towards it */
   if (guide && guide.light !== undefined && pitch < 30) {
-    const L = LIGHTS[guide.light], a = turn(az, bearing(G.x, G.y, L.x, L.y)), y0 = Math.min(vh - 30, Math.max(top + 60, vh / 2 + Math.tan(pitch * D2R) / s.v * vh / 2 - 6)), beat = calm ? 0.5 : 0.5 + 0.5 * Math.sin(now * 5); c.strokeStyle = c.fillStyle = '#f3dc92'; c.lineWidth = 2.4;
+    const L = LIGHTS[guide.light], a = turn(az, bearing(G.x, G.y, L.x, L.y)), y0 = Math.min(vh - 30, Math.max(low ? 24 : top + 60, vh / 2 + Math.tan(pitch * D2R) / s.v * vh / 2 - 6)), beat = calm ? 0.5 : 0.5 + 0.5 * Math.sin(now * 5); c.strokeStyle = c.fillStyle = '#f3dc92'; c.lineWidth = 2.4;
     if (onScreen(L)) { if (sightI !== guide.light) { c.beginPath(); c.arc(X(a), y0, 21 + 5 * beat, 0, 7); c.stroke(); } }
     else { const k = a < 0 ? -1 : 1, x = vw / 2 + k * (vw / 2 - 26 - 6 * beat); c.lineWidth = 4; for (const q of [0, 13]) { c.beginPath(); c.moveTo(x - k * (12 + q), y0 - 15); c.lineTo(x - k * q, y0); c.lineTo(x - k * (12 + q), y0 + 15); c.stroke(); } }
     c.fillStyle = c.strokeStyle = '#e9eeec';
