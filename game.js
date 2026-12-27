@@ -17,7 +17,7 @@ const far = d => d < 0.095 ? `${Math.max(10, Math.round(d * 185.2) * 10)} metres
 /* ---------- state. G is plain data, so it can be put away and taken out again ---------- */
 const fresh = () => ({ phase: 'title', ...P.FIRST, x: 5.93, y: 5.2, heading: 57, want: 57, speed: 0, throttle: 0, dr: null, lines: [], fixes: [], account: [], track: [], course: null, legTo: 0, run: 0, bearings: 0, wrong: [], asked: 0, aground: 0, ghost: 0, done: false, named: {}, legs: 0, pilot: null, turned: 0, round: null, from: '', left: true, way: [], plotted: 0, auto: 0, helped: 0 });
 let G = fresh();
-let az = 55, pitch = 3, lock = null, glass = false, fov = 62, lamp = 'white', adapt = 1, pending = null, seen = '', sightI = null, offX = 0, offY = 0, note = null, reveal = 0, marked = null, litRow = -1, tab = 'chart', arrivedAt = 0, mode = 'single', stirred = 0, dim = 1;
+let az = 55, pitch = 3, lock = null, glass = false, fov = 62, lamp = 'white', adapt = 1, pending = null, seen = '', sightI = null, offX = 0, offY = 0, note = null, reveal = 0, marked = null, litRow = -1, tab = 'chart', arrivedAt = 0, mode = 'single', stirred = 0, dim = 1, swing = false, wasHead = 0;      // swing: the view's coming round to look ahead
 let flashes = 0, wasOn = false, guide = null;                  // flashes counted from the light in the sight; what the pilot is pointing at
 let bound = P.place('enough'), sky = window.Sky.nights[0], wx = { vis: 1, snow: 0, f: 0 };   // tonight's harbour, sky and weather
 const samples = []; const K = LIGHTS.map(() => ({ k: 0, d: 99 }));
@@ -67,7 +67,8 @@ function advice() {
   if (pending && pending.clue) return `Choose the light that ${pending.first ? 'flashes four times every 20 seconds' : 'flashes once every five seconds'} from the list. It bears ${deg(pending.b)} from the bell.`;
   if (pending) return `Now find the light with the same pattern in the list and choose it. Your bearing was ${deg(pending.b)}.`;
   const live = G.lines.filter(l => !l.used && l.fade > 0.35), front = K[13].k > 0.1 && K[14].k > 0.1, to = nm(bound.id), tap = TAP.toLowerCase();
-  if (helping() && !danger) return G.auto ? `The autopilot is taking you to ${G.story ? where() : 'whoever’s out there'}.` : 'Steer for the marker. Slow down when you’re close.';
+  if (G.astray && !G.course && !danger && !live.length && !entry()) return `There shouldn’t have been land there, so you’re not where you thought. Take bearings on two lights, then plot again.${G.astray > 1 ? ' If you’re stuck, open Help and press Show me where I am.' : ''}`;
+  if (helping() && !danger) return G.auto ? `The autopilot is taking you to ${G.story ? where() : 'whoever’s out there'}.` : G.dr && !G.course && dist(G.x, G.y, G.call.x, G.call.y) > 0.4 ? `Press Plot course to sail to ${where()}, or steer for the marker yourself.` : 'Steer for the marker. Slow down when you’re close.';
   if (G.squall && !danger) { const q = G.squall, on = Squall.off(G) <= 40; return q.t < Squall.HIT ? on ? 'Your bow’s towards it. Hold on.' : `The squall’s coming from the south-west, ${whereabouts(q.from)}. Turn the bow into it.` : q.fell ? 'It’s passing over you.' : on ? 'You’re taking it on the bow. Hold her there.' : 'The sea’s coming aboard. Turn the bow into it.'; }
   if (G.auto) return `The autopilot is taking you to ${where()}. You’ll arrive at about ${clock(G.hours + window.Route.length(G.x, G.y, G.way) / SPEED[2])}.`;
   if (danger) return danger.stopped ? `The boat has stopped, because there’s land ${metres(danger.d)} ahead. Press Turn away from land.` : `There’s land ${metres(danger.d)} ahead. Turn ${danger.side < 0 ? 'left' : 'right'}.`;
@@ -79,7 +80,7 @@ function advice() {
   }
   if (live.length >= 2 && chart.crossings(live).length) return `Your two lines cross at the ring on the chart, so that’s where you are. ${TAP} the ring, then press I’m here.`;
   if (live.length >= 2) return 'Those lines don’t cross, so one light may have been matched wrongly. Take another bearing.';
-  if (live.length === 1 && (!G.dr || !G.throttle)) return 'You’re somewhere along that line. Take a bearing on a second light to find out exactly where.';
+  if (live.length === 1 && (!G.dr || !G.throttle || G.astray)) return 'You’re somewhere along that line. Take a bearing on a second light to find out exactly where.';
   if (G.course) return `Sailing to ${G.plotted ? where() : 'your mark'}. The tide is pushing you ${G.tide.flow > 0 ? 'north-east' : 'south-west'}, so stop now and then to check your position.`;
   if (G.free && G.dr && sightI === null && !oddNow && Post.now() && !G.ringing) return `${carrying()} Press Plot course to take it there, or go anywhere you like: ${tap} the chart, or press Landings.${Finds.count() ? '' : ' A small light low on the water is worth a look.'}`;
   if (G.free && G.dr && sightI === null && !oddNow) return Finds.count() ? `Go where you like. ${TAP} the chart to steer for a place, or press Landings to be taken to one. The logbook has what you’ve heard.` : `Go where you like. There are ${Finds.FINDS.length} things to find out here, and a small light low on the water is a good place to start.`;
@@ -175,7 +176,7 @@ function nameIt(i) {
 
 /* ---------- chart: marks and courses ---------- */
 function mark(x, y) {
-  const live = G.lines.filter(l => l.fade > 0.35); G.dr = [x, y]; G.fixes.push({ x, y, tx: G.x, ty: G.y, at: clock(G.hours), lines: G.bearings }); G.account.push(null, [x, y]); if (G.course && !G.plotted) { G.want = bearing(x, y, ...G.course); G.legTo = G.run + dist(x, y, ...G.course); }
+  const live = G.lines.filter(l => l.fade > 0.35); G.astray = 0; G.dr = [x, y]; G.fixes.push({ x, y, tx: G.x, ty: G.y, at: clock(G.hours), lines: G.bearings }); G.account.push(null, [x, y]); if (G.course && !G.plotted) { G.want = bearing(x, y, ...G.course); G.legTo = G.run + dist(x, y, ...G.course); }
   live.forEach(l => { l.used = 1; }); window.Sound.pencil(); chart.touch(); note = null; if (G.course && G.plotted) plot(); hintNow();
 }
 function setLeg(p) { G.course = p; G.want = bearing(...G.dr, ...p); G.legTo = G.run + dist(...G.dr, ...p); }
@@ -198,11 +199,11 @@ function goTo(p) {
   G.spot = p; G.pick = ''; if (!G.auto) return autopilot(true); G.way = []; autoSteer(true); chart.touch(); note = null; hintNow(); goalNow();
 }
 /* a course round the land to the next stop, from where you think you are. It makes no allowance for the tide */
-function plot() { if (G.phase !== 'sail' || G.pilot) return; G.inn = 0; if (!G.dr) return say(`You need to know where you are first. Take bearings on two lights, or press Autopilot.`, 8); if (nowhere()) return; autopilot(false); resume(); G.way = window.Route.path(...G.dr, target()); G.plotted = 1; setLeg(G.way.shift()); if (!G.throttle) engine(2); chart.touch(); window.Sound.pencil(); note = null; hintNow(); }
+function plot() { if (G.phase !== 'sail' || G.pilot) return; G.inn = 0; if (!G.dr) return say(`You need to know where you are first. Take bearings on two lights, or press Autopilot.`, 8); if (nowhere()) return; autopilot(false); resume(); G.way = window.Route.path(...G.dr, target()); G.plotted = 1; setLeg(G.way.shift()); swing = lock === null && !pending && !glass; if (!G.throttle) engine(2); chart.touch(); window.Sound.pencil(); note = null; hintNow(); }
 /* the autopilot knows exactly where it is, allows for the tide, and takes you all the way in */
 function autopilot(v) {
   if (!v === !G.auto || G.phase !== 'sail' || (v && nowhere())) return; if (v) resume(); G.auto = v ? 1 : 0; if (v) { G.inn = 0; danger = null; } G.way = []; G.plotted = 0; G.course = null; $('bAuto').setAttribute('aria-pressed', !!v); $('bAuto').textContent = v ? 'Autopilot on' : 'Autopilot'; $('bPlot').hidden = !!v; setSwift(swiftPref === null ? !!v : swiftPref === '1');
-  if (v) { if (G.pilot) ashore(); if (pending) cancelNaming(); closePop(); G.helped = G.led = 1; G.dr = [G.x, G.y]; G.account.push(null, [G.x, G.y]); G.lines.forEach(l => { l.used = 1; }); lock = null; stirred = now - 5; autoSteer(true); engine(2); } note = null; chart && chart.touch(); hintNow();
+  if (v) { if (G.pilot) ashore(); if (pending) cancelNaming(); closePop(); G.helped = G.led = 1; G.dr = [G.x, G.y]; G.account.push(null, [G.x, G.y]); G.lines.forEach(l => { l.used = 1; }); G.astray = 0; lock = null; stirred = now - 5; autoSteer(true); engine(2); } note = null; chart && chart.touch(); hintNow();
 }
 function autoSteer(fresh) {
   if (fresh || frame % 12 === 0 || !G.way.length) G.way = window.Route.path(G.x, G.y, target()); let p = G.way[0]; for (let i = 1; i < Math.min(4, G.way.length) && dist(G.x, G.y, ...p) < 0.05 && (dist(G.x, G.y, ...p) < 0.006 || window.Route.open(G.x, G.y, ...G.way[i], 15)); i++) p = G.way[i];
@@ -276,7 +277,7 @@ function tapChart(px, py) {
 {
   let drag = null;
   hud.addEventListener('pointerdown', e => { if (G.phase === 'title') return; if (desk) return setDesk(0); hud.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, m: 0 }; });
-  hud.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.m += Math.abs(dx) + Math.abs(dy); if (drag.m > 5 && !moored()) { lock = null; const k = perPx() * 1.15 * Prefs.look(); az = norm360(az - dx * k); pitch = Math.max(house ? -12 : -8, Math.min(80, pitch + dy * k)); } });
+  hud.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.m += Math.abs(dx) + Math.abs(dy); if (drag.m > 5 && !moored()) { swing = false; lock = null; const k = perPx() * 1.15 * Prefs.look(); az = norm360(az - dx * k); pitch = Math.max(house ? -12 : -8, Math.min(80, pitch + dy * k)); } });
   const up = e => { if (!drag) return; const d = drag; drag = null; if (moored()) return; if (d.m <= 5) { const r = hud.getBoundingClientRect(), set = house && sea.project && sea.project([0.54, -1.46, 2.15]); if (set && Math.hypot(e.clientX - r.left - set[0] * vw, (e.clientY - r.top - set[1] * vh) * 1.3) < vw * 0.055) return window.Radio.show(!window.Radio.open); if (marker && Math.hypot(e.clientX - r.left - marker[0], e.clientY - r.top - marker[1]) < 46) return helping() ? helm(bearing(G.x, G.y, G.call.x, G.call.y)) : nudge(); az = norm360(az + Math.atan((e.clientX - r.left - vw / 2) / vw * 2 * spread().h) / D2R); tryLock(0.05); } else if (Prefs.v.settle) tryLock(0.03); hintNow(); };
   hud.addEventListener('pointerup', up); hud.addEventListener('pointercancel', () => { drag = null; });
   hud.addEventListener('wheel', e => { e.preventDefault(); if ((e.deltaY < 0) !== glass && Math.abs(e.deltaY) > 3) setGlass(e.deltaY < 0); }, { passive: false });
@@ -296,7 +297,7 @@ function moveByKeys(dt) {
   /* looking: so much of the width of the view a second, so it's finer through the binoculars */
   if (going.x || going.y) {
     const across = perPx() * vw * dt * Prefs.look(), dx = going.x * across, dy = going.y * across * 0.6; stirred = now;
-    if (G.phase === 'title') gazeBy(dx, dy); else { if (dx) { lock = null; settle = true; az = norm360(az + dx); } if (dy) pitch = Math.max(house ? -12 : -8, Math.min(80, pitch + dy)); }
+    if (G.phase === 'title') gazeBy(dx, dy); else { if (dx) { swing = false; lock = null; settle = true; az = norm360(az + dx); } if (dy) pitch = Math.max(house ? -12 : -8, Math.min(80, pitch + dy)); }
   } else if (settle) { settle = false; if (Prefs.v.settle) tryLock(0.02); }
   /* steering. If something else sets the course while the wheel is easing to a stop, that wins */
   if (going.w && G.phase === 'sail') { if (go.w || (steered === G.want && !G.auto && !G.inn)) { turnBy(going.w * 34 * dt); steered = G.want; } else going.w = 0; }
@@ -788,6 +789,8 @@ const easy = () => G.pilot || G.ringing || (G.call && !(G.story && G.call.state 
 let swift = false, swiftPref = null; try { swiftPref = localStorage.getItem('enough.swift'); } catch (e) {}
 /* on autopilot time passes quickly unless you've asked it not to. Steering for yourself, it's the other way about */
 function setSwift(v, by) { if (by) { swiftPref = v ? '1' : '0'; try { localStorage.setItem('enough.swift', swiftPref); } catch (e) {} } swift = v; $('bSwift').setAttribute('aria-pressed', v); $('bSwift').textContent = v ? 'Time: fast' : 'Time: normal'; }
+/* once, on a long stretch, if you've never touched the Time button */
+let nagged = false; function nag() { if (nagged || swift || swiftPref !== null || G.phase !== 'sail' || !G.plotted || !G.course || G.pilot || G.run < 0.3 || danger || G.call || G.omen || G.squall || pending || foundUntil > now || (note && now < note.until) || dist(G.x, G.y, ...way(bound.id).end) < 1.2) return; nagged = true; say('It’s open water for a while. Press Time to pass it faster. It slows down by itself when something needs you.', 9); }
 $('bSwift').addEventListener('click', () => { stirred = now; setSwift(!swift, true); });
 /* the clock runs fast in open water, and slows as you get near anything, so there's time to steer. It slows for the last mile to the harbour you're bound for, too */
 const hurry = () => { const f = Math.min(1, Math.max(0, (room(G.x, G.y) - 70) / 580)); const near = G.free ? Math.min(Finds.slow(), G.auto || !G.left ? 1 : Math.min(1, Math.max(0, (dist(G.x, G.y, ...way(bound.id).end) - 0.3) / 0.6))) : G.auto || G.pilot || !G.left ? 1 : Math.min(1, Math.max(0, (dist(G.x, G.y, ...way(bound.id).end) - 0.55) / 0.8)); return 5 + (RUSH - 5) * Math.min(near, Calls.slow(G), G.omen ? G.omen.id === 'ship' ? 0 : 0.25 : 1, G.squall ? 0 : 1, f * f * (3 - 2 * f)) + (swift && !G.squall ? BRISK * easy() : 0); };
@@ -801,7 +804,7 @@ function lookout() {
   const [u, v] = drift(), k = Math.max(G.speed, 3), h = G.heading * D2R, over = norm360(Math.atan2(Math.sin(h) * k + u, Math.cos(h) * k + v) / D2R), mps = k * 0.5144 * hurry(), d = clearFor(over, Math.max(190, mps * 9)), stop = 34 + mps * k / 6.4, off = turn(G.heading, G.want), round = Math.abs(off) > 12 && clearFor(G.want, 420) === Infinity;
   if (d === Infinity || (round && d > stop)) { danger = null; return; }
   let safe = norm360(G.heading + 180), side = 1; const lean = off || turn(G.heading, bearing(G.x, G.y, ...way(bound.id).gate)); const wants = room(G.x, G.y) + 90; let got = 0; out: for (const roomy_ of [1, 0]) for (let a = 15; a <= 180; a += 15) for (const q of lean < 0 ? [-1, 1] : [1, -1]) { const b = norm360(G.heading + q * a), k = b * D2R; if (clearFor(b, 420) === Infinity && (!roomy_ || room(G.x + Math.sin(k) * 200 / M, G.y + Math.cos(k) * 200 / M) > wants)) { safe = b; side = q; got = 1; break out; } } if (!got) side = lean < 0 ? -1 : 1;
-  if (d < stop && G.throttle) { const t = G.throttle; if (round) { engine(0); turnFirst = { t }; danger = null; return; } engine(0); G.course = null; G.way = []; G.plotted = 0; danger = { d, safe, side, stopped: 1 }; stirred = now; chart.touch(); note = null; hintNow(); goalNow(); return; }
+  if (d < stop && G.throttle) { const t = G.throttle; if (round) { engine(0); turnFirst = { t }; danger = null; return; } engine(0); if (G.plotted && G.dr && dist(...G.dr, G.x, G.y) > 0.1) G.astray = (G.astray || 0) + 1; G.course = null; G.way = []; G.plotted = 0; danger = { d, safe, side, stopped: 1 }; stirred = now; chart.touch(); note = null; hintNow(); goalNow(); return; }
   if (danger && danger.stopped) { if (Math.abs(off) > 3 && round) danger = null; else danger.d = Math.min(d, danger.d); return; }
   if (!danger) { stirred = now; note = null; } danger = { d, safe, side };
 }
@@ -908,10 +911,12 @@ tick.hold = 0;
 const moored = () => G.phase === 'home' || G.phase === 'quay';
 function step(dt, draw = true) {
   moveByKeys(dt);
-  if (G.phase === 'sail') sail(dt); else if (G.phase === 'watch') keeping(dt); else if (G.phase === 'title') { if (!calm && !gazing) swayed += dt; pitch = level() + tilt; az = norm360(HOMEWARD + gaze + 4 * Math.sin(swayed * 0.05)); put('bHear', audible() ? 'Mute sound' : 'Turn on sound'); } else if (moored()) { const to = talking || (telling && Talk.there(G.to)) ? facing() : upward ? (L => norm360(bearing(G.x, G.y, L.x, L.y) - (vw > 860 ? 12 : 0)))(LIGHTS.find(l => l.id === bound.light)) : null; az = norm360(az + turn(az, to === null ? bound.az + (vw > 860 ? 3 : 14) : to) * Math.min(1, dt * (to === null ? 0.9 : 2))); pitch += ((upward ? vw <= 860 ? 6 : 13 : to !== null && vw <= 860 ? -7 : 0.5) - pitch) * Math.min(1, dt); if (glide) comeIn(dt); }
+  if (G.phase === 'sail') { sail(dt); nag(); } else if (G.phase === 'watch') keeping(dt); else if (G.phase === 'title') { if (!calm && !gazing) swayed += dt; pitch = level() + tilt; az = norm360(HOMEWARD + gaze + 4 * Math.sin(swayed * 0.05)); put('bHear', audible() ? 'Mute sound' : 'Turn on sound'); } else if (moored()) { const to = talking || (telling && Talk.there(G.to)) ? facing() : upward ? (L => norm360(bearing(G.x, G.y, L.x, L.y) - (vw > 860 ? 12 : 0)))(LIGHTS.find(l => l.id === bound.light)) : null; az = norm360(az + turn(az, to === null ? bound.az + (vw > 860 ? 3 : 14) : to) * Math.min(1, dt * (to === null ? 0.9 : 2))); pitch += ((upward ? vw <= 860 ? 6 : 13 : to !== null && vw <= 860 ? -7 : 0.5) - pitch) * Math.min(1, dt); if (glide) comeIn(dt); }
   if (frame % 2 === 0) look(); const t = now; if (frame % 6 === 0) { const off = !G.free || G.phase !== 'sail'; if ($('bBook').hidden !== off) $('bBook').hidden = off; const quiet = !(G.phase === 'sail' && gear().horn); if ($('bHorn').hidden !== quiet) $('bHorn').hidden = quiet; }
   downT = Math.max(0, Math.min(1, downT + (desk ? 1 : -1) * dt / (calm ? 0.01 : 0.75))); down = downT * downT * (3 - 2 * downT);
   { const busy = !(wide || house) || desk || G.phase !== 'sail' || G.run < 0.02 || now - stirred < 3.5 || glass || guide || window.Radio.open || (note && now < note.until) || $('band').contains(document.activeElement) && document.activeElement.matches(':focus-visible'); document.body.classList.toggle('idle', !busy); dim += ((busy ? 1 : 0) - dim) * Math.min(1, dt * 5); if ((G.auto && now - stirred > 4 || G.inn && now - stirred > 1.2) && G.phase === 'sail' && lock === null) { az = norm360(az + turn(az, G.heading) * Math.min(1, dt * 0.5)); pitch += (3 - pitch) * Math.min(1, dt * 0.5); } }
+  /* on a course you've plotted, the view turns with the boat, so that you don't end up looking out of the back. If you're looking at a light, or through the binoculars, it stays where it is */
+  { const by = turn(wasHead, G.heading); wasHead = G.heading; if (G.phase !== 'sail' || !G.plotted || lock !== null || glass || pending) swing = false; else { if (swing) { const off = turn(az, G.heading); az = norm360(az + off * Math.min(1, dt * 1.1)); if (Math.abs(off) < 1 && Math.abs(turn(G.heading, G.want)) < 1) swing = false; } else if (Math.abs(by) < 20) az = norm360(az + by); } }
   /* the sea's state, and how the boat's riding it. It's calmer close in */
   shelter += ((moored() ? 0.36 : Math.min(1, 0.45 + dist(G.x, G.y, ...way(bound.id).end) * 1.2)) - shelter) * Math.min(1, dt * (dt > 0.5 ? 9 : 0.7)); const swell = (wx.swell === undefined ? (G.look.sea || 1) * (0.55 + 2.0 * Math.pow(wx.rough, 1.35)) : wx.swell) * shelter * Omens.sea(G), blow = (wx.wind === undefined ? wx.rough : wx.wind) * Omens.sea(G), wind = [6 * (0.25 + blow), 2.6 * (0.25 + blow)], pelt = wx.pelt || 1;
   blown = [blown[0] + wind[0] * dt, blown[1] + wind[1] * dt, blown[2] + pelt * dt, pelt]; over += dt * (wx.wind === undefined ? 1 : 0.5 + 2 * blow);
