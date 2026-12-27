@@ -127,6 +127,7 @@ function scene(o) {
   if (gear.bulbs) for (const b of railing().bulbs) lights.push({ boat: b, c: BULB[b[3]], k: 0.05, r: 0.35, soft: 30, dry: 1 });
   /* --- what there is to find, when you're exploring --- */
   if (G.free) window.Finds.scene(G, { t, calm: o.calm, vis: o.vis, mat, mul4, tilt, living, sit: (...a) => sit(mo.afloat, ...a), pan: p => Math.sin(turn(o.az, bearing(G.x, G.y, p[0], p[1])) * D2R) * 0.8 }, onLand, lights);
+  if (G.call && G.phase === 'sail') window.Calls.scene(G, { t, calm: o.calm, heave: mo.heave, mat, mul4, living, sit: (...a) => sit(mo.afloat, ...a), pan: p => Math.sin(turn(o.az, bearing(G.x, G.y, p[0], p[1])) * D2R) * 0.8 }, onLand, lights);
   return { aboard, ashore, lights, floats, lantern, wake, soon: T ? window.Crew.soon(T) : [] };
 }
 window.Life = { traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };

@@ -84,7 +84,7 @@
   </section>
 
   <section id="band" aria-label="Helm">
-    <div id="goal"><p><b id="goalWhat"></b> <span id="goalHow"></span></p><div><button id="bNudge" hidden>Steer for the way in</button><button id="bEbb" hidden>Wait for low water</button><button id="bDesk" title="C">Look at chart</button><button id="bSwap">Change stop</button><button id="bPorts" hidden>Landings</button><button id="bPlot" title="P">Plot course</button><button id="bAuto" aria-pressed="false" title="A">Autopilot</button></div></div>
+    <div id="goal"><p><b id="goalWhat"></b> <span id="goalHow"></span></p><div><button id="bNudge" hidden>Steer for the way in</button><button id="bCall" hidden>Go to them</button><button id="bEbb" hidden>Wait for low water</button><button id="bDesk" title="C">Look at chart</button><button id="bSwap">Change stop</button><button id="bPorts" hidden>Landings</button><button id="bPlot" title="P">Plot course</button><button id="bAuto" aria-pressed="false" title="A">Autopilot</button></div></div>
     <div id="advice"><p id="hint" aria-live="polite"></p><button id="bAshore">Skip the lesson</button></div>
     <div id="strip"><canvas id="tape" aria-hidden="true"></canvas><span id="inSight"></span></div>
     <div id="helm">
@@ -154,6 +154,8 @@
   <p>Click the chart and choose <b>Autopilot to here</b> to be taken to any place on the water. Or press <b>Landings</b> and pick one from the list, and the autopilot will take you there and tie up. Some things only show near low water, which is given at the top of the controls.</p>
   <h3>Other boats</h3>
   <p>At night you can tell which way a boat is going from its lights. Red is on its left side and green is on its right. If you see both, it’s coming towards you. If you see only white, it’s going away. They’ll keep clear of you.</p>
+  <h3>People in trouble</h3>
+  <p>Now and then you’ll see a red flare, or a small light where the chart shows nothing. Press <b>Go to them</b> and the boat turns that way, with a marker to follow. If the autopilot’s on, it takes you there. When you’re close you’ll take them in tow, and you can land them at any harbour. In Deliveries they pay you, and pay more if you’ve found your own way. Your deadlines move back half an hour. If you carry on instead, another boat will reach them.</p>
   <h3>Radio</h3>
   <p>There are four music stations. The Beacon station is for navigation: turn the view until its tone fades out, and you’re facing Seal Rock. Press Take bearing to use it, even when you can’t see any lights.</p>
   <h3>Good to know</h3>
@@ -196,6 +198,7 @@
 <script src="life.js"></script>
 <script src="crew.js"></script>
 <script src="finds.js"></script>
+<script src="calls.js"></script>
 <script src="talk.js"></script>
 <script src="passages.js"></script>
 <script src="quests.js"></script>
