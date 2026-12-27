@@ -50,11 +50,12 @@
     <div id="intro">
       <h1>Home by the Lights</h1>
       <p id="premise">Sail between the islands at night. You find your way by the lighthouses, because each one flashes in its own pattern.</p>
-      <fieldset id="modes" class="chips"><legend class="sr">What would you like to do?</legend><label><input type="radio" autocomplete="off" name="mode" id="m-round" value="round"><span>Deliveries</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-single" value="single"><span>Single trip</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-free" value="free"><span>Explore</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-set" value="set"><span>Challenges</span></label></fieldset>
+      <fieldset id="modes" class="chips"><legend class="sr">What would you like to do?</legend><label><input type="radio" autocomplete="off" name="mode" id="m-tale" value="tale"><span>Story</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-round" value="round"><span>Deliveries</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-single" value="single"><span>Single trip</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-free" value="free"><span>Explore</span></label><label><input type="radio" autocomplete="off" name="mode" id="m-set" value="set"><span>Challenges</span></label></fieldset>
       <div id="offer" aria-live="polite"><p id="brief">Loading…</p><p id="outlook"></p><ul id="aims" class="aims" hidden></ul></div>
       <fieldset id="wheres" class="chips"><legend id="reached">Where to?</legend></fieldset>
       <fieldset id="nights" class="chips"><legend>Weather</legend></fieldset>
       <fieldset id="quests" class="chips"><legend id="questsHead">Choose a challenge</legend></fieldset>
+      <fieldset id="tales" class="chips"><legend id="talesHead">Go back to an earlier trip</legend></fieldset>
       <div id="mixer" role="group" aria-label="Your own weather" hidden></div>
       <div id="go"><button id="bGo" class="solid" disabled>Start</button><button id="bOther">Different trip</button><button id="bLogbook">Logbook</button><button id="bChance">Randomize</button><button id="bMixed">Done mixing</button><button id="bLed" disabled>Show me how to play</button></div>
     </div>
@@ -81,6 +82,7 @@
       <button id="bNextSet" class="solid" hidden>Next challenge</button> <button id="bRetry" hidden>Try it again</button> <button id="bTalk" class="solid" hidden>Talk</button> <button id="bOut" hidden>Set off again</button> <button id="bTide" hidden>Wait for low water</button> <button id="bBook2" hidden>Logbook</button> <button id="bTruth" class="solid">Compare my track</button> <button id="bEnd" hidden>Finish exploring</button>
     </div>
     <section id="talk" aria-labelledby="talkName" hidden><h2 id="talkName"></h2><p id="talkJob"></p><div id="talkText" aria-live="polite"></div><p id="talkNote" hidden>It’s in your logbook.</p><div id="talkAsks"></div></section>
+    <section id="tale" aria-labelledby="taleName" hidden><h2 id="taleName" tabindex="-1"></h2><p id="taleWhen"></p><div id="taleText" aria-live="polite"></div><p id="taleNote" hidden></p><div id="taleGo"></div></section>
   </section>
 
   <section id="band" aria-label="Helm">
@@ -145,6 +147,8 @@
     <li>Choose the light with the same pattern from the list. A pencil line appears on the chart, and you’re somewhere along it.</li>
     <li>Do the same with a second light, well off to one side. You’re where the two lines cross. Tap that point and press <b>I’m here</b>.</li>
   </ol>
+  <h3>Story</h3>
+  <p><b>The Long Watch</b> is a story in eight trips, played in order. There’s always one thing to do next. Each trip has something to read on the dock, and people talk to you on the way. The autopilot can finish every trip, but there’s a page of an old journal for each one you make without it. You can go back to a trip you’ve finished to win its page.</p>
   <h3>Deliveries</h3>
   <p>Choose up to four jobs at a harbour, then deliver each one before its deadline. Late jobs pay half. Harbours close at midnight, and there are five nights. Your progress is saved each time you reach a harbour. You can spend your earnings on the boat at Port Merrin, Dunlin Bay and Calder Haven.</p>
   <h3>Challenges</h3>
@@ -174,6 +178,8 @@
   <h3 id="newsHead">What you’ve heard</h3>
   <ul id="bookNews"></ul>
   <ul id="bookFound"></ul>
+  <h3 id="leafHead">Commander Thripp’s journal</h3>
+  <ul id="bookLeaves"></ul>
   <h3 id="oddHead">What you can’t explain</h3>
   <ul id="bookOdd"></ul>
   <p id="bookTip" class="small"></p>
@@ -207,6 +213,7 @@
 <script src="talk.js"></script>
 <script src="passages.js"></script>
 <script src="quests.js"></script>
+<script src="story.js"></script>
 <script src="round.js"></script>
 <script src="songs.js" async></script>
 <script src="radio.js"></script>

@@ -227,3 +227,12 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 #quests i { font-style: normal; margin-left: 8px; letter-spacing: .06em; color: #f3dc92; }
 .aims { list-style: none; margin: 10px 0 0; font-size: 16px; line-height: 1.4; } .aims li { position: relative; padding: 1px 0 1px 25px; } .aims li::before { content: "☆"; position: absolute; left: 1px; color: #cfdadb; } .aims .had::before, .aims .won::before { content: "★"; color: #f3dc92; } .aims .won { color: #f3dc92; }
 #home .aims { margin: 2px 0 14px; font-size: 18px; }
+
+/* ---------- the story ---------- */
+#tales { display: none; } .telling.further #tales { display: flex; } .telling :is(#wheres, #nights, #bOther) { display: none; } .telling:not(.fresh) #bLed { display: none; }
+#tale { position: absolute; left: max(4vw, 20px); top: 50%; transform: translateY(-50%); width: min(540px, calc(100% - 40px)); max-height: calc(100% - 120px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #40555f transparent; padding: 20px 24px; border: 1px solid rgba(233, 238, 236, .22); border-radius: 4px; background: rgba(9, 18, 24, .88); z-index: 2; }
+#tale[hidden] { display: none; } #tale h2 { font: 400 30px/1.1 var(--serif); outline: none; } #taleWhen { margin-top: 4px; font-size: 15px; color: #b9c6c8; }
+#taleText { margin: 15px 0 17px; } #taleText p { font: 20px/1.45 var(--serif); } #taleText p + p, #taleText i + p { margin-top: 11px; } #taleText i { display: block; margin-top: 14px; color: #f3dc92; }
+#tale.leaf #taleText p { font: 21px/1.45 Kalam, var(--serif); color: #f0e3c2; } #taleNote { margin: -4px 0 14px; font-size: 16px; line-height: 1.4; color: #cfdadb; }
+#taleGo { display: grid; gap: 7px; } #taleGo button { min-height: 44px; padding: 8px 13px; text-align: left; white-space: normal; line-height: 1.3; } #taleGo .slight { min-height: 38px; color: #b9c6c8; border-color: rgba(233, 238, 236, .2); }
+@media (max-width: 860px) { #tale { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 26px); left: 50%; transform: translateX(-50%); max-height: 68%; padding: 16px 18px; } #taleText p { font-size: 18px; } #tale.leaf #taleText p { font-size: 18px; } }
