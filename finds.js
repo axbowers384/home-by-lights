@@ -20,7 +20,7 @@ const THRIPP = [9.95, 2.72], GLEAM = [6.95, 6.75, 0.6];
 const FINDS = [
   { id: 'float', name: 'A bottle on a net float', at: G => G.float || null, r: 0.045, hail: [0.7, 'There’s a small light low on the water'],
     text: 'An old net float with a lantern wired to it, and a bottle tied underneath. There’s a note inside: “The Constance lies where Merrin Point bears {otherwise} and Dunlin Head bears {nearly}. She shows at low water.” Both bearings are now ruled on your chart.' },
-  { id: 'wreck', name: 'The Constance', at: () => [9.85, 1.25], r: 0.11, hard: 0.013, hail: [0.4, 'Something dark is standing out of the water'], lines: ['otherwise', 'nearly'],
+  { id: 'wreck', name: 'The Constance', at: () => [9.85, 1.25], r: 0.11, hard: 0.013, hail: [0.4, 'Something dark is standing out of the water'], lines: ['otherwise', 'nearly'], low: 1,
     told: 'The note in the bottle: the Constance lies where Merrin Point bears {otherwise} and Dunlin Head bears {nearly}. She shows at low water.',
     text: 'Her ribs stand out of the water in two rows, with the stump of a mast between them. She went down in 1911 with a cargo of slates, and most of them are still here. In an hour or two the tide will cover her again.' },
   { id: 'steeple', name: 'The steeple on Middle Bank', at: () => [6.8, 3.8], r: 0.1, hard: 0.01, hail: [0.4, 'There’s a bell ringing, and no harbour near it. It’s'], lines: ['far', 'hours'],
@@ -40,7 +40,20 @@ const FINDS = [
     text: 'Seven grey seals on a ledge that the chart doesn’t show. They sing at night to tell each other where they are, and they aren’t at all pleased to see your light.' },
   { id: 'sofa', name: 'A sofa, with a goose', at: G => lap(G, 7.6, 3.0, 0.7, 0.3, 9), r: 0.05, hail: [0.7, 'There’s a small light low on the water'],
     told: 'At {place} there’s talk of a small light drifting about in the South Channel, and of something honking at it.',
-    text: 'It must have slid off somebody’s deck. There’s a lantern on one arm of it, still lit, and a goose sitting in the middle. The goose has plainly been at sea for some time and doesn’t want to be rescued.' }
+    text: 'It must have slid off somebody’s deck. There’s a lantern on one arm of it, still lit, and a goose sitting in the middle. The goose has plainly been at sea for some time and doesn’t want to be rescued.' },
+  /* the outer sound, east of Merrin Point */
+  { id: 'ice', name: 'A piece of ice', at: G => lap(G, 15.6, 3.9, 0.55, 0.4, 11), r: 0.09, hard: 0.008, hail: [0.6, 'There’s something pale on the water'],
+    told: 'At {place} they’ve seen something white going round the edge of the Deep. It had no lights, and it didn’t answer.',
+    text: 'It’s about the size of a cottage, and blue where your lantern catches it. It has come a very long way south and it’s nearly finished. Now and then it cracks, and lets out air that was shut in before there was anybody to breathe it.' },
+  { id: 'stones', name: 'The nine stones', at: () => [13.65, 3.15], r: 0.1, hard: 0.011, low: 1, hail: [0.4, 'There are things standing up out of the water'], lines: ['fhead', 'kirk'],
+    told: 'The stones stand where Farrow Head bears {fhead} and Kirk Holm light bears {kirk}. They show at low water.',
+    text: 'Nine stones in a ring, black and wet, standing a little way out of the sea. The chart gives sixty metres here. Either they’re very tall, or they’re standing on something that isn’t on the chart. In an hour or two they’ll be gone again.' },
+  { id: 'pack', name: 'Six fins', at: G => lap(G, 14.0, 4.3, 0.55, 0.3, 5), r: 0.12, hail: [0.4, 'Something breathed out, quite close. It’s'],
+    told: 'At {place} they say something’s hunting south of Farrow Head, and that the seals have all come ashore.',
+    text: 'Killer whales, going along together in the dark and in no hurry. They came over to look at you. The biggest turned on its side so that it could see you better, and then they went back to what they were doing. You’ve been considered, and left alone.' },
+  { id: 'door', name: 'A front door', at: G => lap(G, 16.4, 2.5, 0.35, 0.3, 10), r: 0.06, hail: [0.4, 'Somebody’s knocking. It’s'],
+    told: 'At {place} they say that on a still night you can hear somebody knocking, out in the open water between Ward Rock and the Hounds.',
+    text: 'It’s a green front door, floating flat, with a brass 4 on it and a knocker. The swell lifts the knocker and lets it drop. There’s nothing underneath it. You did look.' }
 ];
 const find = id => FINDS.find(f => f.id === id);
 /* the bearing of a light from a thing, as you'd write it down */
@@ -62,7 +75,7 @@ const lines = () => FINDS.filter(f => f.lines && !got(f.id) && book.heard[f.id] 
 const unruled = () => { const f = find('steeple'), id = f.lines[book.ruled]; return got('steeple') || book.heard.steeple === undefined || !id ? null : { real: light(id).i, b: bears(f, id), first: !book.ruled }; };
 function rule() { book.ruled++; save(); }
 /* things that stay where they are are drawn on the chart once you've found them */
-const drawn = () => ['wreck', 'steeple', 'light', 'gleam', 'seals'].filter(got).map(id => { const [x, y] = find(id).at(); return [x, y, { wreck: 'the Constance', steeple: 'steeple', light: 'a light?', gleam: 'glowing water', seals: 'seals' }[id]]; });
+const drawn = () => ['wreck', 'steeple', 'light', 'gleam', 'seals', 'stones'].filter(got).map(id => { const [x, y] = find(id).at(); return [x, y, { wreck: 'the Constance', steeple: 'steeple', light: 'a light?', gleam: 'glowing water', seals: 'seals', stones: 'standing stones' }[id]]; });
 
 /* ---------- each time you set out ---------- */
 /* somewhere in open water within sight of the way out, with nothing between */
@@ -74,23 +87,23 @@ function sleep(G) { const n = nextLow(G) - DAWN; G.hours = DUSK; G.low = DUSK + 
 function setOut(G) { G.hailed = {}; if (!got('float')) G.float = drop(G.from); }
 
 /* ---------- looking out ---------- gives the nearest thing, and anything that's just happened: { hail } or { found } */
-const near = { id: '', d: 99, x: 0, y: 0 };
+const near = { id: '', d: 99, x: 0, y: 0, low: false };      // low: it only shows near low water
 function watch(G, vis) {
   near.id = ''; near.d = 99; let news = null;
   for (const f of FINDS) {
     const p = f.at(G); if (!p || (f.id === 'float' && got('float'))) continue; const d = dist(G.x, G.y, p[0], p[1]);
-    if (d < near.d && f.id !== 'light') { near.id = f.id; near.d = d; near.x = p[0]; near.y = p[1]; }
-    if (got(f.id)) continue; const hidden = f.id === 'wreck' && !bare(G);
+    if (d < near.d && f.id !== 'light') { near.id = f.id; near.d = d; near.x = p[0]; near.y = p[1]; near.low = !!f.low; }
+    if (got(f.id)) continue; const hidden = f.low && !bare(G);
     if (!hidden && d < f.r) { book.found[f.id] = { sky: G.sky, at: G.hours }; if (f.id === 'float') { book.heard.wreck = ''; G.float = null; } save(); return { found: f }; }
-    if (hidden && d < 0.16 && !G.hailed.deep) { G.hailed.deep = 1; news = { hail: 'There’s something under the water here, too deep to see. It might show when the tide’s low.' }; }
-    if (f.hail && !hidden && !G.hailed[f.id] && d < f.hail[0] * (f.id === 'seals' || f.id === 'whales' || f.id === 'steeple' ? 1 : vis)) { G.hailed[f.id] = 1; news = { hail: f.hail[1], b: bearing(G.x, G.y, p[0], p[1]) }; }
+    if (hidden && d < 0.16 && !G.hailed['deep' + f.id]) { G.hailed['deep' + f.id] = 1; news = { hail: 'There’s something under the water here, too deep to see. It might show when the tide’s low.' }; }
+    if (f.hail && !hidden && !G.hailed[f.id] && d < f.hail[0] * (f.id === 'seals' || f.id === 'whales' || f.id === 'steeple' || f.id === 'pack' || f.id === 'door' ? 1 : vis)) { G.hailed[f.id] = 1; news = { hail: f.hail[1], b: bearing(G.x, G.y, p[0], p[1]) }; }
   }
   return news;
 }
 /* the clock runs slowly close to anything, so you don't go past it */
 const slow = () => clamp((near.d - 0.18) / 0.5, 0, 1);
 /* somewhere to slide off to, if you're about to hit something */
-function fend(G, x, y) { const f = near.id && find(near.id); if (!f || !f.hard || (f.id === 'wreck' && !bare(G))) return null; const d = dist(x, y, near.x, near.y); if (d >= f.hard) return null; const u = d > 1e-5 ? [(x - near.x) / d, (y - near.y) / d] : [1, 0]; return [near.x + u[0] * f.hard, near.y + u[1] * f.hard]; }
+function fend(G, x, y) { const f = near.id && find(near.id); if (!f || !f.hard || (f.low && !bare(G))) return null; const d = dist(x, y, near.x, near.y); if (d >= f.hard) return null; const u = d > 1e-5 ? [(x - near.x) / d, (y - near.y) / d] : [1, 0]; return [near.x + u[0] * f.hard, near.y + u[1] * f.hard]; }
 /* how brightly the water glows where you are */
 const gleam = G => 1 - ease(clamp((dist(G.x, G.y, GLEAM[0], GLEAM[1]) - 0.3) / (GLEAM[2] - 0.3), 0, 1));
 
@@ -102,7 +115,7 @@ function stray(G, t, vis) {
 const lamp = (G, id) => id === 'sofa' || id === 'float';
 /* what's in the middle of the view, in a few words */
 function inSight(G, az, tol, vis) {
-  for (const f of FINDS) { const p = f.at(G); if (!p || (f.id === 'float' && got('float')) || f.id === 'light' || f.id === 'gleam' || (f.id === 'wreck' && !bare(G))) continue; const d = dist(G.x, G.y, ...p); if (d > (lamp(G, f.id) ? 0.9 * vis : 0.22)) continue;
+  for (const f of FINDS) { const p = f.at(G); if (!p || (f.id === 'float' && got('float')) || f.id === 'light' || f.id === 'gleam' || (f.low && !bare(G))) continue; const d = dist(G.x, G.y, ...p); if (d > (lamp(G, f.id) ? 0.9 * vis : 0.22)) continue;
     const a = Math.abs(((bearing(G.x, G.y, ...p) - az + 540) % 360) - 180), wide = Math.atan(8 / (d * M)) / D2R; if (a < tol + wide) return got(f.id) ? f.name : lamp(G, f.id) ? 'A small light, low on the water' : 'Something in the water'; }
   return '';
 }
@@ -129,13 +142,27 @@ KINDS.whale = () => [part('body', k => {
   for (let i = m; i < k.a.length; i += 12) { const y = k.a[i + 4], z = k.a[i + 5]; k.a[i + 4] = -z; k.a[i + 5] = y; }
   { const n = mark(k); egg(k, [0, 0, 0], [.10, .95, .62], HIDE, 6, 14, 9); bend(k, n, (x, y, z) => [x, y * (1 - .55 * Math.max(0, z / .62)) - 1.7 - .55 * Math.max(0, z), z + 1.18]); } egg(k, [0, 4.4, 1.22], [.20, .34, .10], HIDE, 6, 8, 5); for (const s of [-1, 1]) { const n = mark(k); egg(k, [0, 0, 0], [1.25, .62, .10], HIDE, 0, 14, 7); bend(k, n, (x, y, z) => { const u = x * s / 1.25; return [x + s * 1.1, y * (1 - .45 * u) - 7.3 - .42 * (u + .9) ** 1.5, z]; }); const f = mark(k); egg(k, [0, 0, 0], [1.5, .36, .10], [.20, .21, .22], 0, 11, 6); bend(k, f, (x, y, z) => [x + s * 2.5, y + 2.5 - Math.abs(x) * .4 * s * Math.sign(x || 1), z - .55]); }
 })];
+KINDS.ice = () => [part('body', k => {
+  const c = [.10, .155, .19]; for (const [x, y, a, b, h, s] of [[0, 0, 5.2, 3.6, 4.6, 1], [3.6, 1.4, 3.0, 2.4, 2.5, 2], [-3.8, -.8, 2.8, 2.2, 1.7, 3], [-1.0, 1.0, 2.2, 1.8, 6.4, 4]]) { const m = mark(k); egg(k, [0, 0, 0], [a, b, h], c.map(v => v * (.85 + .1 * s % .3)), 6, 13, 9); bend(k, m, (u, v, w) => { const i = Math.round(u * 1.3), j = Math.round(v * 1.3), n = .74 + .4 * hash(i, j + Math.round(w), 71 + s); return [x + u * n + w * .22, y + v * n, w > 0 ? w * (.8 + .3 * hash(i, j, 75 + s)) : w * .5]; }); }
+})];
+KINDS.stones = () => [part('body', k => { for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, h = 2.1 + 1.5 * hash(i, 1, 81), m = mark(k); k.turn(0, 0, [[.95, -8], [.86, -2], [.74, h * .5], [.62, h * .9], [.28, h + .15], [.01, h + .22]], 7, STONE.map(v => v * (.35 + .25 * hash(i, 2, 81))), 6); const w = .55 + .2 * hash(i, 3, 81), lean = (hash(i, 4, 81) - .5) * .16, c = Math.cos(a), s = Math.sin(a); bend(k, m, (x, y, z) => { const u = x * w + z * lean, v = y * 1.25; return [c * 9 + u * c - v * s, s * 9 + u * s + v * c, z]; }); } })];
+KINDS.orca = () => [part('body', k => {
+  const m = mark(k), rows = []; for (let i = 0; i <= 20; i++) { const u = i / 20; rows.push([.03 + .82 * Math.min(1, u / .34) ** .6 * (u < .34 ? 1 : 1 - ease((u - .34) / .66) * .9), u * 7 - 3]); } k.turn(0, 0, rows, 14, [.012, .013, .016], 6); bend(k, m, (x, y, z) => [x, -z, y]);
+  for (let i = m; i < k.a.length; i += 12) { const y = k.a[i + 4], z = k.a[i + 5]; k.a[i + 4] = -z; k.a[i + 5] = y; }
+  const n = mark(k); egg(k, [0, 0, 0], [.055, .42, 1.0], [.012, .013, .016], 6, 12, 9); bend(k, n, (x, y, z) => [x, y * (1 - .62 * Math.max(0, z)) - .35 - .30 * Math.max(0, z) ** 2, z + 1.15]);
+  for (const s of [-1, 1]) { egg(k, [s * .50, 1.95, .42], [.12, .30, .13], [.55, .55, .53], 6, 9, 6); egg(k, [s * .55, -.9, .42], [.14, .42, .16], [.16, .165, .17], 6, 9, 6); }
+})];
+KINDS.door = () => [part('body', k => {
+  const g = [.05, .17, .10]; k.box([0, 0, 0], [.46, 1.02, .04], g, 0); for (const [x, y, b] of [[-.21, -.50, .34], [.21, -.50, .34], [-.21, .42, .40], [.21, .42, .40]]) { k.box([x, y, .045], [.15, b, .006], g.map(v => v * .55), 0); k.box([x, y, .05], [.125, b - .025, .008], g.map(v => v * 1.15), 0); }
+  k.box([0, -.10, .048], [.13, .022, .006], C.brass, 4); k.rod([.37, -.12, .03], [.37, -.12, .10], .022, C.brass, 4, 9); egg(k, [.37, -.12, .115], [.04, .04, .03], C.brass, 4, 10, 7); k.rod([-.035, .90, .05], [-.06, .80, .05], .008, C.brass, 4, 6); k.rod([-.06, .80, .05], [.04, .80, .05], .008, C.brass, 4, 6); k.rod([.015, .90, .05], [.015, .74, .05], .008, C.brass, 4, 6);
+}), part('knock', k => { const pts = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2; pts.push([Math.cos(a) * .055, .60 + Math.sin(a) * .06, .055]); } k.path(pts, .010, C.brass, 4, 6); egg(k, [0, .54, .06], [.02, .02, .018], C.brass, 4, 8, 6); }, [0, .66, .055])];
 KINDS.netfloat = () => [part('body', k => {
   k.ball([0, 0, .10], .42, [.40, .13, .04], 0, 14); k.turn(0, 0, [[.425, .05], [.43, .10], [.425, .15]], 14, C.rope, 7); k.rod([0, 0, .4], [0, 0, 1.25], .025, C.iron, 4, 6); k.turn(0, 0, [[.10, 1.24], [.11, 1.27], [.09, 1.29]], 10, C.iron, 4); k.turn(0, 0, [[.07, 1.29], [.08, 1.38], [.07, 1.46]], 10, [5.5, 3.0, 1.1], 10); k.turn(0, 0, [[.10, 1.46], [.06, 1.54], [.01, 1.60]], 10, C.iron, 4);
   k.path([[.38, .1, .1], [.62, .2, .06], [.80, .22, .02]], .012, C.rope, 7, 5); k.rod([.80, .22, .02], [1.06, .30, .03], .05, [.03, .09, .045], 6, 8); k.rod([1.06, .30, .03], [1.17, .33, .04], .018, [.03, .09, .045], 6, 7);
 })];
 
 /* ---------- where they all are this frame ---------- put(kind, part, matrix, big) draws a thing; o has t, calm and Life's matrix tools */
-const calls = { whale: [0, 0, 0], seal: 0 };
+const calls = { whale: [0, 0, 0], seal: 0, pack: [], ice: 0, door: -1 };
 function scene(G, o, put, lamps) {
   const { t, calm, mat, mul4, tilt, living, sit } = o, bob = (s, k = 1) => calm ? 0 : (Math.sin(t * 0.9 + s) * 0.14 + Math.sin(t * 0.53 + s * 2) * 0.08) * k, rock = (s, k) => [calm ? 0 : Math.sin(t * 0.83 + s) * k, calm ? 0 : Math.sin(t * 0.69 + s * 3) * k];
   const far = p => dist(G.x, G.y, p[0], p[1]);
@@ -149,6 +176,12 @@ function scene(G, o, put, lamps) {
   } } }
   { const p = find('sofa').at(G), d = far(p); if (d < 1.4) { const x = p[0] * M, y = p[1] * M, m = mul4(sit(x, y, 0.5 - bearing(...p, G.x, G.y) * D2R + (calm ? 0 : 0.5 * Math.sin(t * 0.07)), 0.8, bob(1), ...rock(2, 0.10)), mat(0, 0, -0.16)), at = (a, b, c) => [m[0] * a + m[4] * b + m[8] * c + m[12], m[1] * a + m[5] * b + m[9] * c + m[13], m[2] * a + m[6] * b + m[10] * c + m[14]]; if (d < 0.6) { put('sofa', 0, m, 1); living('goose', mul4(m, mat(-0.12, 0.08, 0.47, 0.5)), { t, seed: 9, still: calm }, put); put('netlamp', 0, mul4(m, mat(0.76, 0.1, 0.64)), 1); } lamps.push({ p: at(0.76, 0.1, 0.80), c: [1, .62, .24], k: 1.3 + (calm ? 0 : 0.10 * Math.sin(t * 9)), r: 0.95, soft: 60 }); } }
   if (G.float && !got('float')) { const d = far(G.float); if (d < 1.4) { const m = sit(G.float[0] * M, G.float[1] * M, 0.4, 0.6, bob(5), ...rock(4, 0.16)); if (d < 0.5) put('netfloat', 0, m, 1); lamps.push({ p: [m[12] + m[8] * 1.38, m[13] + m[9] * 1.38, m[14] + 1.38], c: [1, .62, .24], k: 1.3 + (calm ? 0 : 0.12 * Math.sin(t * 7.3)), r: 0.95, soft: 60 }); } }
+  { const p = find('ice').at(G), d = far(p); if (d < 1.6) { const x = p[0] * M, y = p[1] * M; put('ice', 0, mul4(sit(x, y, t * 0.01, 5, bob(3, 0.5) - 0.5), tilt(calm ? 0 : 0.03 * Math.sin(t * 0.23), calm ? 0 : 0.025 * Math.sin(t * 0.31 + 1), 0)), 1); lamps.push({ p: [x + 5, y, 0.5], c: [.40, .62, .78], k: 0.05, r: 0.9, soft: 220, dry: 1 }); if (d < 0.7 && t > calls.ice) { calls.ice = t + 7 + Math.random() * 11; window.Sound.call('crack', o.pan(p), (1 - d / 0.7) ** 1.3); } } }
+  { const p = find('stones').at(), d = far(p); if (d < 1.2) { const z = -5.6 * (height(G) + 0.94) / 1.5; if (z > -5) put('stones', 0, mat(p[0] * M, p[1] * M, Math.min(0.1, z), 0.3), 1); } }
+  { const p = find('pack').at(G), d = far(p); if (d < 1) { const q = lap({ hours: G.hours + 0.02 }, 14.0, 4.3, 0.55, 0.3, 5), hd = bearing(...p, ...q), s = Math.sin(hd * D2R), c = Math.cos(hd * D2R); for (let i = 0; i < 6; i++) {
+    const T = 8.5 + (i % 3) * 0.9, u = ((t + i * 2.3) % T) / T, up = u / 0.55, on = Math.floor((t + i * 2.3) / T); if (up > 1) continue; const size = i ? 0.72 + 0.1 * (i % 3) : 1.15, along = -3 + up * 11 - Math.floor(i / 2) * 9, side = (i % 2 ? -5 : 5) + (i === 0 ? -5 : 0), x = p[0] * M + s * along + c * side, y = p[1] * M + c * along - s * side, z = calm ? -0.35 : -2.6 + 2.3 * Math.sin(up * Math.PI) ** 0.7, m = mul4(mul4(mat(x, y, z, -hd * D2R), tilt(calm ? 0 : 0.14 - 0.28 * up, 0, 0)), [size, 0, 0, 0, 0, size, 0, 0, 0, 0, size, 0, 0, 0, 0, 1]); put('orca', 0, m, 1);
+    if (calls.pack[i] !== on && up > 0.3) { calls.pack[i] = on; if (d < 0.6) window.Sound.call('whale', o.pan(p), (1 - d / 0.6) ** 1.4 * 0.45); } } } }
+  { const p = find('door').at(G), d = far(p); if (d < 0.7) { const u = t % 5.6, hit = u < 0.18 ? u / 0.18 : u > 0.62 && u < 0.8 ? (u - 0.62) / 0.18 : u > 1.24 && u < 1.42 ? (u - 1.24) / 0.18 : -1, m = mul4(sit(p[0] * M, p[1] * M, 0.9 + t * 0.02, 0.9, bob(4, 0.6), ...rock(6, 0.07)), mat(0, 0, 0.07)); if (d < 0.35) { put('door', 0, m, 1); put('door', 1, mul4(m, tilt(calm || hit < 0 ? 0 : -0.6 * Math.sin(hit * Math.PI), 0, 0, [0, 0.66, 0.055]))); } const n = Math.floor(t / 5.6); if (d < 0.45 && calls.door !== n) { calls.door = n; window.Sound.call('knock', o.pan(p), (1 - d / 0.45) ** 1.3 * 0.9); } } }
   { const s = stray(G, t, o.vis); if (s && s.on > 0.01) lamps.push({ p: [THRIPP[0] * M, THRIPP[1] * M, 21], c: [1, .93, .74], k: s.on * s.k, r: 2.8, soft: 300 }); }
 }
 KINDS.netlamp = () => [part('body', k => { k.turn(0, 0, [[.09, 0], [.10, .03], [.07, .05]], 10, C.iron, 4); k.turn(0, 0, [[.06, .05], [.07, .16], [.06, .26]], 10, [5.5, 3.0, 1.1], 10); k.turn(0, 0, [[.09, .26], [.05, .33], [.01, .38]], 10, C.iron, 4); })];

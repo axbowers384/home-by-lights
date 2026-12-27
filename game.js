@@ -515,7 +515,7 @@ const tideNow = () => Finds.bare(G) ? 'The tide’s low now' : `Low water’s at
 function goalFree() {
   const bent = G.auto || G.plotted, to = G.spot || way(bound.id).end;
   put('goalWhat', bent ? `Sail to ${where()}` : 'Explore'); put('goalHow', `${bent && G.dr ? `${far(dist(...G.dr, ...to))} away. ` : ''}${Finds.count()} of ${Finds.FINDS.length} found. ${tideNow()}`);
-  wayIn(); $('bEbb').hidden = !(Finds.near.id === 'wreck' && Finds.near.d < 0.25 && !Finds.bare(G)); $('bSwap').hidden = true; $('bPorts').hidden = false; $('bPlot').disabled = !G.dr;
+  wayIn(); $('bEbb').hidden = !(Finds.near.low && Finds.near.d < 0.25 && !Finds.bare(G)); $('bSwap').hidden = true; $('bPorts').hidden = false; $('bPlot').disabled = !G.dr;
 }
 /* landing: they tell you something, and you can wait for the tide */
 function ashoreFree() {
@@ -545,7 +545,7 @@ $('bTalk').addEventListener('click', talk); $('talk').addEventListener('keydown'
 function waitTide() { const slept = Finds.waitLow(G); dip(); look(true); G.lines = []; return `${slept ? 'You wait through the day, and on into the next night. ' : ''}It’s ${clock(G.hours)}, and the tide’s low.`; }
 $('bOut').addEventListener('click', () => putOut()); $('bEnd').addEventListener('click', () => toTitle()); $('bTide').addEventListener('click', () => { ashoreText(waitTide()); }); $('bEbb').addEventListener('click', () => { autopilot(false); engine(0); say(waitTide(), 8); goalNow(); });
 /* where the lines you've been told of cross */
-const ruled = () => G.free ? ['wreck', 'steeple'].flatMap(id => chart.crossings(Finds.lines().filter(l => l.for === id).map(l => ({ ...l, fade: 1 }))).map(c => Object.assign(c, { for: id }))) : [];
+const ruled = () => G.free ? ['wreck', 'steeple', 'stones'].flatMap(id => chart.crossings(Finds.lines().filter(l => l.for === id).map(l => ({ ...l, fade: 1 }))).map(c => Object.assign(c, { for: id }))) : [];
 /* the tapping on the radio doesn't name its lights: pick each one out of the list by its pattern */
 function ruleNext() { const n = Finds.unruled(); if (!n || !G.free || G.phase !== 'sail') return false; if (pending) cancelNaming(); pending = { ...n, clue: 1, at: '', run: G.run, t: now }; pickLight(`Which light ${n.first ? 'flashes four times every 20 seconds' : 'flashes once every five seconds'}?`); return true; }
 /* the logbook */
