@@ -14,9 +14,12 @@ const NEWS = {
   seals: 'You can hear singing off the west end of Stennay. Nobody lives at the west end of Stennay.',
   light: 'There’s a light in the south-east some nights, out past Merrin Point. It isn’t in the list, and nobody knows who keeps it.',
   gleam: 'Somebody rowed home from east of Stennay last week and says the water lit up at every stroke.',
-  radio: 'Try your radio. There’s something very faint between the carols and the beacon, and it sounds like tapping.'
+  radio: 'Try your radio. There’s something very faint between the carols and the beacon, and it sounds like tapping.',
+  ice: 'Out past Merrin Point there’s something white going round and round the Deep. A boat hailed it, and it didn’t hail back.',
+  pack: 'The seals on Farrow have come right up the beach and won’t go back in. Something’s hunting south of the Head.',
+  door: 'Somebody was becalmed between Ward Rock and the Hounds, and heard a knock. Not on the hull. Just out there.'
 };
-const ORDER = ['whales', 'sofa', 'seals', 'light', 'gleam', 'radio'];
+const ORDER = ['whales', 'sofa', 'seals', 'light', 'gleam', 'ice', 'pack', 'door', 'radio'];
 const fresh = id => id === 'radio' ? !got('steeple') && Finds.book.heard.steeple === undefined : !got(id) && Finds.book.heard[id] === undefined;
 /* what this person would tell you next: what they know best first, then whatever's going round. The tapping only comes round again when there's nothing else, from somebody who has their own way of telling it */
 const news = id => { const p = PEOPLE[id], all = [...Object.keys(p.tells), ...ORDER].filter(k => fresh(k) && !(p.not || []).includes(k) && !(k === 'radio' && said('news.radio') && !p.tells.radio)); return all.find(k => k !== 'radio' || !said('news.radio')) || all[0] || ''; };
@@ -170,37 +173,48 @@ Object.assign(PEOPLE, {
     name: 'Una Mair', seen: 'the young woman on the jetty', job: 'She looks after the boats at Farrow.',
     hello: 'We saw your lights an hour ago. Everybody did. We don’t get many. I’m Una Mair, and that’s the whole town looking out of its windows.',
     again: ['They’ve been watching you since the Head.', 'You came back. My gran owes me a shilling.', 'Tie her up well. It gets up quickly here.'],
-    news: 'Does any news get out as far as Farrow?', leave: 'I ought to look to the boat.', tells: {}, lead: 'It’s old by the time it gets here, but this is what we had last.', none: 'You’ve heard more than we have.', bye: 'Keep your lamp lit. We like to know.',
+    news: 'Does any news get out as far as Farrow?', leave: 'I ought to look to the boat.', tells: {
+      ice: 'There’s a white thing in the Deep. It comes round about twice a night and it’s got no lights. Gran says not to point at it.',
+      pack: 'The seals have come up as far as the net shed and they won’t go back in the water. There’s something south of the Head, and they know what it is.' }, lead: 'It’s old by the time it gets here, but this is what we had last.', none: 'You’ve heard more than we have.', bye: 'Keep your lamp lit. We like to know.',
     asks: [
       { id: 'windows', q: 'Why is there a lamp in every window?', a: 'So nobody out there thinks they’re alone. We take turns to buy the oil. My gran says it’s for the boats. Her gran said it was so that something would know we were awake.', then: [
         { id: 'something', q: 'What sort of something?', a: 'She never said. You could tell she’d thought about it.' }] },
       { id: 'deep', q: 'How deep is it south of here?', a: 'Nobody’s found the bottom of the middle. We call it the Deep. The men go round it. It’s not that anything happens. It’s that you can feel how much of it there is.', then: [
         { id: 'round', q: 'Even in daylight?', a: 'It’s worse in daylight. The colour changes, and there’s a line.' }] },
-      { id: 'sing', q: 'I heard singing as I came in.', a: 'That’s the psalm. They sing one on the shore every night. It’s never been stopped for weather, and it’s never been any good.' }
+      { id: 'sing', q: 'I heard singing as I came in.', a: 'That’s the psalm. They sing one on the shore every night. It’s never been stopped for weather, and it’s never been any good.' },
+      { id: 'ice', if: () => got('ice'), once: 1, q: 'I went to look at your white thing. It’s ice.', a: ['Is that all it is? Gran’s had the whole street down on its knees about it.', 'I shan’t tell her. They’ve been getting on so well.'] },
+      { id: 'pack', if: () => got('pack'), once: 1, q: 'It’s killer whales that are frightening the seals.', a: 'How close did they come?', then: [
+        { id: 'close', q: 'Close enough to look at me.', a: 'And you stood there and let them. Well, what else would you do? Row?' }] }
     ]
   },
   kirk: {
     name: 'Sister Maud', seen: 'the old woman in black', job: 'She keeps the chapel on Kirk Holm.',
     hello: 'Good. I’d put the kettle on for somebody, and I didn’t know who. I’m Maud. There used to be eleven of us.',
     again: ['There you are. Mind the step, it’s older than the church.', 'You’re in time for the bell. You’re always in time for it, it goes every hour.', 'Come in out of that. It isn’t going anywhere.'],
-    news: 'Do people bring you news here?', leave: 'I’ll leave you to your prayers.', tells: {}, lead: 'They do, and I keep it for whoever comes next.', none: 'No, and I can’t say I’ve missed it.', bye: 'Go carefully. You’ve been prayed for, whether you like it or not.',
+    news: 'Do people bring you news here?', leave: 'I’ll leave you to your prayers.', tells: {
+      stones: 'I’ll show you something. It’s in the back of the prayer book, in eleven different hands: two bearings, and “at low water”. We were each told to look once, and not to make a habit of it.' }, lead: 'They do, and I keep it for whoever comes next.', none: 'No, and I can’t say I’ve missed it.', bye: 'Go carefully. You’ve been prayed for, whether you like it or not.',
     asks: [
       { id: 'alone', q: 'Do you live here by yourself?', a: 'I live here with the sea, and He’s louder. I’m not being clever. Stay a week and you’ll stop saying “it”.', then: [
         { id: 'afraid', q: 'Doesn’t it frighten you?', a: 'Of course it does. I’d be worried if it didn’t. People think being afraid is the opposite of being looked after. I’ve found they come in together.' }] },
       { id: 'bell', q: 'Who’s the bell for?', a: 'Whoever’s out there. Most hours it’s nobody, and I ring it for nobody. You can’t choose which hour will be the one.' },
-      { id: 'chapel', q: 'What happened to the roof?', a: 'The sea took it in 1851. The same winter the Navy came to draw the chart. They drew it with a roof on, and by the time it was printed that was wrong. I think about that when people are certain.' }
+      { id: 'chapel', q: 'What happened to the roof?', a: 'The sea took it in 1851. The same winter the Navy came to draw the chart. They drew it with a roof on, and by the time it was printed that was wrong. I think about that when people are certain.' },
+      { id: 'stones', if: () => got('stones'), once: 1, q: 'I found the ring of stones. There are nine.', a: 'Nine. Good. That’s what I made it. The sister before me made it eight.', then: [
+        { id: 'count', q: 'Perhaps she miscounted.', a: ['Perhaps she did.', 'She was a very careful woman.'] }] }
     ]
   },
   ward: {
     name: 'Iain Lorne', seen: 'the keeper', job: 'He keeps the light on Ward Rock.',
     hello: 'Mind the weed. It’s killed better sailors than you. Iain Lorne. I’d shake your hand, but mine are all oil.',
     again: ['Lamp’s lit. Kettle’s on. That’s the whole job.', 'I watched you all the way from the Head. You’ve a heavy hand on the wheel.', 'Sit if you like. I’ve to be up those stairs in ten minutes.'],
-    news: 'What do you hear, all the way out here?', leave: 'I’ll let you see to the lamp.', tells: {}, lead: 'The radio, when it’s in the mood. It said this.', none: 'Wind, mostly.', bye: 'Go on, then. I’ll see you as far as I can see.',
+    news: 'What do you hear, all the way out here?', leave: 'I’ll let you see to the lamp.', tells: {
+      door: 'On a still night there’s knocking, over towards the Hounds. I’ve put the lamp on it and there’s nothing to see. It isn’t loud. It’s only patient.' }, lead: 'The radio, when it’s in the mood. It said this.', none: 'Wind, mostly.', bye: 'Go on, then. I’ll see you as far as I can see.',
     asks: [
       { id: 'east', q: 'What’s further out than this?', a: 'Nothing. I’ve looked at it for nineteen years, and I’ll tell you, there’s more of it than there is of anything else.' },
       { id: 'lonely', q: 'Isn’t it a lonely place?', a: 'It’s lonely in Port Merrin. Here you’re just on your own.', then: [
         { id: 'diff', q: 'What’s the difference?', a: 'Every half a minute I tell the whole sea there’s a man here, and nobody’s ever answered. But they’ve all steered by it. You can live on that.' }] },
-      { id: 'stairs', q: 'How many stairs are there?', a: 'A hundred and thirty-two going up. I’ve never counted them coming down.' }
+      { id: 'stairs', q: 'How many stairs are there?', a: 'A hundred and thirty-two going up. I’ve never counted them coming down.' },
+      { id: 'door', if: () => got('door'), once: 1, q: 'There’s a front door floating out there. It’s doing the knocking.', a: 'Green? Number four? That’s off my mother’s house in Farrow. The sea took it the winter she died, frame and all.', then: [
+        { id: 'back', q: 'Would you like it back?', a: 'No. She was never one for staying in.' }] }
     ]
   }
 });

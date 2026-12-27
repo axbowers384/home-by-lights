@@ -321,7 +321,7 @@ in vec2 k; uniform vec3 uA, uB; uniform float uLen; out float al, si, ph, vs_;
 void main(){ float s=k.x*k.x*uLen; vec3 p=uA+uB*s, side=normalize(cross(uB,p)); float w=1.1+s*.0185; p+=side*k.y*w; al=k.x*k.x; si=k.y; vs_=s; ph=dot(uB,-normalize(uA)); gl_Position=proj(p); }`;
 const BEAM_FS = COMMON + `
 in float al, si, ph, vs_; uniform vec3 uC; out vec4 o;
-void main(){ float e=exp(-si*si*4.)*(1.-si*si), mote=.72+.56*vn(vec2(vs_*.035-uTime*.5,si*2.+uTime*.12)); o=vec4(uC*e*mote*(exp(-al*6.)*.92+.08)*pow(max(1.-al,0.),1.5)*(.26+.74*pow(max(.5+.5*ph,0.),4.)),0.); }`;
+void main(){ float e=exp(-si*si*4.)*(1.-si*si), mote=.72+.56*vn(vec2(vs_*.035-uTime*.5,si*2.+uTime*.12)); o=vec4(uC*smoothstep(0.,22.,vs_)*e*mote*(exp(-al*6.)*.92+.08)*pow(max(1.-al,0.),1.5)*(.26+.74*pow(max(.5+.5*ph,0.),4.)),0.); }`;
 const SMOKE_VS = COMMON + PROJ + `
 in vec2 k; in vec4 a; in float b; out vec2 q; out float al; out vec3 vp;
 void main(){ float g=fract(uTime*.045+a.w+b*.2), s=.45+g*4.2; vec3 p=a.xyz+vec3(.68,.72,0.)*(g*g*13.+g*4.)+vec3(sin(uTime*.4+a.w*40.+g*6.)*g*.8,0.,g*7.-g*g*2.4)-uCam; vp=p; q=k; al=(1.-g)*smoothstep(0.,.08,g)*smoothstep(1500.,700.,length(p)); p+=(uR*k.x+uU*k.y)*s; gl_Position=proj(p); }`;
