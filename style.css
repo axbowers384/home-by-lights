@@ -96,7 +96,7 @@ button[aria-pressed="true"] { background: #23404e; border-color: #4d7689; }
 
 /* ---------- what to do now ---------- */
 #goal { display: flex; align-items: center; gap: 8px 18px; padding: 9px 16px 0; } #goal p { flex: 1; font-size: 19px; line-height: 1.3; } #goal b { font-weight: 600; } #goal span { color: #c3d0d2; font-size: 17px; white-space: nowrap; } #goal div { display: flex; gap: 6px; } #goal button { min-height: 38px; }
-#bAuto { border-color: #f3dc92; color: #f3dc92; } #bAuto[aria-pressed="true"] { background: #f3dc92; border-color: #f3dc92; color: #0b1419; font-weight: 600; } .piloted #goal { display: none; }
+#bAuto { border-color: #f3dc92; color: #f3dc92; } #bAuto[aria-pressed="true"] { background: #f3dc92; border-color: #f3dc92; color: #0b1419; font-weight: 600; } #bSwift[aria-pressed="true"] { border-color: #f3dc92; color: #f3dc92; } .piloted #goal { display: none; }
 
 /* ---------- wheelhouse and boat only: the sea fills the window, and what's left fades when it's left alone ---------- */
 :is(.wide, .house) #ship:not(.title, .homeward, .truth, .piloted) { position: relative; grid-template-rows: minmax(0, 1fr) 0 0; }
