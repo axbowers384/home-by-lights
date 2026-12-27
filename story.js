@@ -1,5 +1,5 @@
-/* story.js: The Long Watch, a story in eight trips, and The Candle Boat, which has six and comes after it. They're played in order. Each one is a few words on the dock, a trip, and what happens when you get there.
-   There's always one thing to do next. The autopilot can finish every trip, but only finding your own way earns a page: of the Commander's journal in the first story, and of the chapel book in the second.
+/* story.js: The Long Watch, a story in eight trips, then The Candle Boat, which has six, and then The Wings of the Morning, which has six more. They're played in order. Each one is a few words on the dock, a trip, and what happens when you get there.
+   There's always one thing to do next. The autopilot can finish every trip, but only finding your own way earns a page: of the Commander's journal in the first story, of the chapel book in the second, and of the curate's notebook in the third.
    What you've done is kept in the browser under its own name. The short ids are what's saved, so don't change them. */
 (function () {
 'use strict';
@@ -10,7 +10,7 @@ const P = window.Passages, { dist, bearing, way, dock, M } = window.World, clock
    before and after: pages. A page is {t: paragraphs, say: [[what you can say, the answer]], act: a button that does something, go: what the button says}.
    crew: who's aboard. wait and meet: who else is on the dock before you go, and when you arrive.
    beats: what's said on the way, in order. at: how much of the trip has gone; near: how close you are to whoever you're looking for; tow: miles since you picked them up; omen: something from omens.js instead of a line.
-   seek: somebody to find on the way (they're in calls.js). leaf: the page of the journal.
+   squall: a squall instead of a line. seek: somebody to find on the way (they're in calls.js), and what the chart calls the place. leaf: the page of the journal.
    date: the day, when it's a later one than its sky was made for. The moon's about right. away: who isn't on the dock, though they usually are. candles: put them on the water. ring: a bell, when the page is shown */
 const LEGS = [
   { id: 'parcel', name: 'A parcel for Seal Rock', from: 'enough', to: 'far', sky: 0, leave: 19, mix: { cloud: 1, sea: 1 }, tide: [1, 0.7], out: ['ward'],
@@ -97,7 +97,7 @@ const LEGS = [
       { t: ['It snows for three days, and the sea’s too big for any boat. Una’s brother gets across to the Ward in a gap between two squalls, with six cans of oil. He says he’d like to. He says he owes it an evening.', 'Every night, the little light’s still there.'] }],
     leaf: ['22 January. Tonight every light on this coast went out, and then came again. I have put down the hour. I have not put down what I said, but the mate tells me that he was saying the same.'] },
 
-  { id: 'hounds', name: 'The Hounds', from: 'farrow', to: 'ward', sky: 4, leave: 18, mix: { cloud: 2, wind: 2, sea: 3 }, tide: [-1, 0.8], out: ['hounds'], wait: ['ruth'], crew: ['ruth'], seek: { id: 'iain', at: [15.36, 1.9] },
+  { id: 'hounds', name: 'The Hounds', from: 'farrow', to: 'ward', sky: 4, leave: 18, mix: { cloud: 2, wind: 2, sea: 3 }, tide: [-1, 0.8], out: ['hounds'], wait: ['ruth'], crew: ['ruth'], seek: { id: 'iain', at: [15.36, 1.9], label: 'The light on the Hounds' },
     tease: '18 January. Somebody’s on the Hounds, with a lantern and a hat.',
     before: [{ t: ['The sea’s still big, but the snow’s stopped and there’s a moon. Ruth’s ready before you’ve got your boots on.', '“You can’t land on the Hounds in this,” says Una. “There’s a hut there, for shipwrecks, with a stove and some tins. If he’s in it, he’ll be looking at you, and you’ll be looking at him, with forty yards of white water in between.”', 'She takes the whistle from round her own neck and gives it to Ruth. “So he’ll have to come out to you.”'] }],
     beats: [{ at: 0.08, say: '“Twenty-eight days,” Ruth says. “He’d make it last. He cuts his matches in half.”' }, { near: 2.3, say: '“They that go down to the sea in ships,” she says, not really to you. “He has that over the kitchen door.”' }, { near: 1.2, say: 'There it is, {where}. On. Off. On. It isn’t a signal. It’s just somebody saying that he’s there.' }, { near: 0.42, say: 'Ruth’s blowing the whistle. Somebody’s got a boat into the water.' },
@@ -202,10 +202,105 @@ const LEGS = [
       { t: ['“I’ll say this once,” says Iain. “I watched them for an hour. They didn’t go out. They went down. They didn’t tip over, and they weren’t swamped. They went straight down, the two of them, still lit, and I could see them for a long time.”', 'He puts the kettle on.', '“It’s very deep there,” he says.'] },
       { t: ['The radio wakes you both at six. It’s Ruth.', '“She’s sitting up,” she says. “She’s had the other half of the egg. She wants to know what you’ve done with her box.”'] },
       { t: ['When you take it back, the chapel book’s open on the table, and the ink’s still wet on this year’s line. At the bottom of the page, somebody in 1788 has copied out a psalm.', '“If I say, Surely the darkness shall cover me; even the night shall be light about me. Yea, the darkness hideth not from thee; but the night shineth as the day: the darkness and the light are both alike to thee.”'] }],
-    leaf: ['2 February, this year. Nine sent out, by engine. Two for the outside. One was ours, and the other had been owing.'] }
+    leaf: ['2 February, this year. Nine sent out, by engine. Two for the outside. One was ours, and the other had been owing.'] },
+
+  /* ----- The Wings of the Morning ----- */
+  { id: 'single', name: 'A single', from: 'enough', to: 'farrow', sky: 1, date: '1 March', leave: 20, mix: { cloud: 2, wind: 2, sea: 2 }, tide: [1, 0.8], out: [], crew: ['daniel'],
+    tease: '1 March. There’s a young man on the dock with a suitcase, and he wants to go a long way.',
+    before: [
+      { t: ['There’s a boat overdue. Ned tells you while he’s doing your rope. “The Wings of the Morning, out of Dunlin Bay. Five aboard. She went out on Thursday, and it’s Monday.”', '“They’ve had everybody looking,” he says. “I don’t say it’s bad. I say it’s Monday.”'] },
+      { t: ['There’s a young man sitting on a suitcase at the end of the dock. He stands up when he sees you, and the suitcase falls over.', '“What’s the furthest you go?” he says.'],
+        say: [['Where do you want to go?', ['“I don’t mind,” he says. “I’d just like it to be far.” He’s got the fare counted out in his glove already. He’s counted it out for every harbour on the list.']],
+          ['Farrow, tonight.', ['“Is that far?” It’s off the edge of most people’s charts, you tell him.', '“That’s the one, then,” he says. He’s got the fare counted out in his glove.']]] },
+      { t: ['He says his name’s Daniel. He doesn’t say the rest of it. He gets in and sits facing backwards.', '“That’s funny,” says Ned to you, quietly. “Father Colm’s in hospital with his hip. They were sending a new man over from the mainland, to go to Dunlin Bay and say something to the families. He should have been on this boat an hour ago.”', 'You both look at the suitcase.'] }],
+    beats: [{ at: 0.1, say: 'There are lamps lit all along the front at Dunlin Bay. Daniel’s looking at the floor of the boat.' }, { at: 0.24, say: '“It was flat calm when I got in,” he says. It was. It isn’t now.' }, { at: 0.4, say: 'He’s asleep. The bow’s going right under, and he’s asleep with his head on a coil of rope.' }, { at: 0.56, omen: 'birds' }, { at: 0.8, say: '“Are we there?” he says. You tell him nearly. “No, I meant,” he says, and he doesn’t finish it.' }],
+    meet: ['daniel'],
+    after: [
+      { t: ['Una takes your rope, and has a good look at what you’ve brought. “The harbour office has been on the radio,” she says. “They’ve lost a curate. They want to know if anybody’s seen one.”', '“What does he look like?” says Daniel.', '“They didn’t say,” says Una. “Wet, I should think.”'] },
+      { t: ['He waits until she’s gone up the hill. Then he takes something out of his pocket, and shows it to you in the palm of his hand. It’s a white collar.', '“I’ve been a priest for five weeks,” he says. “I’ve done two christenings. They rang me up on Saturday and said that there were five families in a hall, and would I go and say something.”'],
+        say: [['What would you say?', ['“That’s it,” he says. “That’s just it. I sat up all night with a notebook, and in the morning I went down to the harbour and asked for the other boat.”']],
+          ['It’s the other way.', ['“I know which way it is,” he says. “I’ve been facing it all night.”', 'He puts the collar back in his pocket. “I had a notebook,” he says. “I wrote it all out. Then I read it.”']]] },
+      { t: ['The wind gets up in the night, and doesn’t go down for a week. It isn’t like the other storms you’ve had out here. It goes round and round the island, like a dog that’s lost somebody.'] }],
+    leaf: ['Dear friends, at such a time as this we naturally ask ourselves why. There are, I think, three things to be said. (All of this has been crossed out.)'] },
+
+  { id: 'lots', name: 'As far as it goes', from: 'farrow', to: 'ward', sky: 2, date: '8 March', leave: 20, mix: { cloud: 2, wind: 3, sea: 3 }, tide: [-1, 0.8], out: [], crew: ['daniel'],
+    tease: '8 March. Farrow isn’t far enough. He’d like to go on to Ward Rock.',
+    before: [
+      { t: ['The Wings of the Morning’s eleven days out. They’ve stopped looking. Nobody’s said so. It’s only that the boats have come in, and they haven’t gone out again.', 'Daniel’s been carrying peat for old Mrs Mair, who hasn’t asked him anything. He says that it’s been very hard to bear.'] },
+      { t: ['“Is there anything past this?” he says.', 'You tell him that there’s Ward Rock.', '“And past that?”'],
+        say: [['Nothing.', ['“Good,” he says. He says it as if it were a hotel.']],
+          ['Three hundred miles of water.', ['“And then what?”', 'Norway, you suppose. He thinks about it. You can see him wondering what the priests are like there.']]] }],
+    beats: [{ at: 0.1, say: 'He’s facing forwards tonight. You’re not sure that it’s an improvement.' }, { at: 0.24, squall: 1 }, { at: 0.6, say: '“It’s me, you know,” he says. “I’m not being fanciful. It follows me about. You could put me over the side.”' }, { at: 0.72, say: 'You tell him to pump. He pumps. He’s quite good at it.' }, { at: 0.86, say: 'One flash, and thirty seconds. “Oh,” says Daniel. “There’s somebody here, too.”' }],
+    meet: ['daniel'],
+    after: [
+      { t: ['Iain Lorne comes down all 132 stairs, to see who’d be fool enough. He shakes hands. He looks at the suitcase for some time.', '“You’ll have come for the quiet,” he says.'] },
+      { t: ['There’s soup. Daniel tells him all of it, much faster than he told you. Iain goes on cutting bread.', '“I rowed away from here once,” he says. “I’d a good reason. I’d all the best reasons. I got to the last rock there is, and I sat on it, and I’ll tell you for nothing that I’d never had so much company in my life.”'],
+        say: [['He means the Hounds.', ['“He knows what I mean,” says Iain. “He’s read it. They make them read it.”', 'Daniel’s stopped eating. “If I take the wings of the morning,” he says, “and dwell in the uttermost parts of the sea.” Then he hears what he’s said.', '“That’s the boat,” he says. “That’s what they called the boat.”']],
+          ['Say nothing.', ['It’s Daniel who says it, after a while. He says it to the soup. “If I take the wings of the morning, and dwell in the uttermost parts of the sea.” Then he hears what he’s said.', '“That’s the boat,” he says. “That’s what they called the boat.”']]] },
+      { t: ['“Even there,” says Iain. “That’s how it goes on, isn’t it? Even there.” He puts the lid on the soup.', '“Well, you’re here now,” he says. “You can do midnight till four. It wants winding every two hours, and you don’t have to say a word to it.”'] }],
+    leaf: ['Dear friends, I did not know your men. (Crossed out.) Dear friends, I wish I had known your men. (Crossed out, but not so hard.)'] },
+
+  { id: 'deep', name: 'Something alongside', from: 'ward', to: 'kirk', sky: 3, date: '15 March', leave: 20, mix: { cloud: 1, wind: 1, sea: 2 }, tide: [1, 0.7], out: [], crew: ['daniel'],
+    tease: '15 March. Daniel’s kept the light for a week. He’d like to ask somebody something.',
+    before: [{ t: ['He’s got thinner, and there’s oil in the creases of his hands. He’s written seven nights in Iain’s logbook. They all say “lit”.', '“I’d like to talk to the old nun,” he says. “Only talk to her. I’m not saying that I’m going back.”', '“Nobody’s said that you were,” says Iain. He’s put the suitcase in the boat already.'] }],
+    beats: [{ at: 0.12, say: '“It’s easier, a light,” Daniel says. “You don’t have to say anything to anybody. You just have to be there, and be awake.” He goes quiet after that.' }, { at: 0.3, omen: 'still' }, { at: 0.44, omen: 'under', lines: [[4, 'The depth’s dropping. There’s something coming up underneath you, and it isn’t in a hurry.'], [12, 'It breathes out, right beside the boat. It’s warm, and it stinks of fish.'], [20, 'There’s an eye. Daniel’s leaning over the side, and he’s looking at it, and it’s looking at him.']] }, { at: 0.72, say: 'He’s soaked, and he hasn’t said a word for a mile. “It knew who I was,” he says.' }, { at: 0.88, say: 'There’s the bell on Kirk Holm. Somebody’s well again, and pulling hard.' }],
+    meet: ['daniel'],
+    after: [
+      { t: ['Sister Maud’s in her chair by the stove, with a rug on her knees that she plainly despises. She listens to all of it. She sniffs his coat.', '“Whale,” she says. “It’s a great nuisance, being looked at. I’ve never got used to it either.”'] },
+      { t: ['“What was it that they asked you to do?” she says.', '“To go and say something.”', '“And what have you got?” He gives her the notebook. She reads every page of it, with her finger under the words. It takes her a long time, and nobody helps.'],
+        say: [['Is it any good?', ['“It’s very well put,” she says. “I’d sooner be hit with a shovel.”']], ['He’s worked hard on it.', ['“I can see that he has,” she says. “You could put a roof on it.”']]] },
+      { t: ['“When Job had lost everything, three friends came to see him,” she says. “And they sat down with him on the ground, seven days and seven nights, and none of them spoke a word to him. For they saw that his grief was very great.”', '“It’s the only sensible thing they did. Then they opened their mouths, and it’s taken thirty-five chapters and God in person to get it straight again.”', 'She gives him back the notebook. “You’ve done your seven nights,” she says. “You did them in the wrong house, that’s all.”'] }],
+    leaf: ['Dear friends, I ran away. (This one hasn’t been crossed out. There’s nothing after it.)'] },
+
+  { id: 'late', name: 'Dunlin Bay', from: 'kirk', to: 'nearly', sky: 4, date: '18 March', leave: 20.5, mix: { cloud: 2, wind: 1, sea: 1 }, tide: [-1, 0.8], out: [], crew: ['daniel'],
+    tease: '18 March. It’s time to go to Dunlin Bay.',
+    before: [{ t: ['He’s shaved, and there’s a cut on his chin. He’s sitting in the boat, facing forwards, an hour before you said.', '“Don’t say anything kind,” he says. “I’ll only get out again.”', 'Sister Maud’s come down to the dock on two sticks. She doesn’t say anything kind. She tells him that his bootlace is undone.'] }],
+    beats: [{ at: 0.12, say: '“Which way’s the wind?” he says. It’s behind you. “It would be,” he says.' }, { at: 0.36, say: 'There’s something on the water, white and round. You bring it in with the boathook. It’s a lifebelt.' }, { at: 0.41, say: 'It says WINGS OF THE MORNING. Neither of you says so. Daniel holds it on his knees, as if it were somebody’s hat.' }, { at: 0.62, say: 'He’s putting his collar on, without a mirror. “Is it straight?” he says. It’s near enough.' }, { at: 0.84, say: 'There’s one big window lit at Dunlin Bay, low down, by the water. You can hear him breathing.' }],
+    meet: ['daniel'],
+    after: [
+      { t: ['Ted Pascoe’s on the dock in his hotel jacket. He opens his mouth to welcome you to Dunlin Bay, and then he sees the collar, and what’s in Daniel’s hands. He takes his cap off instead.', '“They’re in the hall,” he says. “They’ve been in there three weeks. They go home to feed the hens.”'] },
+      { t: ['There’s a stove, and an urn, and about thirty people. Five chairs have been left empty down one side, and nobody’s sitting in those.', 'Everybody looks at Daniel. You can see the notebook in his pocket. You can see him think about it.', 'He puts the lifebelt down by the stove, very gently. Then he takes off his coat, and picks up a tray, and starts to collect the cups.'],
+        say: [['Pick up a tea towel.', ['He washes, and you dry. It’s a lot of cups. By the end of it there are four other people in the kitchen, and one of them’s telling him about a boy who could never keep his boots on.']],
+          ['Sit down.', ['You find a chair by the door. After a while there’s a child asleep on your arm, and you don’t know whose. In the kitchen, somebody’s telling Daniel about a boy who could never keep his boots on.']]] },
+      { t: ['It’s after midnight when an old woman in a green shawl stops in front of him. Her name’s Nan Tulloch. The boy with the boots is hers. He’s her grandson, Peter, and he’s sixteen.', '“Are you the priest?” she says.', '“Yes,” says Daniel.', '“You’re late.”', '“Yes,” he says.', 'She looks at him for a good while. Then she moves her knitting off the next chair.'] }],
+    leaf: ['Peter (16). Boots. Sings when he thinks nobody’s there. Robbie. Takes sugar. Owes everybody money. Jim and Alec, brothers, not speaking, always sail together. Mr Laird. Never once late for his supper.'] },
+
+  { id: 'four', name: 'The telegram', from: 'enough', to: 'nearly', sky: 0, date: '22 March', leave: 20.5, mix: { cloud: 1, wind: 1, sea: 1 }, tide: [1, 0.7], out: [], crew: ['daniel'], seek: { id: 'four', at: [9.9, 3.1], label: 'A light on the water' },
+    tease: '22 March. You’ve been to Port Merrin for a board with five names on it.',
+    before: [
+      { t: ['The carver at Port Merrin’s done them in oak. Robert Shand. James Gow. Alexander Gow. William Laird. Peter Tulloch. There’s a space at the bottom, because he says that you always leave a space.', 'Daniel’s been four nights in the hall. He’s learned to knit, badly. He hasn’t made a speech.'] },
+      { t: ['You’re casting off when a man comes running down from the harbour office, without his paper hat. He’s holding a telegram. He can’t get his breath.', '“It came on the 9th,” he says. “It was in the tray. It was under the other tray.”', '“PICKED UP BOAT FROM WINGS OF MORNING,” it says. “NO RADIO. BOUND NORTH FOR ICE. WILL LAND MEN MERRIN POINT ON RETURN ABOUT 22ND.” It doesn’t say how many.'],
+        say: [['How many men?', ['“It doesn’t say,” he says. “I’ve read it and read it.” He sits down on a bollard.', 'Daniel’s put his coat over the board, so that nobody can see the names.']],
+          ['The 22nd’s today.', ['“I know what today is,” he says. He sits down on a bollard. “It doesn’t say how many,” he says.', 'Daniel’s put his coat over the board, so that nobody can see the names.']]] }],
+    beats: [{ at: 0.05, say: 'The moon’s full. If there’s anything on the water tonight, you’ll see it.' }, { near: 2.6, say: 'Daniel keeps standing up to look, and you keep telling him to sit down.' }, { near: 1.5, say: 'There’s a light {where}, low down. It’s a lantern. “Can you count them?” he says. You can’t yet.' }, { near: 0.5, say: 'It’s a ship’s boat, with oars out. Somebody in it’s singing, and somebody else is telling him to shut up.' },
+      { tow: 0.35, say: 'Daniel’s counted them again. It’s still four.' }, { tow: 0.9, say: '“He went back for the lifebelt,” says Robbie Shand, across the water. “We’d a hold of him. And then we’d a hold of his boots.”' }, { tow: 1.5, say: 'Nobody’s singing now. You can see the big window at Dunlin Bay.' }],
+    meet: ['daniel'],
+    after: [
+      { t: ['It’s Ted who sees them first. He doesn’t shout. He runs up to the hall in his good shoes, and there’s a moment when nothing happens at all, and then the door comes open and the whole village falls out of it.', 'You’ve never heard a noise like it. The Gow brothers are being kissed by the same aunt. Somebody’s ringing the hotel dinner gong.'] },
+      { t: ['Nan Tulloch’s come as far as the top of the steps, with her knitting in her hand. She’s looking at each of the men in turn, quite politely. Then she looks behind them, at the boat.', 'Nobody’s told her. They’re all being held by somebody.', 'Daniel goes up the steps, and stands next to her.'],
+        say: [['Go up with him.', ['You stand on her other side. She doesn’t cry. She says, “He’ll have had nothing on his feet.”', '“No,” says Daniel.']],
+          ['Leave them be.', ['You can see them from the boat. You can’t hear what she says. You can see that Daniel doesn’t say anything, and that he goes on not saying it for a long time.']]] },
+      { t: ['He comes down to you much later. The gong’s stopped. He gets into the boat and sits with his back to the village.', '“I was all right when it was all of them,” he says. “I knew where to sit.” He’s crying, and he’s so angry that he can’t find his handkerchief. “Four,” he says. “Why would you send back four?”', 'He isn’t asking you.'] }],
+    leaf: ['Thank you for four. (Underneath, in different ink.) I don’t mean it yet. (And underneath that.) I do for Robbie.'] },
+
+  { id: 'fire', name: 'The uttermost parts', from: 'nearly', to: 'kirk', sky: 1, date: '27 March', leave: 20.5, mix: { cloud: 1, wind: 1, sea: 1 }, tide: [1, 0.8], out: ['kirk'], crew: ['daniel', 'nan'],
+    tease: '27 March, the night before Easter. Nan Tulloch wants to see where it was.',
+    before: [
+      { t: ['Daniel’s slept in your boat for five nights. He says that he’s left. He goes up to Nan Tulloch’s every morning to do her hens, and then he comes back and says it again.', 'Tonight she’s come down with him. She’s got her good shawl on, and a parcel.', '“Robbie’s marked the place for me,” she says. “It’s out past the Point, on the way to the nuns. I’d like to see it. I’m not going to do anything silly. I want to know what he was looking at.”'] },
+      { t: ['“You’ll come,” she says to Daniel. It isn’t a question. “You needn’t say anything. You’re good at that.”'],
+        say: [['There’s room.', ['She sits down in front, and puts the parcel on her knees. It’s a pair of boots.']], ['It’ll be cold out there.', ['“I should think so,” she says. She sits down in front, and puts the parcel on her knees. It’s a pair of boots.']]] }],
+    beats: [{ at: 0.1, say: '“He’d have liked this,” Nan says. “Going out at night. He’d have been a dreadful nuisance.”' }, { at: 0.3, say: 'That’s Merrin Point, going by on the left. She’s never been past it before. She’s seventy-eight.' }, { at: 0.42, say: 'This is the place. There’s nothing to see. It’s only water, and it goes all the way down.' }, { at: 0.45, say: 'She unties the boots, and puts them over the side, one and then the other. She’s stuffed them with wool, for the cold.' }, { at: 0.5, say: '“Is he by himself?” she says. Daniel takes a long time. “Even there,” he says. “It’s all I’ve got. Even there.”' }, { at: 0.56, omen: 'fire' }, { at: 0.88, say: 'The light on Kirk Holm’s out. There’s nothing wrong with it. They’ve put it out on purpose.' }],
+    meet: ['daniel', 'nan'],
+    after: [
+      { t: ['You feel your way up to the chapel by the wall. There are people in there, a good many of them. You can hear them breathing. Una’s here, and Mr Quill, and the Gow brothers. Nobody’s got a lamp.', '“It’s the one night we don’t keep a light,” says Sister Maud’s voice. “I’d like you to notice what it’s like.”', 'You notice. It’s the same dark that you’ve been in all winter. It’s very big, and it’s right up against your face.'] },
+      { t: ['There’s a scrape. She’s got a flint, because a match would be cheating. It takes her nine goes.', 'Then there’s a flame, about as big as a fingernail. She lights the tall candle from it, and holds it out to Daniel. “You’ve to sing it,” she says. “Father Colm’s got one leg.”', '“I can’t sing,” says Daniel.', '“No,” she says. “I don’t suppose that you can.”'] },
+      { t: ['He’s terrible. He gets a third of it wrong. Nobody minds. They’re lighting their candles, one from another, all down the chapel, and you can see their faces.', '“This is the night,” he sings, “of which it’s written: And the night shall be lit up like the day.”', 'Nan Tulloch’s got hold of your sleeve. She isn’t crying. She’s listening, very hard, as if it were a boat coming in.'],
+        say: [['Do you believe that?', ['“I don’t know,” she says. “Ask me in the morning.” She holds her candle to yours until it catches.']], ['Say nothing.', ['“Well,” she says, after a time, “he’s here, anyway.” You don’t know which of them she means. She holds her candle to yours until it catches.']]] },
+      { t: ['In the morning, Daniel’s sitting on his suitcase at the end of the dock. He stands up when he sees you, and it falls over.', '“What’s the nearest you go?” he says.', 'You tell him that there’s a village with thirty houses, and a hall, and a woman who’s got nobody to knit for.', '“That’s the one,” he says. He’s got the fare counted out in his glove. And shouldn’t somebody be sorry for them, you think, for four men and one old woman, and also a great many hens?'] }],
+    leaf: ['(There’s nothing on this page. He’s folded down the corner, so as to be able to find it again.)'] }
 ];
 /* which trips belong to which story, and what you're reading in it */
-const BOOKS = [{ name: 'The Long Watch', first: 0, n: 8, pages: 'the Commander’s journal' }, { name: 'The Candle Boat', first: 8, n: 6, pages: 'the chapel book' }];
+const BOOKS = [{ name: 'The Long Watch', first: 0, n: 8, pages: 'the Commander’s journal' }, { name: 'The Candle Boat', first: 8, n: 6, pages: 'the chapel book' }, { name: 'The Wings of the Morning', first: 14, n: 6, pages: 'the curate’s notebook' }];
 const leg = id => LEGS.find(q => q.id === id), at = id => LEGS.findIndex(q => q.id === id), LAST = LEGS.length;
 
 /* ---------- how far you've got ---------- { leg: how many trips you've finished, pages: [the ids of trips you've earned a page on], unread: the trip you'd finished but not heard the end of } */
@@ -220,7 +315,7 @@ function settle(G) { const q = leg(G.story), i = at(G.story), own = !G.helped &&
 function read() { if (book.unread) { book.unread = ''; save(); } }
 
 /* everything the game needs for a trip, starting from the buoys outside the harbour you leave */
-const OUT = { ward: 'Ward Rock light is out.', hounds: 'The light on the Hounds is out.' };
+const OUT = { ward: 'Ward Rock light is out.', hounds: 'The light on the Hounds is out.', kirk: 'Kirk Holm light is out.' };
 function deal(id) {
   const q = leg(id), [x, y] = way(q.from).gate, notices = q.out.map(k => ({ kind: 'out', id: k, text: OUT[k] }));
   return { ...P.fixed({ to: q.to, night: 'own', sky: q.sky, look: { cover: 0.5, aurora: q.id === 'point' ? 0.5 : 0, frost: 0.4, sea: 1 }, hours: q.leave, notices, tide: { flow: q.tide[0], k: q.tide[1], top: q.leave } }, q.mix, { x, y }), by: 0, story: id };
@@ -230,18 +325,18 @@ const fill = (t, G) => t.map(s => s.replace('{clock}', clock(G.hours).replace(':
 const before = id => leg(id).before.map(p => ({ ...p, stage: 'before' }));
 function after(id, G, won) {
   const q = leg(id), out = q.after.map(p => ({ ...p, t: fill(p.t, G), stage: 'after' })); if (won) out.push({ stage: 'after', leaf: 1, t: q.leaf });
-  const b = bookOf(id), n = pagesOf(b); if (at(id) === b.first + b.n - 1) out.push({ stage: 'after', end: 1, t: [`That’s the end of ${b.name}.`, n === b.n ? `You’ve read every page of ${b.pages}. They’re all in your logbook.` : `You’ve read ${n === 0 ? 'none' : n} of the ${b.n} pages of ${b.pages}. There’s one for each trip you make without the autopilot, and you can make any of them again.`, b.first ? 'Both stories will still be here if you want to go back to them.' : 'You can go back to Ward Rock whenever you’re exploring. There’ll be somebody on the dock. And there’s another story, when you want one.'] }); return out;
+  const b = bookOf(id), n = pagesOf(b); if (at(id) === b.first + b.n - 1) out.push({ stage: 'after', end: 1, t: [`That’s the end of ${b.name}.`, n === b.n ? `You’ve read every page of ${b.pages}. They’re all in your logbook.` : `You’ve read ${n === 0 ? 'none' : n} of the ${b.n} pages of ${b.pages}. There’s one for each trip you make without the autopilot, and you can make any of them again.`, b.first + b.n >= LAST ? 'All three stories will still be here if you want to go back to them.' : b.first ? 'And there’s a third story, when you want one. It starts in March, with a man on a suitcase.' : 'You can go back to Ward Rock whenever you’re exploring. There’ll be somebody on the dock. And there’s another story, when you want one.'] }); return out;
 }
 
 /* ---------- on the way ----------
    once a frame. o: {now, busy, left: miles still to go, where}. Gives the next line, how long to leave it up and whether there's a bell with it, or the omen to start */
 function watch(G, o) {
-  const q = leg(G.story), b = q.beats[G.beat || 0]; if (!b || o.busy || G.omen || o.now < (G.beatEnd || 0) || G.speed < 1) return null;
+  const q = leg(G.story), b = q.beats[G.beat || 0]; if (!b || o.busy || G.omen || G.squall || o.now < (G.beatEnd || 0) || G.speed < 1) return null;
   const c = G.call, d = c ? dist(G.x, G.y, c.x, c.y) : 0; if (c && c.state === 'tow' && G.towAt === undefined) G.towAt = G.run;
   if (b.near) { if (c && c.state === 'tow') { G.beat = (G.beat || 0) + 1; return null; } if (!c || d > b.near) return null; }
   else if (b.tow) { if (G.towAt === undefined || G.run - G.towAt < b.tow) return null; } else if (G.run < b.at * G.miles) return null;
   if (b.omen && b.omen !== 'dark' && window.World.room(G.x, G.y) < (b.omen === 'ship' ? 480 : 200) && o.left > 1) return null;
-  G.beat = (G.beat || 0) + 1; if (b.omen) return o.left < 0.5 ? null : { omen: b.omen, lines: b.lines }; if (b.candles) G.candles = [G.x, G.y];
+  G.beat = (G.beat || 0) + 1; if (b.omen) return o.left < 0.5 ? null : { omen: b.omen, lines: b.lines }; if (b.candles) G.candles = [G.x, G.y]; if (b.squall) return { squall: 1 };
   const secs = Math.max(7, 3 + b.say.length / 13); G.beatEnd = o.now + secs + 1.5; return { say: b.say.replace('{where}', c ? o.where(bearing(G.x, G.y, c.x, c.y)) : ''), secs, bell: b.bell || 0 };
 }
 
@@ -260,5 +355,7 @@ const soon = G => { const q = leg(G.story), all = [...new Set([...(q.crew || [])
 
 /* Iain Lorne's on the dock at Ward Rock once he's been brought home: on the last trip, and ever after */
 const finished = () => now ? at(now) >= 7 : book.leg >= 8, away = id => !!now && !!leg(now).away && leg(now).away.includes(id);
-window.Story = { BOOKS, bookOf, legsOf, pagesOf, away, LEGS, TOTAL: LAST, leg, at, next, reached, settle, read, deal, before, after, watch, scene, soon, finished, get book() { return book; }, get now() { return now; }, set now(v) { now = v; } };
+/* the next story you've got to, going round, or this one if there's no other */
+const other = b => { const open = BOOKS.filter(q => !q.first || book.leg >= q.first), i = open.indexOf(b); return open[(i + 1) % open.length]; };
+window.Story = { other, BOOKS, bookOf, legsOf, pagesOf, away, LEGS, TOTAL: LAST, leg, at, next, reached, settle, read, deal, before, after, watch, scene, soon, finished, get book() { return book; }, get now() { return now; }, set now(v) { now = v; } };
 })();

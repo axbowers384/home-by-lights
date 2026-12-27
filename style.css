@@ -158,7 +158,7 @@ dialog .lead { margin: 0 0 4px; font-size: 18px; }
 #list button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid #c9c6b8; border-radius: 0; padding: 8px 16px 9px; min-height: 0; white-space: normal; }
 #list button:hover, #list .open { background: #fffef8; } .naming #list button:hover { background: #f9e3ee; }
 #list :focus-visible { outline-offset: -3px; outline-color: var(--magenta); }
-#list b { font: 400 17px/1.2 var(--serif); } #list i { float: right; font-style: normal; font-size: 15px; line-height: 21px; }
+#list b { font: 400 17px/1.2 var(--serif); } #list i { float: right; margin-left: 12px; font-style: normal; font-size: 15px; line-height: 21px; }
 #list canvas { display: block; width: 300px; max-width: 100%; height: 13px; margin-top: 5px; border-radius: 1px; }
 #list em { display: none; font: 15px/1.35 var(--serif); margin-top: 7px; } #list .open em { display: block; } #list em q { font-style: italic; quotes: none; }
 #list u { font: 14px/1.3 var(--hand); text-decoration: none; color: #3c4046; display: block; margin-top: 3px; } #list u:empty { display: none; }
