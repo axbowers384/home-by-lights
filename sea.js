@@ -10,7 +10,7 @@ const LAT = 58.2 * D2R;
 const COMMON = `#version 300 es
 precision highp float; precision highp int;
 uniform vec3 uF, uR, uU; uniform vec2 uTan; uniform vec2 uRes;
-uniform float uTime, uExp, uVis, uDusk, uLit; uniform vec3 uMoon, uSun; uniform vec4 uAir;   /* uAir: how broken the cloud is (higher is clearer), how far it has drifted, how thick it is, how high the waves are.  uLit: how much light the moon is giving, 0 to 1 */
+uniform float uTime, uExp, uVis, uDusk, uDay, uLit; uniform vec3 uMoon, uSun; uniform vec4 uAir;   /* uAir: how broken the cloud is (higher is clearer), how far it has drifted, how thick it is, how high the waves are.  uLit: how much light the moon is giving, 0 to 1 */
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 float fb(vec2 p){ float a=.5,r=0.; for(int i=0;i<5;i++){ r+=a*vn(p); p=mat2(1.6,1.2,-1.2,1.6)*p+7.3; a*=.5; } return r; }
@@ -20,11 +20,15 @@ vec3 skyAt(vec3 d){
   vec3 c=mix(vec3(.0165,.0320,.0500),vec3(.0026,.0066,.0185),1.-exp(-u*3.6))*(.50+.50*uLit);
   float sw=max(dot(normalize(d.xy+1e-5),normalize(uSun.xy+1e-5)),0.);
   c+=uDusk*(vec3(.085,.052,.034)*exp(-u*17.)+vec3(.014,.035,.044)*exp(-u*5.))*pow(sw,2.6);
+  if(uDay>.001){ /* daybreak: cold blue overhead, and warm low down where the sun's coming up */
+    c+=uDay*(mix(vec3(.17,.215,.275),vec3(.040,.078,.155),1.-exp(-u*3.2))+vec3(.62,.27,.095)*exp(-u*8.)*pow(sw,3.4)+vec3(.13,.060,.055)*exp(-u*3.)*pow(sw,1.4)); }
   c+=uLit*vec3(.42,.50,.58)*(.17*pow(m,900.)+.060*pow(m,70.)+.034*pow(m,10.)+.011*pow(m,2.5));
   float haze=clamp(1.25-uVis,0.,1.);
-  c=mix(c,vec3(.040,.054,.066)*(.38+.62*uLit)*(1.+2.2*uLit*pow(m,6.)),haze*exp(-u*3.2)*.85);
+  c=mix(c,vec3(.040,.054,.066)*(.38+.62*uLit)*(1.+2.2*uLit*pow(m,6.))+uDay*vec3(.17,.19,.215),haze*exp(-u*3.2)*.85);
   return c;
 }
+/* the light of the sky at daybreak, on a surface that faces n */
+#define DAYS(n) (uDay*(vec3(.125,.150,.195)*(.6+.4*(n).z)+vec3(.20,.10,.05)*max(dot(n,normalize(vec3(uSun.xy,.12))),0.)))
 vec3 tone(vec3 c){ c=1.-exp(-c*(.35+.65*uExp)*2.1); c=pow(c,vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.42); return max(mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.16),0.); }
 `;
 const DITHER = `vec3 dither(vec3 c){ return c+(h21(gl_FragCoord.xy+fract(uTime)*61.)-.5)/200.; }
@@ -60,7 +64,7 @@ void main(){
     float a=fb(q*vec2(1.1,2.3)+vec2(t,-t)+3.1), b=fb(q*3.6+a*1.7-t*2.);
     float cl=smoothstep(uAir.x-.06,uAir.x+.36,a*.72+b*.36)*smoothstep(.02,.16,d.z);
     float m=max(dot(d,uMoon),0.);
-    c=mix(c,vec3(.0125,.0185,.029)*(.32+.68*uLit)+uLit*vec3(.34,.38,.42)*(.13*pow(m,5.)+.34*pow(m,42.)),cl*min(.94,.42+.20*uLit+.6*uAir.z));
+    c=mix(c,vec3(.0125,.0185,.029)*(.32+.68*uLit)+uDay*(vec3(.11,.13,.17)+vec3(.50,.20,.10)*pow(max(dot(normalize(d.xy+1e-5),normalize(uSun.xy+1e-5)),0.),3.)*exp(-d.z*3.5))+uLit*vec3(.34,.38,.42)*(.13*pow(m,5.)+.34*pow(m,42.)),cl*min(.94,.42+.20*uLit+.6*uAir.z));
     /* the moon, lit from where the sun is */
     float R=.0083, cm=dot(d,uMoon);
     if(cm>.999){
@@ -115,7 +119,7 @@ void main(){
   float mag=mod(s.w,100.)-3., bv=floor(s.w/100.)/10.-.5;
   float b=pow(2.512,-(mag-1.2))*ext*mix(.35,1.,clamp(uVis,0.,1.));
   float tw=1.+.38*(1.-d.z)*sin(uTime*(5.+3.*fract(s.x*91.))+s.y*400.);
-  b*=tw*(1.-clamp((uAir.z-.1)/.6,0.,1.)); float moon=1.-.75*uLit*pow(max(dot(d,uMoon),0.),6.);
+  b*=tw*pow(1.-uDay,3.)*(1.-clamp((uAir.z-.1)/.6,0.,1.)); float moon=1.-.75*uLit*pow(max(dot(d,uMoon),0.),6.);
   vec3 col=mix(vec3(.70,.82,1.),vec3(1.,.95,.86),clamp(bv*1.4,0.,1.)); col=mix(col,vec3(1.,.70,.42),clamp((bv-.8)*1.1,0.,1.));
   float a=pow(clamp(b,0.,9.),.50)*moon*(uExp*uExp); a*=1.+.55*(1.-uLit); vc=col*min(a*1.7,2.2);
   gl_PointSize=uPx*(3.0+3.0*clamp(a,0.,2.6)); gl_Position=(z>0.&&d.z>0.)?vec4(q,0.,1.):vec4(9,9,9,1);
@@ -141,7 +145,7 @@ void main(){
     snow=smoothstep(95.,190.,vh+90.*(a-.45)+30.*(b-.5))*smoothstep(.62,.86,n.z); col=mix(col,vec3(.80,.86,.92),snow);
   }
   float l=max(dot(n,uMoon),0.)*smoothstep(-.02,.12,uMoon.z);
-  vec3 c=col*(vec3(.85,.93,1.)*l*.52*uLit+vec3(.020,.034,.060)*(.95+.05*uLit)*(.6+.4*n.z));
+  vec3 c=col*(vec3(.85,.93,1.)*l*.52*uLit+vec3(.020,.034,.060)*(.95+.05*uLit)*(.6+.4*n.z)+DAYS(n));
   if(vc.r<0.) c+=vec3(.05,.06,.07)*exp(-vh*.7)*.30*(.65+.35*uLit);          /* pale line of broken water */
   float far=1.-exp(-d/(uVis*13000.)); c=mix(c,skyAt(normalize(vec3(vp.xy,30.)))*.82,far);
   o=vec4(dither(tone(c)),1.);
@@ -176,7 +180,7 @@ ${window.Props.CARD_GLSL}void main(){ if(uBoat<.5&&vl.z<-uEye-.04) discard; vec3
   else if(m==17){ float nd=smoothstep(.012,.006,abs(u.x-uDial.x)), tk=step(.90,fract(u.x*14.))*step(u.y,.42); em=mix(mix(vec3(1.,.60,.20),vec3(.05,.02,.0),tk),vec3(.7,.05,.02),nd)*uDial.y*.55; col=vec3(.2,.16,.1); }
   else if(m==15||m==13){ vec2 q=m==15?vec2(vo.x,vo.y-(${window.Props.DIAL.y.toFixed(4)}))/${window.Props.DIAL.r.toFixed(4)}:northUp(vec2(vl.x,vl.y+.75)/.118,uRot); em=dialInk(q)*(uLamp*.30+vec3(.07,.05,.03)); col=vec3(.03); }
   float inn=uIn*uBoat*step(abs(vl.x),.945)*step(-3.13,vl.y)*step(vl.y,-1.225)*step(vl.z,2.99);
-  vec3 c=col*(vec3(.85,.93,1.)*(max(dot(n,uMoon),0.)*.52*uLit*(1.-inn*.8))+vec3(.024,.040,.066)*(.42+.58*uLit)*(1.-.7*inn))+col*lantern(vp,n)*(1.-inn);
+  vec3 c=col*(vec3(.85,.93,1.)*(max(dot(n,uMoon),0.)*.52*uLit*(1.-inn*.8))+(vec3(.024,.040,.066)*(.42+.58*uLit)+DAYS(n))*(1.-.7*inn))+col*lantern(vp,n)*(1.-inn);
   if(uBoat>.5){ vec3 L=uLampP-vl; float q=dot(L,L); c+=col*uLamp*(.55/(q+.25))*(.25+.75*max(dot(n,normalize(vp+L)),n.z)); vec3 R=vec3(.545,-1.47,2.15)-vl; c+=col*vec3(1.,.55,.18)*uDial.y*inn*.010/(dot(R,R)+.012);
     for(int i=0;i<2;i++){ float s=i==0?-1.:1.; vec3 S=vec3(s*.62,3.47,1.27)-vl; c+=col*(i==0?vec3(1.,.06,.03):vec3(.03,.9,.4))*.05/(dot(S,S)+.04)*step(-.12,s*vl.x)*(1.-inn); } }
   float far=1.-exp(-d/(uVis*13000.)); c=mix(c,skyAt(normalize(vec3(vp.xy,30.)))*.82,far*(1.-uBoat)); o=vec4(dither(tone(c+em)),1.); }`.replaceAll('TAU_', '6.2831853')];
@@ -288,6 +292,8 @@ function eqMatrix(h, N) {
 const unit = (ra, dec) => [Math.cos(dec * D2R) * Math.cos(ra * D2R), Math.cos(dec * D2R) * Math.sin(ra * D2R), Math.sin(dec * D2R)];
 const mul = (m, v) => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
 const moonDir = (h, N) => mul(eqMatrix(h, N), unit(N.moon[0] + N.moon[2] * (h - 17), N.moon[1] + N.moon[3] * (h - 17)));
+/* how light it's got, from the first grey (0) to just before the sun's up (1). In winter that's from about half past seven to half past eight */
+const daylight = sun => { const u = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 9.5) / 9)); return u * u * (3 - 2 * u); };
 const sunDir = (h, N) => mul(eqMatrix(h, N), unit(N.sun[0] + 0.0411 * (h - 17), N.sun[1]));
 /* how much light the moon is giving: none below the horizon, and a half moon far less than half */
 const moonLight = (h, N) => { const z = moonDir(h, N)[2], f = Math.min(1, Math.max(0, (z + 0.02) / 0.10)); return Math.pow(N.lit, 1.35) * f * f * (3 - 2 * f); };
@@ -341,9 +347,9 @@ function create(canvas, sky) {
     const az = s.az * D2R, rl = az - hd, give = s.lift ? 0 : s.fov < 30 ? 0.05 : 0.30 + 0.70 * (s.steady || 0), pt = (s.raw === undefined ? s.pitch : s.raw) * D2R + (Math.cos(rl) * pit + Math.sin(rl) * rol) * give, tilt = (Math.cos(rl) * rol - Math.sin(rl) * pit) * give, cz = Math.cos(az), sz = Math.sin(az), cp = Math.cos(pt), sp = Math.sin(pt), cr = Math.cos(tilt), sr = Math.sin(tilt);
     const F = [sz * cp, cz * cp, sp], R0 = [cz, -sz, 0], U0 = [-sz * sp, -cz * sp, cp];
     const R = R0.map((v, i) => v * cr + U0[i] * sr), U = U0.map((v, i) => v * cr - R0[i] * sr);
-    const EQ = eqMatrix(s.hours, N), moon = moonDir(s.hours, N), sun = sunDir(s.hours, N), lit = moonLight(s.hours, N) * (1 - (s.dull || 0)), dusk = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 18.5) / 9)), eye = (s.lift || 0) + heave + arm[2], cam = [s.x * M, s.y * M, eye], I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    const EQ = eqMatrix(s.hours, N), moon = moonDir(s.hours, N), sun = sunDir(s.hours, N), lit = moonLight(s.hours, N) * (1 - (s.dull || 0)), dusk = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 18.5) / 9)), day = daylight(sun), eye = (s.lift || 0) + heave + arm[2], cam = [s.x * M, s.y * M, eye], I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     const px = Math.pow(h / 460, 0.7);
-    const set = pr => { gl.useProgram(pr.p); const u = pr.u; if (u.uF) gl.uniform3fv(u.uF, F); if (u.uR) gl.uniform3fv(u.uR, R); if (u.uU) gl.uniform3fv(u.uU, U); if (u.uTan) gl.uniform2f(u.uTan, th, tv); if (u.uRes) gl.uniform2f(u.uRes, w, h); if (u.uTime) gl.uniform1f(u.uTime, s.t % 3600); if (u.uExp) gl.uniform1f(u.uExp, s.adapt * (1 + 0.5 * (1 - lit))); if (u.uLit) gl.uniform1f(u.uLit, lit); if (u.uSun) gl.uniform3fv(u.uSun, sun); if (u.uGP) gl.uniform3fv(u.uGP, mul(EQ, unit(192.86, 27.13))); if (u.uGC) gl.uniform3fv(u.uGC, mul(EQ, unit(266.4, -28.94))); if (u.uVis) gl.uniform1f(u.uVis, s.vis); if (u.uDusk) gl.uniform1f(u.uDusk, dusk); if (u.uMoon) gl.uniform3fv(u.uMoon, moon); if (u.uCam) gl.uniform3fv(u.uCam, cam); if (u.uEye) gl.uniform1f(u.uEye, eye); if (u.uAir) gl.uniform4f(u.uAir, s.cover === undefined ? 0.5 : s.cover, (s.over === undefined ? s.t : s.over) % 90000, s.dull || 0, Math.max(0.3, Math.min(1.9, Math.pow(s.sea || 1, 0.7)))); return u; };
+    const set = pr => { gl.useProgram(pr.p); const u = pr.u; if (u.uF) gl.uniform3fv(u.uF, F); if (u.uR) gl.uniform3fv(u.uR, R); if (u.uU) gl.uniform3fv(u.uU, U); if (u.uTan) gl.uniform2f(u.uTan, th, tv); if (u.uRes) gl.uniform2f(u.uRes, w, h); if (u.uTime) gl.uniform1f(u.uTime, s.t % 3600); if (u.uExp) gl.uniform1f(u.uExp, s.adapt * (1 + 0.5 * (1 - lit))); if (u.uLit) gl.uniform1f(u.uLit, lit); if (u.uSun) gl.uniform3fv(u.uSun, sun); if (u.uGP) gl.uniform3fv(u.uGP, mul(EQ, unit(192.86, 27.13))); if (u.uGC) gl.uniform3fv(u.uGC, mul(EQ, unit(266.4, -28.94))); if (u.uVis) gl.uniform1f(u.uVis, s.vis); if (u.uDusk) gl.uniform1f(u.uDusk, dusk); if (u.uDay) gl.uniform1f(u.uDay, day); if (u.uMoon) gl.uniform3fv(u.uMoon, moon); if (u.uCam) gl.uniform3fv(u.uCam, cam); if (u.uEye) gl.uniform1f(u.uEye, eye); if (u.uAir) gl.uniform4f(u.uAir, s.cover === undefined ? 0.5 : s.cover, (s.over === undefined ? s.t : s.over) % 90000, s.dull || 0, Math.max(0.3, Math.min(1.9, Math.pow(s.sea || 1, 0.7)))); return u; };
     const rel = (x, y, z) => { const a = x - cam[0], b = y - cam[1], d = Math.hypot(a, b), o = Math.max(d - 6200, 0); return [a, b, z - o * o / 14900000 - eye]; };
 
     const Z = s.scene ? s.scene({ heave, pit, rol }) : { aboard: [], ashore: [], lights: [], lantern: null }, aboard = p => [0, 1, 2].map(i => br[i] * p[0] + bf[i] * p[1] + bu[i] * p[2] + org[i]); cast = { F, R, U, th, tv, aboard };
@@ -417,5 +423,5 @@ function create(canvas, sky) {
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], project = p => { if (!cast) return null; const q = cast.aboard(p), z = dot(q, cast.F); return z < 0.05 ? null : [0.5 + dot(q, cast.R) / z / cast.th / 2, 0.5 - dot(q, cast.U) / z / cast.tv / 2]; };
   return { gl, render, project, rebuild };
 }
-window.Sea = { create, moonDir, sunDir, moonLight, eqMatrix, unit, mul };
+window.Sea = { create, moonDir, sunDir, moonLight, daylight, eqMatrix, unit, mul };
 })();
