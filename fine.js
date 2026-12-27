@@ -3,7 +3,7 @@
    Directions are (east, north, up); distances in the shaders are metres from the camera. */
 (function () {
 'use strict';
-const { W, H, STEP, NX, NY, M, D2R, E, LIGHTS, PLACES, elevAt, fineAt, fbm, dock, hash } = window.World, { mul, unit, eqMatrix, moonDir, sunDir, moonLight, daylight } = window.Sea, { HELM, TALL } = window.Models, AIR = window.Air.GLSL, KEEP = '\n#define KEEP(c,a) vec4(c,a)\n';
+const { W, H, STEP, NX, NY, M, D2R, E, LIGHTS, PLACES, elevAt, fineAt, fbm, dock, hash } = window.World, { mul, unit, eqMatrix, moonDir, sunDir, moonLight } = window.Sea, { HELM, TALL } = window.Models, AIR = window.Air.GLSL, KEEP = '\n#define KEEP(c,a) vec4(c,a)\n';
 const SEA = 0.6;                                               // overall height of the waves
 const COLOUR = { W: [1, .86, .62], R: [1, .055, .025], G: [.04, 1, .42] };
 
@@ -12,7 +12,7 @@ const COMMON = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow;
 #define PI 3.14159265
 #define TAU 6.2831853
-uniform vec3 uF, uR, uU, uCam, uMoon, uSun; uniform vec2 uTan, uRes; uniform float uTime, uVis, uDusk, uDay, uLit, uAur, uFrost;
+uniform vec3 uF, uR, uU, uCam, uMoon, uSun; uniform vec2 uTan, uRes; uniform float uTime, uVis, uDusk, uLit, uAur, uFrost;
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float sq(float x){ return x*x; }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
@@ -32,12 +32,10 @@ vec3 skyAt(vec3 d){
   vec3 c=mix(vec3(.0150,.0290,.0450),vec3(.0022,.0056,.0160),1.-exp(-u*3.4))*(.46+.54*uLit);
   float sw=max(dot(normalize(d.xy+1e-5),normalize(uSun.xy+1e-5)),0.);
   c+=uDusk*(vec3(.085,.050,.030)*exp(-u*17.)+vec3(.014,.034,.044)*exp(-u*5.))*pow(sw,2.6);
-  if(uDay>.001){ /* daybreak: cold blue overhead, and warm low down where the sun's coming up */
-    c+=uDay*(mix(vec3(.17,.215,.275),vec3(.040,.078,.155),1.-exp(-u*3.2))+vec3(.62,.27,.095)*exp(-u*8.)*pow(sw,3.4)+vec3(.13,.060,.055)*exp(-u*3.)*pow(sw,1.4)); }
   c+=uLit*vec3(.42,.50,.58)*(.06*pow(m,220.)+.045*pow(m,40.)+.030*pow(m,9.)+.010*pow(m,2.5));
   if(uAur>.01) c+=aurora(d);
   float haze=clamp(1.25-uVis,0.,1.);
-  return mix(c,vec3(.036,.049,.060)*(.36+.64*uLit)*(1.+2.6*uLit*pow(m,7.))+uDay*vec3(.17,.19,.215),haze*exp(-u*mix(3.2,1.2,haze))*mix(.80,.97,haze));
+  return mix(c,vec3(.036,.049,.060)*(.36+.64*uLit)*(1.+2.6*uLit*pow(m,7.)),haze*exp(-u*mix(3.2,1.2,haze))*mix(.80,.97,haze));
 }`;
 
 /* ---------- clouds: a sheet of broken cloud, brighter where there's less of it between you and the moon ---------- */
@@ -50,7 +48,6 @@ vec4 clouds(vec3 d){
   vec2 g=m-q; g*=min(.16/max(length(g),1e-3),1.); float thick=max(cden(q+g)-uCloud.x,0.)*.6+max(n-uCloud.x,0.)*.4, thin=exp(-thick*7.5), md=max(dot(d,uMoon),0.);
   vec3 c=vec3(.0044,.0066,.0105)*(.45+.55*uLit)*(.7+.6*n)+uLit*vec3(.44,.49,.54)*(thin*(.030+.085*pow(md,5.)+.42*pow(md,48.))+.018*pow(md,3.));
   c+=uLit*vec3(.30,.20,.12)*pow(md,700.)*.5*thin;
-  if(uDay>.001){ float sw=max(dot(normalize(d.xy+1e-5),normalize(uSun.xy+1e-5)),0.); c+=uDay*(vec3(.085,.105,.140)*(.6+.8*thin)+vec3(.50,.20,.10)*pow(sw,3.)*exp(-d.z*3.5)*(.35+.65*thin)); }
   float f=smoothstep(.015,.17,d.z)*clamp(uVis*1.35-.30,.05,1.); return vec4(c,a*f*.90);
 }`;
 const FULL_VS = `#version 300 es
@@ -90,7 +87,7 @@ void main(){
   vec3 d=uEq*s.xyz; float z=dot(d,uF); gl_Position=vec4(9,9,9,1); gl_PointSize=1.; vc=vec3(0); if(z<=0.||d.z<=0.) return;
   float mag=mod(s.w,100.)-3., bv=floor(s.w/100.)/10.-.5, ext=clamp(1.-exp(-(d.z-.004)*12.),0.,1.);
   float b=pow(2.512,-(mag-1.))*ext*mix(.10,1.,clamp(uVis*1.4-.4,0.,1.)); b*=1.+.42*(1.-d.z)*sin(uTime*(5.+3.*fract(s.x*91.))+s.y*400.)*(1.-ext*.4);
-  b*=(1.-.8*uLit*pow(max(dot(d,uMoon),0.),6.))*(1.-.97*clouds(d).a)*(1.-.5*uDusk)*pow(1.-uDay,3.)*(1.-uVeil);
+  b*=(1.-.8*uLit*pow(max(dot(d,uMoon),0.),6.))*(1.-.97*clouds(d).a)*(1.-.5*uDusk)*(1.-uVeil);
   vec3 col=mix(vec3(.62,.77,1.),vec3(1.,.94,.84),clamp(bv*1.4,0.,1.)); col=mix(col,vec3(1.,.62,.32),clamp((bv-.8)*1.1,0.,1.));
   float a=pow(clamp(b,0.,12.),.72); vc=col*a*(.66+1.25*(1.-uLit)); float w=1.5+.75*clamp(a,0.,2.2); vc*=1.9/w; gl_PointSize=uPx*w*1.9; gl_Position=vec4(vec2(dot(d,uR),dot(d,uU))/z/uTan,.9999,1.);
 }`;
@@ -107,7 +104,7 @@ vec2 mapUV(vec2 w){ return (w/${(STEP * M).toFixed(4)}+.5)/vec2(${NX}.,${NY}.); 
 vec3 beams(vec3 p,vec3 n){ vec3 c=vec3(0); for(int i=0;i<2;i++){ if(uBP[i].w<=0.) continue; vec3 q=p-uBP[i].xyz; float r=length(q.xy), az=atan(q.x,q.y), k=0.; for(int j=0;j<uBC[i];j++){ float e=abs(mod(az-uBA[i*5+j]+PI,TAU)-PI); k+=exp(-pow(e/.055,2.)); }
   c+=vec3(1.,.88,.66)*uBP[i].w*k*smoothstep(8.,60.,r)/(1.+r*r/52000.)*(.35+.65*max(dot(n,-normalize(q)),0.)); } return c; }
 vec3 village(vec3 p,vec3 n){ vec3 c=vec3(0); for(int i=0;i<3;i++){ if(uGlow[i].w<=0.) continue; vec3 q=uGlow[i].xyz-p; float d2=dot(q,q); c+=vec3(1.,.55,.22)*uGlow[i].w/(1.+d2/9000.)*(.45+.55*max(dot(n,q)/sqrt(d2+1.),0.)); } return c; }
-vec3 ambient(vec3 n){ return vec3(.0175,.0300,.0530)*(.40+.60*uLit)*(.55+.45*n.z)+uAur*vec3(.002,.012,.006)*max(n.y+.4,0.)+uDay*(vec3(.125,.150,.195)*(.55+.45*n.z)+vec3(.20,.10,.05)*max(dot(n,normalize(vec3(uSun.xy,.12))),0.)); }
+vec3 ambient(vec3 n){ return vec3(.0175,.0300,.0530)*(.40+.60*uLit)*(.55+.45*n.z)+uAur*vec3(.002,.012,.006)*max(n.y+.4,0.); }
 vec3 air(vec3 c,vec3 p){ float d=length(p), f=1.-exp(-d/(uVis*13000.)); return mix(c,skyAt(normalize(vec3(p.xy,30.)))*.82,f); }`;
 
 const LAND_VS = COMMON + PROJ + `
@@ -324,7 +321,7 @@ in vec2 k; uniform vec3 uA, uB; uniform float uLen; out float al, si, ph, vs_;
 void main(){ float s=k.x*k.x*uLen; vec3 p=uA+uB*s, side=normalize(cross(uB,p)); float w=1.1+s*.0185; p+=side*k.y*w; al=k.x*k.x; si=k.y; vs_=s; ph=dot(uB,-normalize(uA)); gl_Position=proj(p); }`;
 const BEAM_FS = COMMON + `
 in float al, si, ph, vs_; uniform vec3 uC; out vec4 o;
-void main(){ float e=exp(-si*si*4.)*(1.-si*si), mote=.72+.56*vn(vec2(vs_*.035-uTime*.5,si*2.+uTime*.12)); o=vec4(uC*smoothstep(0.,22.,vs_)*e*mote*(exp(-al*6.)*.92+.08)*pow(max(1.-al,0.),1.5)*(.26+.74*pow(max(.5+.5*ph,0.),4.)),0.); }`;
+void main(){ float e=exp(-si*si*4.)*(1.-si*si), mote=.72+.56*vn(vec2(vs_*.035-uTime*.5,si*2.+uTime*.12)); o=vec4(uC*e*mote*(exp(-al*6.)*.92+.08)*pow(max(1.-al,0.),1.5)*(.26+.74*pow(max(.5+.5*ph,0.),4.)),0.); }`;
 const SMOKE_VS = COMMON + PROJ + `
 in vec2 k; in vec4 a; in float b; out vec2 q; out float al; out vec3 vp;
 void main(){ float g=fract(uTime*.045+a.w+b*.2), s=.45+g*4.2; vec3 p=a.xyz+vec3(.68,.72,0.)*(g*g*13.+g*4.)+vec3(sin(uTime*.4+a.w*40.+g*6.)*g*.8,0.,g*7.-g*g*2.4)-uCam; vp=p; q=k; al=(1.-g)*smoothstep(0.,.08,g)*smoothstep(1500.,700.,length(p)); p+=(uR*k.x+uU*k.y)*s; gl_Position=proj(p); }`;
@@ -378,16 +375,10 @@ function create(canvas, sky, water) {
   /* the hills as drawn: crags and gullies added to the smooth ground, but none where there are houses, a lighthouse or a close-up plot */
   const calm = [...PLACES.map(p => [p.on[0] + 0.17 * Math.sin(p.az * D2R), p.on[1] + 0.17 * Math.cos(p.az * D2R), p.id === 'enough' ? 0.33 : 0.2]), ...LIGHTS.filter(L => !L.buoy).map(L => [L.cx, L.cy, 0.14]), ...window.Models.LONE.map(([x, y]) => [x, y, 0.03])];
   const crags = E.slice(); for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = j * NX + i; if (E[k] < 5) continue; const x = i * STEP, y = j * STEP; let keep = 1; for (const [a, b, r] of calm) keep = Math.min(keep, Math.max(0, Math.min(1, (Math.max(Math.abs(x - a), Math.abs(y - b)) - r - 0.03) / 0.08))); if (!keep) continue; const steep = Math.min(1, Math.hypot(E[k + 1] - E[k - 1], E[k + NX] - E[k - NX]) / 30), hi = Math.min(1, (E[k] - 5) / 40), r = 1 - Math.abs(fbm(x * 6.5, y * 6.5, 4, 171)) * 2.6; crags[k] += keep * hi * ((r - 0.45) * (7 + 20 * steep) + fbm(x * 17, y * 17, 2, 181) * (4 + 10 * steep)); }
-  /* sorts triangles into squares of the chart 900 m across, so that whole squares behind you needn't be drawn. `at` gives a corner of a triangle, `size` is how many numbers each one takes and `over` how far one can stick out */
-  function bySquare(count, at, from, size, over) {
-    const S = 900, squares = new Map(); for (let t = 0; t < count; t++) { const [x, y] = at(t), i = Math.floor(x / S), j = Math.floor(y / S), id = i * 1000 + j; if (!squares.has(id)) squares.set(id, { x: (i + 0.5) * S, y: (j + 0.5) * S, r: S * 0.708 + over, list: [] }); squares.get(id).list.push(t); }
-    const out = new from.constructor(count * size), parts = []; let n = 0; for (const q of squares.values()) { parts.push({ x: q.x, y: q.y, r: q.r, from: n, n: q.list.length }); for (const t of q.list) out.set(from.subarray(t * size, (t + 1) * size), n++ * size); }
-    return [out, parts];
-  }
   const land = (() => { const E = crags, idx = new Int32Array(NX * NY).fill(-1), pos = [], tri = [], g = (a, b) => E[Math.min(NY - 1, Math.max(0, b)) * NX + Math.min(NX - 1, Math.max(0, a))] * TALL, s = 2 * STEP * M;
     const vert = (i, j) => { const k = j * NX + i; if (idx[k] >= 0) return idx[k]; const nx = (g(i - 1, j) - g(i + 1, j)) / s, ny = (g(i, j - 1) - g(i, j + 1)) / s, l = Math.hypot(nx, ny, 1); pos.push(i * STEP * M, j * STEP * M, E[k] * TALL, nx / l, ny / l, 1 / l); return (idx[k] = pos.length / 6 - 1); };
     for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { const k = j * NX + i; if (Math.max(E[k], E[k + 1], E[k + NX], E[k + NX + 1]) <= -0.3) continue; const a = vert(i, j), b = vert(i + 1, j), c = vert(i + 1, j + 1), d = vert(i, j + 1); if ((i + j) & 1) tri.push(a, b, c, a, c, d); else tri.push(a, b, d, b, c, d); }
-    const [ix, parts] = bySquare(tri.length / 3, t => [pos[tri[t * 3] * 6], pos[tri[t * 3] * 6 + 1]], new Uint32Array(tri), 3, 2 * STEP * M); return { ...vao(P.land, [[new Float32Array(pos), PN]], ix), n: tri.length, parts }; })();
+    return { ...vao(P.land, [[new Float32Array(pos), PN]], new Uint32Array(tri)), n: tri.length }; })();
   /* close-up ground around the places you might look at from nearby, made when you first come near */
   const plots = []; for (const p of PLACES) plots.push({ id: p.id, x: p.on[0] + 0.17 * Math.sin(p.az * D2R), y: p.on[1] + 0.17 * Math.cos(p.az * D2R), r: p.id === 'enough' ? 0.33 : 0.2, d: 7 }); for (const L of LIGHTS) if (!L.buoy && !/pier/.test(L.id) && !L.lead && !plots.some(p => Math.max(Math.abs(p.x - L.cx), Math.abs(p.y - L.cy)) < p.r - 0.05)) plots.push({ x: L.cx, y: L.cy, r: 0.14, d: 7 });
   /* a rock knocked into shape: a ball cut by a few flat faces */
@@ -409,8 +400,8 @@ function create(canvas, sky, water) {
       for (let c = 0; c < (h < 2.6 ? 1 + 2 * R(id, 9) : 1); c++) { const x = pos[id * 6] + (R(id, 2 + c * 20) - 0.5) * q.d, y = pos[id * 6 + 1] + (R(id, 3 + c * 20) - 0.5) * q.d; if (pier) { const a = (x - pier.E[0]) * pier.dx + (y - pier.E[1]) * pier.dy, b = (x - pier.E[0]) * pier.rx + (y - pier.E[1]) * pier.ry; if (Math.abs(b) < 11 && a > -30 && a < 60) continue; } boulder(more, (m * m) + more.length / 6, tri, x, y, h - 0.15, 0.45 + 2.3 * R(id, 4 + c * 20) ** 3 + (h > 2.6 ? 0.5 : 0), id * 3 + c); count++; } }
     const all = new Float32Array(pos.length + more.length); all.set(pos); all.set(more, pos.length); q.mesh = { ...vao(P.land, [[all, PN]], new Uint32Array(tri)), n: tri.length, bare };
   }
-  const lampZ = L => L.buoy ? 4 : /pier/.test(L.id) ? 7.2 : L.ground * TALL + L.tower * 1.25, [built, builtParts] = (() => { const d = window.Models.world(lampZ); return bySquare(d.length / 36, t => [d[t * 36], d[t * 36 + 1]], d, 36, 60); })(); LIGHTS.forEach(L => { L.lampZ = lampZ(L); });
-  const things = { ...vao(P.solid, [[built, SOLID]]), n: built.length / 12, parts: builtParts }, hull = window.Models.boat(), boat = { ...vao(P.solid, [[hull.data, SOLID]]), n: hull.data.length / 12 }, boatD = vao(P.depth, [[hull.data, [['p', 3], ['', 9]]]]), lid = { ...vao(P.lid, [[hull.lid, [['p', 3]]]]), n: hull.lid.length / 3 };
+  const lampZ = L => L.buoy ? 4 : /pier/.test(L.id) ? 7.2 : L.ground * TALL + L.tower * 1.25, built = window.Models.world(lampZ); LIGHTS.forEach(L => { L.lampZ = lampZ(L); });
+  const things = { ...vao(P.solid, [[built, SOLID]]), n: built.length / 12 }, hull = window.Models.boat(), boat = { ...vao(P.solid, [[hull.data, SOLID]]), n: hull.data.length / 12 }, boatD = vao(P.depth, [[hull.data, [['p', 3], ['', 9]]]]), lid = { ...vao(P.lid, [[hull.lid, [['p', 3]]]]), n: hull.lid.length / 3 };
   const floats = {}; for (const L of LIGHTS) if (L.buoy) { const k = new window.Models.Kit(); window.Models.buoy(k, L); const d = k.data; floats[L.id] = { ...vao(P.solid, [[d, SOLID]]), n: d.length / 12 }; }
   const pd = new Float32Array(window.Models.windows.flatMap(w => w)), panes = { ...vao(P.pane, [[QUAD, [['k', 2]]], [pd, [['a', 4, 1], ['b', 1, 1]]]]), n: pd.length / 5 };
   const sd0 = []; for (const s of window.Models.smokes) for (let i = 0; i < 5; i++) sd0.push(...s, i); const smoke = { ...vao(P.smoke, [[QUAD, [['k', 2]]], [new Float32Array(sd0), [['a', 4, 1], ['b', 1, 1]]]]), n: sd0.length / 5 };
@@ -427,7 +418,7 @@ function create(canvas, sky, water) {
   };
   for (const k of ['shipcat', 'goose']) window.Props.closeUp(k);
   const fall = vao(P.fall, [[QUAD, [['k', 2]]], [window.Air.seeds, [['a', 4, 1]]]]), sprayV = vao(P.spray, [[QUAD, [['k', 2]]], [window.Air.drops, [['a', 4, 1], ['b', 4, 1]], gl.DYNAMIC_DRAW]]), paneD = window.Air.glass(), glassV = { ...vao(P.glass, [[paneD, [['p', 3], ['u', 3]]]]), n: paneD.length / 6 };
-  let hullPaint = '|'; const bare = boat.n, repaint = (c, name = '') => { const key = (c ? c.join() : '') + '|' + name; if (key === hullPaint) return; hullPaint = key; const d = window.Models.boat(c || undefined, name).data; boat.n = d.length / 12; gl.bindBuffer(gl.ARRAY_BUFFER, boat.b[0]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); };
+  let hullPaint = ''; const repaint = c => { const key = c ? c.join() : ''; if (key === hullPaint) return; hullPaint = key; const d = window.Models.boat(c || undefined).data; gl.bindBuffer(gl.ARRAY_BUFFER, boat.b[0]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); };
   const bd = []; for (let i = 0; i <= 28; i++) bd.push(i / 28, -1, i / 28, 1); const beamV = vao(P.beam, [[new Float32Array(bd), [['k', 2]]]]);
   /* the sea is a disc of rings about you, finest close in */
   const NA = 420, NR = 196, R0 = 0.7, FAR = Math.log(52000 / R0), sea = (() => { const p = new Float32Array(NA * NR * 3), ix = new Uint32Array(NA * (NR - 1) * 6); for (let a = 0; a < NA; a++) for (let r = 0; r < NR; r++) p.set([Math.sin(a / NA * 6.2831853), Math.cos(a / NA * 6.2831853), R0 * Math.exp(r / (NR - 1) * FAR)], (a * NR + r) * 3); let k = 0; for (let a = 0; a < NA; a++) for (let r = 0; r < NR - 1; r++) { const i = a * NR + r, j = (a + 1) % NA * NR + r; ix[k++] = i; ix[k++] = i + 1; ix[k++] = j; ix[k++] = j; ix[k++] = i + 1; ix[k++] = j + 1; } return vao(P.sea, [[p, [['g', 3]]]], ix); })();
@@ -485,14 +476,14 @@ function create(canvas, sky, water) {
   }
 
   function render(s) {
-    frame++; allNow = !!s.all; room = 1; const N = sky.nights[s.night], w = canvas.width, h = canvas.height, asp = w / h, tv = Math.tan(s.fov * D2R / 2) / Math.sqrt(asp), th = tv * asp, t = s.t, seaK = SEA * (s.sea || 1), EQ = eqMatrix(s.hours, N), moon = moonDir(s.hours, N), sun = sunDir(s.hours, N), lit = moonLight(s.hours, N) * (1 - (s.dull || 0)), dusk = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 18.5) / 9)), day = daylight(sun), px = Math.pow(h / 460, 0.8);
+    frame++; allNow = !!s.all; room = 1; const N = sky.nights[s.night], w = canvas.width, h = canvas.height, asp = w / h, tv = Math.tan(s.fov * D2R / 2) / Math.sqrt(asp), th = tv * asp, t = s.t, seaK = SEA * (s.sea || 1), EQ = eqMatrix(s.hours, N), moon = moonDir(s.hours, N), sun = sunDir(s.hours, N), lit = moonLight(s.hours, N) * (1 - (s.dull || 0)), dusk = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 18.5) / 9)), px = Math.pow(h / 460, 0.8);
     targets(w, h, s.ms || 4); if (planetsFor !== s.night) { planetsFor = s.night; gl.bindBuffer(gl.ARRAY_BUFFER, stars.b[0]); gl.bufferSubData(gl.ARRAY_BUFFER, (nStars - 3) * 16, new Float32Array(N.planets.flatMap(([ra, dec, mag], i) => star4(ra, dec, mag, [0.8, 0.6, 1.5][i])))); }
     shadeStep(moon, s.all ? NY : 26);
     /* the boat rides the big waves */
-    const hd = s.heading * D2R, sh = Math.sin(hd), ch = Math.cos(hd), { heave, pit, rol } = window.Air.ride; repaint(s.paint, s.named);
-    const f0 = [sh, ch, 0], r0 = [ch, -sh, 0], bf = [f0[0] * Math.cos(pit), f0[1] * Math.cos(pit), Math.sin(pit)], u1 = [-f0[0] * Math.sin(pit), -f0[1] * Math.sin(pit), Math.cos(pit)], br = r0.map((v, i) => v * Math.cos(rol) + u1[i] * Math.sin(rol)), bu = u1.map((v, i) => v * Math.cos(rol) - r0[i] * Math.sin(rol)), rot = [...br, ...bf, ...bu], arm = [0, 1, 2].map(i => br[i] * HELM[0] + bf[i] * HELM[1] + bu[i] * HELM[2]), eye = (s.lift || 0) + heave + arm[2], org = [-arm[0], -arm[1], heave - eye];
+    const hd = s.heading * D2R, sh = Math.sin(hd), ch = Math.cos(hd), { heave, pit, rol } = window.Air.ride; repaint(s.paint);
+    const f0 = [sh, ch, 0], r0 = [ch, -sh, 0], bf = [f0[0] * Math.cos(pit), f0[1] * Math.cos(pit), Math.sin(pit)], u1 = [-f0[0] * Math.sin(pit), -f0[1] * Math.sin(pit), Math.cos(pit)], br = r0.map((v, i) => v * Math.cos(rol) + u1[i] * Math.sin(rol)), bu = u1.map((v, i) => v * Math.cos(rol) - r0[i] * Math.sin(rol)), rot = [...br, ...bf, ...bu], arm = [0, 1, 2].map(i => br[i] * HELM[0] + bf[i] * HELM[1] + bu[i] * HELM[2]), eye = heave + arm[2], org = [-arm[0], -arm[1], heave - eye];
     /* you hold your head nearly level */
-    const az = s.az * D2R, rl = az - hd, give = s.lift ? 0 : s.fov < 30 ? 0.05 : 0.30 + 0.70 * (s.steady || 0), pt = (s.raw === undefined ? s.pitch : s.raw) * D2R + (Math.cos(rl) * pit + Math.sin(rl) * rol) * give, tilt = (Math.cos(rl) * rol - Math.sin(rl) * pit) * give, cz = Math.cos(az), sz = Math.sin(az), cp = Math.cos(pt), sp = Math.sin(pt), Fw = [sz * cp, cz * cp, sp], R0 = [cz, -sz, 0], U0 = [-sz * sp, -cz * sp, cp], Rt = R0.map((v, i) => v * Math.cos(tilt) + U0[i] * Math.sin(tilt)), Up = U0.map((v, i) => v * Math.cos(tilt) - R0[i] * Math.sin(tilt));
+    const az = s.az * D2R, rl = az - hd, give = s.fov < 30 ? 0.05 : 0.30 + 0.70 * (s.steady || 0), pt = (s.raw === undefined ? s.pitch : s.raw) * D2R + (Math.cos(rl) * pit + Math.sin(rl) * rol) * give, tilt = (Math.cos(rl) * rol - Math.sin(rl) * pit) * give, cz = Math.cos(az), sz = Math.sin(az), cp = Math.cos(pt), sp = Math.sin(pt), Fw = [sz * cp, cz * cp, sp], R0 = [cz, -sz, 0], U0 = [-sz * sp, -cz * sp, cp], Rt = R0.map((v, i) => v * Math.cos(tilt) + U0[i] * Math.sin(tilt)), Up = U0.map((v, i) => v * Math.cos(tilt) - R0[i] * Math.sin(tilt));
     const cam = [s.x * M, s.y * M, eye], rel = (x, y, z) => { const a = x - cam[0], b = y - cam[1], d = Math.max(Math.hypot(a, b) - 6200, 0); return [a, b, z - d * d / 14900000 - eye]; };
 
     const ride = floating(s, t, seaK), afloat = (x, y, r) => ride(x - cam[0], y - cam[1], r);
@@ -514,7 +505,7 @@ function create(canvas, sky, water) {
     if (!shot && Math.random() < s.dt / 55 && s.vis > 0.7) { shot = { o: unit(217 + (Math.random() - 0.5) * 150, 75 - Math.random() * 60), r: unit(217, 75), t: 0, l: 0.5 + Math.random() * 0.5 }; }
     if (shot) { shot.t += s.dt / shot.l; for (let i = 0; i < 16; i++) { const f = shot.t * 0.32 - i * 0.0085; if (f < 0) break; const d = mul(EQ, shot.o.map((a, j) => a + (a - shot.r[j]) * f)); if (d[2] > 0) lamp(d.map(k => k * 50000), 9 * zoom, [.8, .92, 1], 1.5 * (1 - i / 16) * Math.sin(Math.min(1, shot.t) * Math.PI), 30); } if (shot.t > 1) shot = null; }
 
-    const wd = [0.0026, 0.0028], over = s.over === undefined ? t : s.over, cover = s.cover === undefined ? 0.5 : s.cover, all = { uF: Fw, uR: Rt, uU: Up, uTan: [th, tv], uRes: [w, h], uTime: t % 3600, uVis: s.vis, uDusk: dusk, uDay: day, uLit: lit, uAur: s.aurora || 0, uFrost: s.frost || 0, uMoon: moon, uSun: sun, uCam: cam, uVeil: Math.max(0, Math.min(1, ((s.dull || 0) - 0.1) / 0.6)), uCloud: [cover, 0.26, wd[0] * (over % 90000) + 3.1, wd[1] * (over % 90000) + 1.7], uGP: mul(EQ, unit(192.86, 27.13)), uGC: mul(EQ, unit(266.4, -28.94)), uPole: mul(EQ, [0, 0, 1]), uBP: bp, uBA: ba, uBC: bc, uGlow: glow, uOn: on, uHue: hue, uPx: px, uFlip: 1, uDome: 0, uHours: s.hours, uL: I4, uLan: lan, uSpP: s.spot ? [...aboard(s.spot.at), 2.6] : [0, 0, 0, 0], uSpD: [Math.sin(spA) * 0.9997, Math.cos(spA) * 0.9997, -0.022], uIn: s.house ? 1 : 0, uLampP: s.house ? [0, -1.82, 2.74] : [0.05, -1.55, 1.12], uDial: s.dial || [0, 0, 0] };
+    const wd = [0.0026, 0.0028], over = s.over === undefined ? t : s.over, cover = s.cover === undefined ? 0.5 : s.cover, all = { uF: Fw, uR: Rt, uU: Up, uTan: [th, tv], uRes: [w, h], uTime: t % 3600, uVis: s.vis, uDusk: dusk, uLit: lit, uAur: s.aurora || 0, uFrost: s.frost || 0, uMoon: moon, uSun: sun, uCam: cam, uVeil: Math.max(0, Math.min(1, ((s.dull || 0) - 0.1) / 0.6)), uCloud: [cover, 0.26, wd[0] * (over % 90000) + 3.1, wd[1] * (over % 90000) + 1.7], uGP: mul(EQ, unit(192.86, 27.13)), uGC: mul(EQ, unit(266.4, -28.94)), uPole: mul(EQ, [0, 0, 1]), uBP: bp, uBA: ba, uBC: bc, uGlow: glow, uOn: on, uHue: hue, uPx: px, uFlip: 1, uDome: 0, uHours: s.hours, uL: I4, uLan: lan, uSpP: s.spot ? [...aboard(s.spot.at), 2.6] : [0, 0, 0, 0], uSpD: [Math.sin(spA) * 0.9997, Math.cos(spA) * 0.9997, -0.022], uIn: s.house ? 1 : 0, uLampP: s.house ? [0, -1.82, 2.74] : [0.05, -1.55, 1.12], uDial: s.dial || [0, 0, 0] };
     const use = (p, more) => { gl.useProgram(p.p); put(p.u, all); if (more) put(p.u, more); };
 
     /* the dome of the sky, small, for the water and the brass to reflect */
@@ -524,19 +515,17 @@ function create(canvas, sky, water) {
     /* moon shadows aboard */
     let SM = I4; if (s.showBoat && lit > 0.02) {
       const m = [dot(br, moon), dot(bf, moon), dot(bu, moon)], a = nz(cr([0, 0, 1], m)), b = cr(m, a), S = 1 / 4.7, c = [0, 0.6, 0.4], row = (v, k) => [v[0] * k, v[1] * k, v[2] * k, -dot(v, c) * k], x = row(a, S), y = row(b, S), z = row(m, -1 / 6); SM = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, x[3], y[3], z[3], 1];
-      gl.bindFramebuffer(gl.FRAMEBUFFER, smapF); gl.viewport(0, 0, 1024, 1024); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); gl.useProgram(P.depth.p); put(P.depth.u, { uSM: SM, uL: I4 }); gl.bindVertexArray(boatD.v); gl.drawArrays(gl.TRIANGLES, 0, bare); for (const q of Z.aboard) { const g = mesh(q.k, q.i); put(P.depth.u, { uL: q.m }); gl.bindVertexArray(g.v); gl.drawElements(gl.TRIANGLES, g.solid, gl.UNSIGNED_INT, 0); } gl.disable(gl.POLYGON_OFFSET_FILL); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, smapF); gl.viewport(0, 0, 1024, 1024); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); gl.useProgram(P.depth.p); put(P.depth.u, { uSM: SM, uL: I4 }); gl.bindVertexArray(boatD.v); gl.drawArrays(gl.TRIANGLES, 0, boat.n); for (const q of Z.aboard) { const g = mesh(q.k, q.i); put(P.depth.u, { uL: q.m }); gl.bindVertexArray(g.v); gl.drawElements(gl.TRIANGLES, g.solid, gl.UNSIGNED_INT, 0); } gl.disable(gl.POLYGON_OFFSET_FILL); }
 
     /* close-up plots: make at most one a frame */
     const cuts = []; let made = s.all ? 99 : 1; for (const q of plots) { const d = Math.max(Math.abs(q.x - s.x), Math.abs(q.y - s.y)) - q.r; if (d < 1.5 && !q.mesh && made-- > 0) plough(q); if (q.mesh && d < 1.9 && cuts.length < 8) cuts.push(q); }
     const cut = new Float32Array(32); cuts.forEach((q, i) => cut.set([q.x * M, q.y * M, q.r * M - 0.5, 0], i * 4));
-    /* only the squares of the chart you're facing, joined up where they follow on */
-    const spread = Math.atan(Math.hypot(th, tv)) + Math.abs(pt) * 1.2 + 0.1, around = pt < -0.6 || spread > 1.5, inSight = p => { const a = p.x - cam[0], b = p.y - cam[1], d = Math.hypot(a, b); if (around || d < p.r * 1.5) return true; let o = Math.abs(Math.atan2(a, b) - az) % (2 * Math.PI); if (o > Math.PI) o = 2 * Math.PI - o; return o < spread + Math.asin(p.r / d); }, seen = (parts, draw) => { let from = 0, n = 0; for (const p of parts) { const on = inSight(p); if (on && from + n === p.from) n += p.n; else if (on) { if (n) draw(from, n); from = p.from; n = p.n; } } if (n) draw(from, n); };
     const scenery = flip => {
       bind('uShade', gl.TEXTURE_2D, shade); bind('uEnv', gl.TEXTURE_2D, dome.t); bind('uSMap', gl.TEXTURE_2D, smap); bind('uGrain', gl.TEXTURE_2D, grainT); bind('uRock', gl.TEXTURE_2D, rockT); bind('uCard', gl.TEXTURE_2D, cardT);
-      use(P.land, { uFlip: flip, uCut: cut, uNCut: cuts.length, uBase: 1 }); gl.bindVertexArray(land.v); seen(land.parts, (f, n) => gl.drawElements(gl.TRIANGLES, n * 3, gl.UNSIGNED_INT, f * 12)); put(P.land.u, { uBase: 0 }); for (const q of cuts) { if (!inSight({ x: q.x * M, y: q.y * M, r: q.r * M * 1.42 + 20 })) continue; gl.bindVertexArray(q.mesh.v); gl.drawElements(gl.TRIANGLES, flip > 0 && Math.max(Math.abs(q.x - s.x), Math.abs(q.y - s.y)) - q.r < 0.6 ? q.mesh.n : q.mesh.bare, gl.UNSIGNED_INT, 0); }
-      use(P.solid, { uFlip: flip, uRot: I3, uOrg: [-cam[0], -cam[1], -cam[2]], uSM: I4, uBoat: 0, uLamp: [0, 0, 0] }); gl.bindVertexArray(things.v); seen(things.parts, (f, n) => gl.drawArrays(gl.TRIANGLES, f * 3, n * 3));
+      use(P.land, { uFlip: flip, uCut: cut, uNCut: cuts.length, uBase: 1 }); gl.bindVertexArray(land.v); gl.drawElements(gl.TRIANGLES, land.n, gl.UNSIGNED_INT, 0); put(P.land.u, { uBase: 0 }); for (const q of cuts) { gl.bindVertexArray(q.mesh.v); gl.drawElements(gl.TRIANGLES, flip > 0 && Math.max(Math.abs(q.x - s.x), Math.abs(q.y - s.y)) - q.r < 0.6 ? q.mesh.n : q.mesh.bare, gl.UNSIGNED_INT, 0); }
+      use(P.solid, { uFlip: flip, uRot: I3, uOrg: [-cam[0], -cam[1], -cam[2]], uSM: I4, uBoat: 0, uLamp: [0, 0, 0] }); gl.bindVertexArray(things.v); gl.drawArrays(gl.TRIANGLES, 0, things.n);
       for (const L of LIGHTS) if (L.buoy) { const [a, b, z, sx, sy] = spots[L.id]; if (Math.hypot(a, b) > 6000) continue; const U = nz([-sx * 0.8, -sy * 0.8, 1]), X = nz(cr([0, 1, 0], U)), Y = cr(U, X); put(P.solid.u, { uRot: [...X, ...Y, ...U], uOrg: [a, b, z - eye] }); gl.bindVertexArray(floats[L.id].v); gl.drawArrays(gl.TRIANGLES, 0, floats[L.id].n); }
-      put(P.solid.u, { uRot: I3, uOrg: [0, 0, 0] }); for (const q of Z.ashore) { if ((flip < 0 && !q.big) || !inSight({ x: q.m[12], y: q.m[13], r: q.big ? 150 : 12 })) continue; const g = mesh(q.k, q.i); put(P.solid.u, { uL: toCam(q.m) }); gl.bindVertexArray(g.v); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); } put(P.solid.u, { uL: I4 });
+      put(P.solid.u, { uRot: I3, uOrg: [0, 0, 0] }); for (const q of Z.ashore) { if (flip < 0 && !q.big) continue; const g = mesh(q.k, q.i); put(P.solid.u, { uL: toCam(q.m) }); gl.bindVertexArray(g.v); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); } put(P.solid.u, { uL: I4 });
     };
     const by = LIGHTS.filter(L => L.buoy).map(L => ({ L, p: spots[L.id] })).filter(q => q.p && Math.hypot(q.p[0], q.p[1]) < 160).map(({ L, p }) => ({ d: Math.hypot(p[0], p[1]), a: p[0], b: p[1], z: p[2] + 0.22, r: 1.36, top: 3.4, tip: 0.25, c: L.buoy === 'A' ? [.36, .08, .06] : [.075, .06, .022] })).concat((Z.floats || []).map(q => ({ ...q, a: q.x - cam[0], b: q.y - cam[1] }))).sort((p, q) => p.d - q.d).slice(0, 4), uBy = new Float32Array(16), uByC = new Float32Array(16), uByT = new Float32Array(4).fill(1); by.forEach((q, i) => { uBy.set([q.a, q.b, q.z - eye, q.r], i * 4); uByC.set([...q.c, q.tip], i * 4); uByT[i] = q.top; });
     const lampsLit = flip => { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); use(P.pane, { uFlip: flip }); gl.bindVertexArray(panes.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, panes.n); gl.depthMask(true); gl.disable(gl.BLEND); };
@@ -559,8 +548,6 @@ function create(canvas, sky, water) {
     gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(beamV.v); use(P.beam);
     for (const q of s.lights) { const L = q.L; if (!L.rot || L.out || q.d > 7) continue; const p = rel(L.x * M, L.y * M, L.lampZ); if (p[2] < -eye) continue; const k = Math.min(0.20, 0.30 / (1 + q.d * 0.55)) * (0.42 + 1.7 * Math.max(0, 1 - s.vis)) * (0.6 + 0.4 * s.adapt), c = COLOUR[L.col]; put(P.beam.u, { uA: p, uLen: 3300, uC: c.map(v => v * k) }); for (const [st, du] of L.seq) { const a = ((t + L.ph - st - du / 2) / L.T % 1) * 2 * Math.PI; put(P.beam.u, { uB: [Math.sin(a), Math.cos(a), 0.0015] }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 58); } }
     lampsLit(1); gl.enable(gl.BLEND); gl.depthMask(false); gl.bindBuffer(gl.ARRAY_BUFFER, glows.b[1]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, gdata.subarray(0, n * 8)); use(P.glow); gl.bindVertexArray(glows.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
-    /* the hand lamp on the lighthouse gallery (keep.js): from where, which way, and how far down */
-    if (s.ray) { const q = s.ray, a = q.az * D2R; use(P.beam, { uA: rel(...q.from), uLen: 5200, uC: [0.17, 0.16, 0.13].map(v => v * (1 + 0.9 * Math.max(0, 1 - s.vis))), uB: [Math.sin(a), Math.cos(a), -q.dip] }); gl.bindVertexArray(beamV.v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 58); }
     if (s.spot) { use(P.beam, { uA: aboard(s.spot.at).map((v, i) => v + [Math.sin(spA), Math.cos(spA), -0.022][i] * 14), uLen: 240, uC: [0.10, 0.095, 0.08].map(v => v * (0.16 + 1.2 * Math.max(0, 1 - s.vis) + (s.rain || 0) + (s.snow || 0))), uB: [Math.sin(spA), Math.cos(spA), -0.022] }); gl.bindVertexArray(beamV.v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 58); }
     /* what's in the air */
     const air = { uShift: [s.offX, s.offY, eye], uWind: s.wind || [0, 0], uBlown: s.blown || [0, 0, t, 1], uRot: rot, uOrg: org, uHullAt: [org[0], org[1], -eye] }; for (const [k, sn] of [[s.rain || 0, 0], [s.snow || 0, 1]]) if (k > 0.02) { use(P.fall, { ...air, uSnow: sn }); gl.bindVertexArray(fall.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.round(window.Air.DROPS * Math.min(2, k) * (s.ms > 2 ? 1 : 0.6))); }
