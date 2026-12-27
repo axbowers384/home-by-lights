@@ -86,6 +86,11 @@ function call(kind, pan, v) {
   const o = A.ctx.createOscillator(), f = A.filt('bandpass', 620, 1.4), g = A.gain(0), p = A.ctx.createStereoPanner(), d = 1.1 + Math.random() * 1.2, n = 250 + Math.random() * 150; o.type = 'sawtooth'; o.frequency.setValueAtTime(n * 0.8, t); o.frequency.linearRampToValueAtTime(n * (1.25 + Math.random() * 0.4), t + d * 0.4); o.frequency.linearRampToValueAtTime(n * 0.7, t + d); f.frequency.setValueAtTime(420, t); f.frequency.linearRampToValueAtTime(900, t + d * 0.45); f.frequency.linearRampToValueAtTime(380, t + d); p.pan.value = pan;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16 * v, t + d * 0.25); g.gain.linearRampToValueAtTime(0.13 * v, t + d * 0.7); g.gain.linearRampToValueAtTime(0, t + d); o.connect(f); f.connect(g); g.connect(p); p.connect(A.outside); o.start(t); o.stop(t + d + 0.05);
 }
+/* a bell a long way behind you, one stroke. v: how loud, 0 to 1 */
+function toll(note, v) {
+  if (!A || !A.on) return; const t = A.ctx.currentTime, f = A.filt('lowpass', 700 + 2200 * v, 0.4); f.connect(A.outside);
+  for (const [r, k, d] of [[0.5, .5, 5], [1, 1, 3.6], [1.2, .35, 2.6], [2.01, .4, 1.8], [2.74, .16, 1]]) { const o = A.ctx.createOscillator(), g = A.gain(0); o.frequency.value = note * r; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.17 * v * k, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0002, t + d); o.connect(g); g.connect(f); o.start(t); o.stop(t + d + 0.1); }
+}
 /* the bow coming down: a thump through the boat, a crash of water, and the spray falling */
 function slap(k) {
   if (!A || !A.on) return; const t = A.ctx.currentTime, o = A.ctx.createOscillator(), g = A.gain(0); o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.28); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.75 * k, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.42); o.connect(g); g.connect(A.out); o.start(t); o.stop(t + 0.5);
@@ -98,5 +103,5 @@ const pencil = () => noise(0.42, 3400, 1.1, 0.10, (g, t, v, d) => { g.setValueAt
 const gravel = () => { for (let i = 0; i < 5; i++) setTimeout(() => noise(0.5, 180 + Math.random() * 500, 0.8, 0.9, (g, t, v, d) => { g.setValueAtTime(v * Math.random(), t); g.exponentialRampToValueAtTime(0.001, t + d); }), i * 190); };
 /* alongside: the fender takes it, and things are put down on the planks */
 const bumpUp = () => { noise(0.22, 210, 1.2, 0.5, hit(0.01), { type: 'lowpass' }); noise(0.30, 480, 3, 0.10, hit(0.05), { at: 0.12 }); }, putDown = () => { noise(0.12, 260, 1.4, 0.35, hit(0.006), { type: 'lowpass', pan: 0.35 }); noise(0.05, 1300, 2, 0.05, hit(0.004), { pan: 0.35 }); };
-window.Sound = { call, start, fade, tick, pencil, gravel, bumpUp, putDown, ready: () => !!A, node: () => A && { ctx: A.ctx, out: A.out }, build: c => (A = build(c)) };
+window.Sound = { call, toll, start, fade, tick, pencil, gravel, bumpUp, putDown, ready: () => !!A, node: () => A && { ctx: A.ctx, out: A.out }, build: c => (A = build(c)) };
 })();

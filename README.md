@@ -4,8 +4,9 @@ A night-sailing game for the browser. You're in a small boat with a compass, a p
 
 ![The view from the wheelhouse: two passengers and a goose on the foredeck, and a harbour town ahead](preview.jpg)
 
-There are four ways to play:
+There are five ways to play:
 
+- **Story:** *The Long Watch*, eight trips in order, with one thing to do next each time. The autopilot can finish it. Finding your own way earns a page of a journal on each trip.
 - **Deliveries:** five nights of carrying goods and passengers between seven harbours for money. It saves in the browser each time you reach a harbour.
 - **Single trip:** one trip to a harbour you choose, in the weather you choose. Pick a ready-made night, or **Mix your own**: five steps each of cloud, haze, wind, sea, and rain, sleet or snow, with the moon you like. **Randomize** picks a mix for you. It can stay the same, get worse, clear up or keep changing on the way.
 - **The outer sound:** the chart runs on east of Merrin Point to Farrow, Kirk Holm and Ward Rock, for single trips and exploring. In `world.js`, `INNER` is the old eastern edge. Deliveries stays west of it, so its saves don't depend on the new water.
@@ -61,6 +62,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `chart.js` | The printed chart and the pencil marks on it |
 | `passages.js` | Single trips: destinations, the weather mixer and how weather changes on the way, faulty lights |
 | `quests.js` | Challenges: the ten trips, their stars and the record of what you've won |
+| `story.js` | The story: its eight trips, everything said in them, and how far you've got |
 | `round.js` | Deliveries: the jobs, the pay and the story that runs through them |
 | `route.js` | Finds a safe way by water for the autopilot and Plot course |
 | `radio.js`, `songs.js` | The radio, and the notes it plays |

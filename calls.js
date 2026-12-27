@@ -23,9 +23,13 @@ const PEOPLE = [
   { id: 'brothers', name: 'Two men bailing', sign: 'lantern', boat: 'skiff', crew: [['sit_porter3', 0, -0.75], ['sit_porter1', 0, 0.55]], hail: 'There’s a light {where}, very low, and somebody’s blowing a whistle.',
     met: 'Two men up to their shins in water, bailing with a saucepan and a boot. They don’t stop when you come alongside. They’d agreed not to stop until one of them saw land, and neither has looked up.', home: 'The two of them are ashore, still holding the saucepan and the boot. The boat sank at the dock, quite gently, once everybody was out of it.' }
 ];
-const who = id => PEOPLE.find(p => p.id === id);
+/* somebody the story sends you to find. They're never picked by chance, and they don't go in the book. Once they're with you they sit in your boat, so theirs is towed empty */
+const SOUGHT = [
+  { id: 'iain', name: 'Iain Lorne', sign: 'hat', boat: 'skiff', crew: [['sit_iain', 0, -0.35]], aboard: 1, met: 'He comes out through the white water with one oar, shouting at the sea as if it were a dog. He gets a hand on your rail, and he doesn’t let go of it. He’s very thin. He looks at Ruth for a long time. “You’ve had your hair cut,” he says.', foot: 'Take him to Ward Rock.' }
+];
+const who = id => PEOPLE.find(p => p.id === id) || SOUGHT.find(p => p.id === id);
 const KEY = 'enough.calls'; let book = { met: [], n: 0 };
-try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && Array.isArray(b.met)) book = { met: b.met.filter(who), n: +b.n || 0 }; } catch (e) {}
+try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && Array.isArray(b.met)) book = { met: b.met.filter(id => PEOPLE.some(p => p.id === id)), n: +b.n || 0 }; } catch (e) {}
 
 /* ---------- when, and where ----------
    how many miles into this trip it happens, or 0 if it doesn't. T is the Deliveries round, if there is one: never on the first two legs, and never very long without */
@@ -47,7 +51,7 @@ function start(G, p, at) { return G.call = { id: p.id, at, x: at[0], y: at[1], h
 /* once a frame under way. Gives anything that's just happened: seen, met, or gone (somebody else has reached them) */
 function watch(G, end, going) {
   const c = G.call; if (!c) {
-    if (G.quest || G.pilot) return null; if (G.callAt === undefined) G.callAt = plan(G, G.round); if (!G.callAt || G.run < G.callAt || G.run === 0) return null; if (end && dist(G.x, G.y, ...end) < 1.5) { G.callAt = 0; return null; }
+    if (G.quest || G.pilot || G.story) return null; if (G.callAt === undefined) G.callAt = plan(G, G.round); if (!G.callAt || G.run < G.callAt || G.run === 0) return null; if (end && dist(G.x, G.y, ...end) < 1.5) { G.callAt = 0; return null; }
     const at = spot(G, end); if (!at) { G.callAt = G.run + 0.3; return null; } start(G, pick(), at); return { seen: who(G.call.id) };
   }
   const d = dist(G.x, G.y, c.x, c.y);
@@ -59,12 +63,12 @@ function watch(G, end, going) {
 function finish(G) { G.call = null; G.callAt = G.free ? G.run + roll(4, 8) : 0; }
 /* tied up with somebody in tow. own: you found your own way with them. Gives what to say and what they pay */
 function home(G) {
-  const c = G.call; if (!c) return null; const p = who(c.id), towed = c.state === 'tow', own = !G.helped; finish(G); if (!towed) return { name: p.name, text: 'Whoever sent up that signal is safe. Another boat got to them.', pay: 0 };
+  const c = G.call; if (!c) return null; const p = who(c.id), towed = c.state === 'tow', own = !G.helped; finish(G); if (SOUGHT.includes(p)) return null; if (!towed) return { name: p.name, text: 'Whoever sent up that signal is safe. Another boat got to them.', pay: 0 };
   book.met = [...book.met.filter(i => i !== p.id), p.id]; book.n++; try { localStorage.setItem(KEY, JSON.stringify(book)); } catch (e) {} return { name: p.name, text: p.home, pay: own ? 30 : 18, own };
 }
 /* the clock runs slowly when you're close, so you don't go past them */
 const slow = G => { const c = G.call; return !c || c.state !== 'seen' ? 1 : Math.min(1, Math.max(0, (dist(G.x, G.y, c.x, c.y) - 0.12) / 0.4)); };
-const drag = G => G.call && G.call.state === 'tow' ? 0.78 : 1;
+const drag = G => G.call && G.call.state === 'tow' && !G.story ? 0.78 : 1;
 
 /* ---------- what it looks like ---------- */
 KINDS.skiff = () => [part('body', k => {
@@ -82,9 +86,11 @@ const BURN = 8.5, EVERY = 24; let whistle = 0;
 function scene(G, o, put, lamps) {
   const c = G.call; if (!c) return; const { t, calm, mat, mul4, living, sit } = o, p = who(c.id), d = dist(G.x, G.y, c.x, c.y), X = c.x * M, Y = c.y * M, big = p.boat === 'fisher'; if (c.t < 0) c.t = t; if (d > 5) return;
   const rock = calm ? 0 : 1, m = sit(X, Y, -c.hd * D2R, big ? 3 : 1.1, Math.sin(t * 0.8) * 0.12 * rock, Math.sin(t * 0.9) * 0.05 * rock, Math.sin(t * 0.73 + 1) * (big ? 0.09 : 0.06) * rock), at = (a, b, z) => [m[0] * a + m[4] * b + m[8] * z + m[12], m[1] * a + m[5] * b + m[9] * z + m[13], m[2] * a + m[6] * b + m[10] * z + m[14]];
-  if (d < 1.6) { put(big ? 'fisher' : 'skiff', 0, m, big ? 1 : 0); if (d < 0.5) p.crew.forEach(([k, x, y], i) => living(k, mul4(m, mat(x, y, big ? 1.42 : 0.0, big ? 0 : i ? Math.PI : 0)), { t, seed: 31 + i * 7, still: calm, wave: k.startsWith('sit_') || c.state === 'tow' ? 0 : 1.5 }, put)); }
+  if (d < 1.6) { put(big ? 'fisher' : 'skiff', 0, m, big ? 1 : 0); if (d < 0.5 && !(p.aboard && c.state === 'tow')) p.crew.forEach(([k, x, y], i) => living(k, mul4(m, mat(x, y, big ? 1.42 : 0.0, big ? 0 : i ? Math.PI : 0)), { t, seed: 31 + i * 7, still: calm, wave: k.startsWith('sit_') || c.state === 'tow' ? 0 : 1.5 }, put)); }
   /* the lantern: hung up, swung, or just burning */
   const swing = p.sign === 'lantern' && c.state === 'seen' && !calm ? Math.sin(t * 2.6) * 0.55 : 0; lamps.push({ p: big ? at(0, 0.8, 3.0) : at(swing, 1.05, 0.85 + Math.abs(swing) * 0.3), c: [1, .62, .24], k: 1.15 + (calm ? 0 : 0.12 * Math.sin(t * 8.1)), r: 1.15, soft: 60 });
+  /* a hat held over a lantern, and taken away again, with no pattern to it */
+  if (p.sign === 'hat' && c.state === 'seen') lamps[lamps.length - 1].k *= Math.sin(t * 1.1) + 0.8 * Math.sin(t * 1.83 + 1) + 0.5 * Math.sin(t * 0.47) > -0.25 ? 1.5 : 0.02;
   if (!big && d < 0.4) put('netlamp', 0, mul4(m, mat(swing, 1.05, 0.68)));
   if (p.sign === 'flare' && c.state === 'seen' && d > 0.07) {
     const u = (t - c.t) % EVERY; if (u < BURN) { const up = Math.min(1, u / 1.3), z = 6 + 108 * up * (2 - up) - Math.max(0, u - 1.3) * 8.5, fade = Math.min(1, (BURN - u) / 1.6), wind = Math.max(0, u - 1.3) * 3; lamps.push({ p: [X + wind, Y + wind * 0.4, z], c: [1, .10, .05], k: (up < 1 ? 0.7 : 2.2 + (calm ? 0 : 0.35 * Math.sin(t * 31) * Math.sin(t * 17))) * fade, r: 6, soft: 260 }); if (c.shot !== Math.floor((t - c.t) / EVERY)) { c.shot = Math.floor((t - c.t) / EVERY); window.Sound.call('flare', o.pan([c.x, c.y]), Math.max(0.15, 1 - d / 1.6)); } }
@@ -94,5 +100,5 @@ function scene(G, o, put, lamps) {
 }
 /* what's in the middle of the view */
 function inSight(G, az, tol, vis) { const c = G.call; if (!c || c.state === 'tow') return ''; const d = dist(G.x, G.y, c.x, c.y); if (d > 1.6 * vis || Math.abs(turn(az, bearing(G.x, G.y, c.x, c.y))) > tol + 1) return ''; return d < 0.15 ? 'A boat, not moving' : 'A small light, low on the water'; }
-window.Calls = { PEOPLE, who, watch, start, finish, home, slow, drag, scene, inSight, spot, get book() { return book; } };
+window.Calls = { PEOPLE, SOUGHT, who, watch, start, finish, home, slow, drag, scene, inSight, spot, get book() { return book; } };
 })();

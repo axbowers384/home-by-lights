@@ -108,6 +108,8 @@ const CAST = {
   iain: () => person({ face: 5.9, coat: C.grey, hat: 'wool', hatCol: C.navy, beard: 1, hair: C.white, skin: 2, tall: 1.05, right: 'up', extra: LANTERN }),
   ivy: () => person({ coat: C.brown, skirt: C.grey, hat: 'wool', hatCol: C.blue, hair: C.grey, skin: 2, tall: 1.03, scarf: C.red, right: 'up', extra: LANTERN }), bet: () => person({ coat: C.brown, skirt: C.blue, wear: apron, hat: 'cap', hatCol: C.white, bun: 1, hair: C.black, skin: 4, tall: .94, right: 'up', extra: LANTERN }),
   augusta: () => person({ coat: C.plum, skirt: C.plum, hat: 'bonnet', hatCol: C.black, hair: C.white, bun: 1, tall: .97 }),
+  /* the keeper's daughter, in the story */
+  ruth: () => person({ face: 3.6, coat: C.navy, hat: 'wool', hatCol: C.ochre, hair: C.black, skin: 2, tall: 1.0, scarf: C.cream, left: 'hold', right: 'hold' }),
   /* the dockhands */
   porter1: () => person({ plain: 1, coat: C.navy, short: 1, legs: C.brown, hat: 'wool', hatCol: C.ochre, skin: 0, beard: 1, hair: C.brown, tall: 1.02 }), porter2: () => person({ plain: 1, coat: C.tan, short: 1, legs: C.navy, hat: 'cap', hatCol: C.grey, skin: 3, hair: C.black, scarf: C.green }), porter3: () => person({ plain: 1, coat: C.blue, short: 1, legs: C.grey, hat: 'cap', hatCol: C.brown, skin: 2, hair: C.tan, tall: .98 }),
   tuner: () => person({ coat: C.brown, hat: 'brim', skin: 1, left: 'hold', right: 'hold', scarf: C.ochre, extra: k => box(k, 0, .30, .90, .20, .07, .13, C.black, 16) }), photo: () => person({ coat: C.grey, hat: 'brim', hatCol: C.black, skin: 4, left: 'hold', right: 'hold', extra: k => { box(k, 0, .32, 1.02, .10, .10, .10, C.oak, 8); k.turn(0, 0, [[.05, 0], [.05, .08]], 12, C.brass, 4); bend(k, mark(k) - 6 * 12 * 12, (x, y, z) => [x, .42 + z, 1.12 + y]); } }),
