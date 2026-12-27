@@ -14,6 +14,7 @@ const MARKS = [
   { id: 'own', name: 'By your own hand', how: 'Make a trip without the autopilot, and without asking where you are.', won: t => t && t.own },
   { id: 'fix', name: 'Within fifty metres', how: 'Cross two bearings, and mark your position to within 50 metres.', won: () => book.best > 0 && book.best <= 50 },
   { id: 'tow', name: 'Brought in', how: 'Tow in somebody who’s in trouble.', won: () => C.book.n > 0 },
+  { id: 'squall', name: 'Bow to the wind', how: 'Turn into a squall, and take it on the bow.', won: t => t && t.faced },
   { id: 'gale', name: 'Through the worst of it', how: 'Make harbour in a gale, finding your own way.', won: t => t && t.own && t.rough > 0.72 },
   { id: 'thick', name: 'Blind', how: 'Make harbour in thick haze or snow, finding your own way.', won: t => t && t.own && t.vis < 0.36 },
   { id: 'race', name: 'Past the Race', how: 'Sail between the sound and the outer sound in one trip, finding your own way.', won: t => t && t.own && t.crossed },
@@ -38,7 +39,7 @@ function arrive(G, wx, funded) {
   const miles = Math.max(0, G.run - (G.logged || 0)), own = !G.helped && miles > 1, from = G.loggedAt || G.track[0] || [G.x, G.y]; G.logged = G.run; G.loggedAt = [G.x, G.y];
   book.miles += miles; if (own) book.own += miles; book.trips++;
   if (!G.pilot) for (const f of G.fixes) if (!f.told && f.lines > 1) { const e = Math.max(1, Math.round(dist(f.x, f.y, f.tx, f.ty) * 1852)); if (!book.best || e < book.best) book.best = e; }
-  save(); return check({ own, rough: wx.rough || 0, vis: wx.vis, crossed: (from[0] - INNER) * (G.x - INNER) < 0, funded });
+  save(); return check({ own, rough: wx.rough || 0, vis: wx.vis, faced: G.faced, crossed: (from[0] - INNER) * (G.x - INNER) < 0, funded });
 }
 const news = names => names.length ? `New in your record: ${names.join(', ')}.` : '';
 

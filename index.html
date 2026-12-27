@@ -90,7 +90,7 @@
   </section>
 
   <section id="band" aria-label="Helm">
-    <div id="goal"><p><b id="goalWhat"></b> <span id="goalHow"></span></p><div><button id="bNudge" hidden>Steer for the way in</button><button id="bCall" hidden>Go to them</button><button id="bEbb" hidden>Wait for low water</button><button id="bDesk" title="C">Look at chart</button><button id="bSwap">Change stop</button><button id="bPorts" hidden>Landings</button><button id="bSwift" aria-pressed="false" title="T">Time: normal</button><button id="bPlot" title="P">Plot course</button><button id="bAuto" aria-pressed="false" title="A">Autopilot</button></div></div>
+    <div id="goal"><p><b id="goalWhat"></b> <span id="goalHow"></span></p><div><button id="bNudge" hidden>Steer for the way in</button><button id="bFace" class="solid" hidden>Turn into it</button><button id="bCall" hidden>Go to them</button><button id="bEbb" hidden>Wait for low water</button><button id="bDesk" title="C">Look at chart</button><button id="bSwap">Change stop</button><button id="bPorts" hidden>Landings</button><button id="bSwift" aria-pressed="false" title="T">Time: normal</button><button id="bPlot" title="P">Plot course</button><button id="bAuto" aria-pressed="false" title="A">Autopilot</button></div></div>
     <div id="advice"><p id="hint" aria-live="polite"></p><button id="bAshore">Skip the lesson</button></div>
     <div id="strip"><canvas id="tape" aria-hidden="true"></canvas><span id="inSight"></span></div>
     <div id="helm">
@@ -162,6 +162,8 @@
   <p>Click the chart and choose <b>Autopilot to here</b> to be taken to any place on the water. Or press <b>Landings</b> and pick one from the list, and the autopilot will take you there and tie up. Some things only show near low water, which is given at the top of the controls.</p>
   <h3>Other boats</h3>
   <p>At night you can tell which way a boat is going from its lights. Red is on its left side and green is on its right. If you see both, it’s coming towards you. If you see only white, it’s going away. They’ll keep clear of you.</p>
+  <h3>Squalls</h3>
+  <p>Sometimes the stars go out in the south-west, and you’ve about fifteen seconds. Press <b>Turn into it</b>, or steer that way yourself, and take it on the bow. If it catches you on the side it costs eight minutes, and the autopilot won’t turn for it. Afterwards you go back to the course you were on. Challenges and the story don’t have them.</p>
   <h3>People in trouble</h3>
   <p>Now and then you’ll see a red flare, or a small light where the chart shows nothing. Press <b>Go to them</b> and the boat turns that way, with a marker to follow. If the autopilot’s on, it takes you there. When you’re close you’ll take them in tow, and you can land them at any harbour. In Deliveries they pay you, and pay more if you’ve found your own way. Your deadlines move back half an hour. If you carry on instead, another boat will reach them.</p>
   <h3>The outer sound</h3>
@@ -208,6 +210,7 @@
   <h3>What you meet at sea</h3>
   <div class="set"><span>People in trouble</span><div><button data-set="help" data-to="1">Yes</button><button data-set="help" data-to="0">No</button></div></div>
   <div class="set"><span>Things nobody can explain</span><div><button data-set="odd" data-to="1">Yes</button><button data-set="odd" data-to="0">No</button></div></div>
+  <div class="set"><span>Squalls</span><div><button data-set="squalls" data-to="1">Yes</button><button data-set="squalls" data-to="0">No</button></div></div>
   <div class="set"><span>Pages from the pilot book</span><div><button data-set="pages" data-to="1">Yes</button><button data-set="pages" data-to="0">No</button></div></div>
   <p class="small">The story always has its own.</p>
   <h3>Your progress</h3>
@@ -255,6 +258,7 @@
 <script src="finds.js"></script>
 <script src="calls.js"></script>
 <script src="omens.js"></script>
+<script src="squall.js"></script>
 <script src="talk.js"></script>
 <script src="passages.js"></script>
 <script src="quests.js"></script>

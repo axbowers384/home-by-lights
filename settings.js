@@ -4,8 +4,8 @@
 'use strict';
 const KEY = 'enough.prefs', $ = id => document.getElementById(id);
 /* all, sea, boat: how loud, 0 to 100, where 70 is how it was made. look: how fast the view turns. bright: the picture, 0 to 2. still: no swaying or drifting. settle: the view centres on a light.
-   odd: strange things. help: people in trouble. pages: the pilot book */
-const USUAL = { all: 70, sea: 70, boat: 70, look: 1, bright: 0, still: 0, settle: 1, odd: 1, help: 1, pages: 1 }, LOOK = [0.6, 1, 1.6], BRIGHT = ['', 'brightness(1.3)', 'brightness(1.65)'];
+   odd: strange things. help: people in trouble. pages: the pilot book. squalls: sudden bad weather */
+const USUAL = { all: 70, sea: 70, boat: 70, look: 1, bright: 0, still: 0, settle: 1, odd: 1, help: 1, pages: 1, squalls: 1 }, LOOK = [0.6, 1, 1.6], BRIGHT = ['', 'brightness(1.3)', 'brightness(1.65)'];
 const v = { ...USUAL }; try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && typeof b === 'object') for (const k in USUAL) if (Number.isFinite(b[k])) v[k] = b[k]; } catch (e) {}
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, still = () => reduced || !!v.still;
 const loud = k => (v[k] / 70) ** 2;
