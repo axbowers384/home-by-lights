@@ -19,7 +19,7 @@ On any of these except Challenges, you may see a red flare, or a light where the
 
 On the title screen, drag or use the left and right arrow keys to look round. The sea, the wind and a distant harbour bell start at your first click or key press, because browsers keep a page silent until then. **Mute sound** (or M) turns them off, and the radio waits until you open it.
 
-**Record**, on the title screen, keeps the miles you've sailed and eighteen marks for things worth having done.
+**Record**, on the title screen, keeps the miles you've sailed and nineteen marks for things worth having done.
 
 **Settings** has volumes, brightness, how fast the view turns, and switches for the swaying, for people in trouble and for things nobody can explain. **Save a copy** there puts everything the game remembers into a file, and **Use a saved copy** puts it back, on this computer or another.
 
@@ -62,6 +62,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | --- | --- |
 | `index.html`, `style.css` | The page, its text and its layout |
 | `game.js` | The boat, bearings, steering, the autopilot, the lesson, arrivals |
+| `pilot.js` | The pilot book: a page for each place you pass, shown on quiet stretches |
 | `record.js` | Your record: miles, and the marks you've won |
 | `settings.js` | Settings, and saving a copy of your progress |
 | `world.js` | The islands, depths, lighthouses, harbours, the way in to each one, and tide |

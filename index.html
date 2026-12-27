@@ -171,6 +171,7 @@
   <h3>Good to know</h3>
   <p>The clock runs 20 times faster while you’re moving. Press <b>Time</b> (or T) to let it run up to 55 times faster in open water. It slows down by itself near land, other boats and anything that needs you. On autopilot it’s fast to begin with. Night vision makes faint lights easier to see, but turns the chart red. Some nights a light is out or flashing differently, and that’s listed above the list of lights.</p>
   <p class="keys"><kbd>←</kbd> <kbd>→</kbd> look · <kbd>Q</kbd> <kbd>E</kbd> steer · <kbd>A</kbd> autopilot · <kbd>P</kbd> plot course · <kbd>T</kbd> pass time faster · <kbd>V</kbd> change view · <kbd>C</kbd> look at chart · <kbd>B</kbd> boat only · <kbd>Space</kbd> bearing · <kbd>S</kbd> stop · <kbd>F</kbd> full speed · <kbd>G</kbd> binoculars · <kbd>L</kbd> night vision · <kbd>R</kbd> radio · <kbd>O</kbd> photo · <kbd>M</kbd> mute</p>
+  <p>On a quiet stretch you may get a page from <b>the pilot book</b>, an old book about the places you’re passing. Every page you’ve had is kept under Record, on the title screen.</p>
   <p><b>Photo</b> (or O) saves the view, without the controls, to your downloads. <b>Record</b>, on the title screen, has the miles you’ve sailed and the things you’ve done.</p>
   <p><b>Settings</b> has volumes, brightness, how fast the view turns and a way to turn off the swaying. You can also save a copy of your progress there.</p>
   <p class="small">The stars, planets and moon are where they really are on five nights from Christmas Eve 2026 to 18 January 2027, seen from 58° north.</p>
@@ -183,6 +184,7 @@
   <div id="recTotals"></div>
   <h3 id="recCount"></h3>
   <ul id="recMarks"></ul>
+  <details id="recPages"><summary></summary><p class="small">Printed in 1868, and corrected by hand. You get a page when you pass the place, on a quiet stretch.</p><ul></ul></details>
   <p class="small">Miles are counted from the day this page was added.</p>
   <div class="row"><span></span><button id="bShutRec" class="solid">Close</button></div>
 </dialog>
@@ -206,6 +208,7 @@
   <h3>What you meet at sea</h3>
   <div class="set"><span>People in trouble</span><div><button data-set="help" data-to="1">Yes</button><button data-set="help" data-to="0">No</button></div></div>
   <div class="set"><span>Things nobody can explain</span><div><button data-set="odd" data-to="1">Yes</button><button data-set="odd" data-to="0">No</button></div></div>
+  <div class="set"><span>Pages from the pilot book</span><div><button data-set="pages" data-to="1">Yes</button><button data-set="pages" data-to="0">No</button></div></div>
   <p class="small">The story always has its own.</p>
   <h3>Your progress</h3>
   <p>The game remembers everything in this browser, and nowhere else. Save a copy to be safe, or to carry on with another computer.</p>
@@ -259,6 +262,7 @@
 <script src="round.js"></script>
 <script src="songs.js" async></script>
 <script src="radio.js"></script>
+<script src="pilot.js"></script>
 <script src="record.js"></script>
 <script src="settings.js"></script>
 <script src="game.js"></script>
