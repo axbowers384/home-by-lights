@@ -243,4 +243,5 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 #settings .set button { min-height: 38px; padding: 0 12px; } #settings [aria-pressed="true"] { background: #23404e; color: var(--paper); border-color: #23404e; } .keep { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } #keptSay { min-height: 1.4em; }
 .still *, .still *::before, .still *::after { animation: none !important; transition: none !important; }
 /* on a phone the words stay below the buttons at the top, and scroll if there isn't room; Start is always in reach */
-@media (max-width: 560px) { #ship.title #intro { max-height: calc(100% - 84px); } #ship.title #peek { display: none; } #ship.title #go { position: sticky; bottom: -4px; z-index: 1; padding: 8px 0 4px; background: linear-gradient(transparent, rgba(5, 12, 17, .92) 14%); } }
+@media (max-width: 560px) { #ship.title #intro { max-height: calc(100% - 84px); } #ship.title #peek { display: none; } }
+@media (max-width: 560px), (max-height: 790px) { #ship.title #go { position: sticky; bottom: -4px; z-index: 1; padding: 8px 0 4px; background: linear-gradient(transparent, rgba(5, 12, 17, .92) 14%); } }

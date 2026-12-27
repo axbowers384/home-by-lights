@@ -11,7 +11,7 @@ There are five ways to play:
 - **Single trip:** one trip to a harbour you choose, in the weather you choose. Pick a ready-made night, or **Mix your own**: five steps each of cloud, haze, wind, sea, and rain, sleet or snow, with the moon you like. **Randomize** picks a mix for you. It can stay the same, get worse, clear up or keep changing on the way.
 - **The outer sound:** the chart runs on east of Merrin Point to Farrow, Kirk Holm and Ward Rock, for single trips and exploring. In `world.js`, `INNER` is the old eastern edge. Deliveries stays west of it, so its saves don't depend on the new water.
 - **Explore:** no destination and no deadline. Start from any harbour, in any weather, and go where you like. There are twelve things to find, some by following clues across the chart, and a logbook that remembers them in the browser. There's somebody to talk to on every dock. **Landings** lists all seven harbours, and the autopilot takes you to the one you pick.
-- **Challenges:** ten set trips, the same every time, with stars to win. You get one star for arriving, even on the autopilot. The rest are for things like being on time and finding your own way.
+- **Challenges:** thirteen set trips, the same every time, with stars to win, and **Tonight's trip**, which is picked by the date and is the same for everybody that day. You get one star for arriving, even on the autopilot. The rest are for things like being on time and finding your own way.
 
 On any of these except Challenges, you may see a red flare, or a light where the chart shows nothing. Somebody's in trouble. Go to them and tow them in, or carry on and another boat will reach them.
 
@@ -64,7 +64,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `world.js` | The islands, depths, lighthouses, harbours, the way in to each one, and tide |
 | `chart.js` | The printed chart and the pencil marks on it |
 | `passages.js` | Single trips: destinations, the weather mixer and how weather changes on the way, faulty lights |
-| `quests.js` | Challenges: the ten trips, their stars and the record of what you've won |
+| `quests.js` | Challenges: the thirteen trips, tonight's trip, their stars and the record of what you've won |
 | `story.js` | The story: its eight trips, everything said in them, and how far you've got |
 | `round.js` | Deliveries: the jobs, the pay and the story that runs through them |
 | `route.js` | Finds a safe way by water for the autopilot and Plot course |
