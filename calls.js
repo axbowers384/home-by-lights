@@ -25,7 +25,8 @@ const PEOPLE = [
 ];
 /* somebody the story sends you to find. They're never picked by chance, and they don't go in the book. Once they're with you they sit in your boat, so theirs is towed empty */
 const SOUGHT = [
-  { id: 'iain', name: 'Iain Lorne', sign: 'hat', boat: 'skiff', crew: [['sit_iain', 0, -0.35]], aboard: 1, met: 'He comes out through the white water with one oar, shouting at the sea as if it were a dog. He gets a hand on your rail, and he doesn’t let go of it. He’s very thin. He looks at Ruth for a long time. “You’ve had your hair cut,” he says.', foot: 'Take him to Ward Rock.' }
+  { id: 'iain', name: 'Iain Lorne', sign: 'hat', boat: 'skiff', crew: [['sit_iain', 0, -0.35]], aboard: 1, met: 'He comes out through the white water with one oar, shouting at the sea as if it were a dog. He gets a hand on your rail, and he doesn’t let go of it. He’s very thin. He looks at Ruth for a long time. “You’ve had your hair cut,” he says.', foot: 'Take him to Ward Rock.' },
+  { id: 'four', name: 'Four men in a boat', sign: 'lantern', boat: 'skiff', crew: [['sit_porter3', 0, -1.05], ['sit_porter1', 0.12, -0.3], ['sit_third', -0.12, 0.45], ['sit_porter2', 0, 1.1]], met: 'There are four of them, in somebody else’s jerseys, with ice in their beards. “Is that the Merrin boat?” says one. “You’re late,” says another. Daniel counts them. He counts them again. Then he says, very carefully, “Is there anybody lying down?” Nobody answers him. One of them picks up his oar, and looks at the end of it.', foot: 'Tow them home to Dunlin Bay.' }
 ];
 const who = id => PEOPLE.find(p => p.id === id) || SOUGHT.find(p => p.id === id);
 const KEY = 'enough.calls'; let book = { met: [], n: 0 };
