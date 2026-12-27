@@ -2,7 +2,7 @@
    The logbook is kept apart from Deliveries, under its own name in the browser. The short ids (float, wreck and so on) are what's saved, so don't change them. */
 (function () {
 'use strict';
-const { M, D2R, LIGHTS, bearing, dist, room, way, reach, hash } = window.World, { KINDS, C, egg, part, mark, bend } = window.Props;
+const { M, W, D2R, LIGHTS, bearing, dist, room, way, reach, hash } = window.World, { KINDS, C, egg, part, mark, bend } = window.Props;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t), light = id => LIGHTS.find(L => L.id === id);
 
 /* ---------- the tide going up and down. low is the time of a low water; it's back again every 12.4 hours ---------- */
@@ -67,7 +67,7 @@ const drawn = () => ['wreck', 'steeple', 'light', 'gleam', 'seals'].filter(got).
 /* ---------- each time you set out ---------- */
 /* somewhere in open water within sight of the way out, with nothing between */
 function drop(id) {
-  const w = way(id); for (let n = 0; n < 400; n++) { const b = (w.out + (Math.random() - 0.5) * (n < 200 ? 90 : 160)) * D2R, d = 0.6 + Math.random() * 0.35, x = w.gate[0] + Math.sin(b) * d, y = w.gate[1] + Math.cos(b) * d; if (x > 0.4 && y > 0.4 && x < 10.6 && y < 7.6 && room(x, y) > 220 && window.Route.open(...w.gate, x, y, 40)) return [x, y]; } return null;
+  const w = way(id); for (let n = 0; n < 400; n++) { const b = (w.out + (Math.random() - 0.5) * (n < 200 ? 90 : 160)) * D2R, d = 0.6 + Math.random() * 0.35, x = w.gate[0] + Math.sin(b) * d, y = w.gate[1] + Math.cos(b) * d; if (x > 0.4 && y > 0.4 && x < W - 0.4 && y < 7.6 && room(x, y) > 220 && window.Route.open(...w.gate, x, y, 40)) return [x, y]; } return null;
 }
 /* dawn: straight on to the next dusk, with the tide where it would have been */
 function sleep(G) { const n = nextLow(G) - DAWN; G.hours = DUSK; G.low = DUSK + (n + ROUND - (DUSK + 24 - DAWN) % ROUND) % ROUND; }

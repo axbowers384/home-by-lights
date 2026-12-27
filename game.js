@@ -390,7 +390,7 @@ function begin(led) {
   const p = led ? P.FIRST : next; G = Object.assign(fresh(), p, { phase: 'sail', heading: led ? 95 : p.quest ? bearing(p.x, p.y, 5.5, 3.8) : Math.random() * 360, run: 0 }); G.want = G.heading; G.track = [[G.x, G.y]]; setNight(G); if (sea && sea.fine) sea.warm(G.to);
   az = led ? 122 : norm360(bearing(G.x, G.y, 5.5, 3.8) + (Math.random() - 0.5) * 50); pitch = 3; lock = null; setGlass(false); pending = null; samples.length = 0; flashes = 0; danger = turnFirst = null; ship.className = led ? 'piloted' : ''; R.manifest(null); note = null; resetHelm(); if (led) { view = 'panels'; G.pilot = { s: 0 }; toStep(0); } applyView();
   $('home').hidden = $('log').hidden = true; $('book').hidden = false; rows.forEach(b => { b.querySelector('u').textContent = ''; }); $('book').scrollTop = 0; openRow(-1); engine(0); look(true); showTab('chart'); goalNow();
-  window.Sound.start(); window.Sound.fade(soundOn); requestAnimationFrame(() => { sizeTape(); chart.resize(); chart.fit(); chart.look(5.5, 4 + (bound.y - 4) * 0.8); hintNow(); });
+  window.Sound.start(); window.Sound.fade(soundOn); requestAnimationFrame(() => { sizeTape(); chart.resize(); chart.fit(false, G.x, bound.x); { const [a, b] = chart.sheet(bound.x); chart.look((a + b) / 2, 4 + (bound.y - 4) * 0.8); } hintNow(); });
 }
 /* back to the title, with something new on offer */
 const chosen = n => document.querySelector(`[name=${n}]:checked`).value;
@@ -444,7 +444,7 @@ function showOffer() { sayOffer(); G = Object.assign(fresh(), { to: next.to, sky
 function aims(id, list) { const u = $(id); u.hidden = !list; u.innerHTML = ''; for (const g of list || []) { const li = document.createElement('li'), s = document.createElement('span'); li.className = g.won ? 'won' : g.had ? 'had' : ''; s.className = 'sr'; s.textContent = g.won ? 'Won: ' : g.had ? 'Won before: ' : 'To win: '; li.append(s, g.text); u.append(li); } }
 function showQuests() { for (const q of Q.QUESTS) { const n = Q.count(q.id), all = Q.stars(q.id), s = $('q-' + q.id).nextElementSibling.lastElementChild; s.textContent = '★'.repeat(n) + '☆'.repeat(all - n); s.setAttribute('aria-label', `, ${n} of ${all} stars`); } $('questsHead').textContent = `Choose a challenge. You’ve won ${Q.won()} of ${Q.TOTAL} stars.`; }
 function toTitle() { G.phase = 'title'; hush(); setMixer(false); gaze = tilt = swayed = 0; glide = null; setDesk(0); unpinTable(); ship.className = 'title'; $('found').hidden = true; $('home').hidden = $('log').hidden = true; $('book').hidden = false; lock = null; setGlass(false); setLamp('white'); marks(); R.manifest(null); $('quay').hidden = true; mode === 'round' ? showRound() : offer(); }
-function marks() { let n = 0; for (const r of document.querySelectorAll('[name=where]')) { const got = !!log[r.value]; n += got; r.nextElementSibling.classList.toggle('got', got); } $('reached').textContent = mode === 'free' ? 'Start from' : n ? `Where to? You’ve reached ${n === P.PLACES.length ? 'all 7 harbours' : `${n} of 7 harbours`}.` : 'Where to?'; ship.classList.toggle('fresh', !n); }
+function marks() { let n = 0; for (const r of document.querySelectorAll('[name=where]')) { const got = !!log[r.value]; n += got; r.nextElementSibling.classList.toggle('got', got); } $('reached').textContent = mode === 'free' ? 'Start from' : n ? `Where to? You’ve reached ${n === P.PLACES.length ? `all ${n} harbours` : `${n} of ${P.PLACES.length} harbours`}.` : 'Where to?'; ship.classList.toggle('fresh', !n); }
 
 /* ---------- the winter round: from quay to quay (round.js knows what's wanted where) ---------- */
 function setMode(m) { mode = m; setMixer(false); try { localStorage.setItem('enough.mode', m); } catch (e) {} ship.classList.toggle('rounding', m === 'round'); ship.classList.toggle('roaming', m === 'free'); ship.classList.toggle('setting', m === 'set'); showQuests(); $('m-' + m).checked = true; marks(); $('bLogbook').textContent = `Logbook, ${Finds.count()} of ${Finds.FINDS.length} found`; if (G.phase === 'title') m === 'round' ? showRound() : offer(); }
@@ -473,7 +473,7 @@ function castOff(auto) {
   { const w = way(p.id); [o.x, o.y] = w.gate; o.hours += dist(...w.gate, ...w.end) / 8; }   // clear of the channel already
   G = Object.assign(fresh(), o, { phase: 'sail', round: T, from: T.at, left: false, heading: out, want: out, dr: [o.x, o.y], fallen }); G.track = [[G.x, G.y]]; G.account = [null, [G.x, G.y]]; setNight(G); if (sea && sea.fine) sea.warm(G.to);
   clearDeck(out); heads(); if (auto === true) { autopilot(true); az = G.want; }
-  requestAnimationFrame(() => { sizeTape(); chart.resize(); chart.fit(); const q = P.place(G.to); chart.look((G.x + q.x) / 2, (G.y + q.y) / 2); hintNow(); });
+  requestAnimationFrame(() => { sizeTape(); chart.resize(); const q = P.place(G.to); chart.fit(false, G.x, q.x); chart.look((G.x + q.x) / 2, (G.y + q.y) / 2); hintNow(); });
 }
 function tieUp(p) {
   const T = G.round; engine(0); G.course = null; G.track.push([G.x, G.y]); arrivedAt = now; log[p.id] = (log[p.id] || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(log)); } catch (e) {} pending && cancelNaming();
@@ -485,7 +485,7 @@ function putOut() {
   const w = way(G.from), [x, y] = w.gate; if (G.track.length) G.hours += dist(...w.gate, ...w.end) / 8;
   Object.assign(G, { phase: 'sail', done: false, to: G.from, left: false, near: null, close: '', seen: '', x, y, heading: w.out, want: w.out, speed: 0, auto: 0, inn: 0, spot: null, pick: '', course: null, way: [], plotted: 0, lines: [], dr: [x, y] }); G.track.push([x, y]); G.account.push(null, [x, y]); Finds.setOut(G); Finds.watch(G, 1);
   setNight(G); if (sea && sea.fine) sea.warm(G.to); R.manifest(null); clearDeck(w.out); $('home').hidden = $('log').hidden = true; $('book').hidden = false; applyView(); goalNow();
-  window.Sound.start(); window.Sound.fade(soundOn); requestAnimationFrame(() => { sizeTape(); chart.resize(); chart.fit(); chart.look(G.x, G.y); hintNow(); });
+  window.Sound.start(); window.Sound.fade(soundOn); requestAnimationFrame(() => { sizeTape(); chart.resize(); chart.fit(false, G.x, G.x); chart.look(G.x, G.y); hintNow(); });
 }
 /* once a frame, under way */
 function roaming() {
@@ -511,7 +511,7 @@ function goalFree() {
 function ashoreFree() {
   hideFound(); G.news = G.run - G.landed > 0.8; if (G.news) G.landed = G.run; G.from = G.to; ashoreText(`It’s ${clock(G.hours)}. ${tideNow()}.`);
 }
-function ashoreText(s) { const who = Talk.name(G.to); $('homeHead').textContent = `You’ve landed at ${nm(G.to)}`; $('homeText').textContent = `${s} ${who[0].toUpperCase()}${who.slice(1)} is ${Talk.met(G.to) ? 'on the dock' : 'looking at you'}.`; $('bTalk').textContent = `Talk to ${who.replace(/ on the dock$/, '')}`; }
+function ashoreText(s) { $('bTalk').hidden = !Talk.there(G.to); if (!Talk.there(G.to)) { $('homeHead').textContent = `You’ve landed at ${nm(G.to)}`; $('homeText').textContent = `${s} There’s nobody on the dock. The light turns over your head.`; return; } const who = Talk.name(G.to); $('homeHead').textContent = `You’ve landed at ${nm(G.to)}`; $('homeText').textContent = `${s} ${who[0].toUpperCase()}${who.slice(1)} is ${Talk.met(G.to) ? 'on the dock' : 'looking at you'}.`; $('bTalk').textContent = `Talk to ${who.replace(/ on the dock$/, '')}`; }
 /* talking to whoever's on the dock. The view turns to them, and what you can say is a list of buttons */
 let talking = '';
 function talk() {
@@ -594,7 +594,7 @@ function tell() {
   $('logText').innerHTML = ''; for (const t of out) { const p = document.createElement('p'); p.textContent = t; $('logText').append(p); }
 }
 $('bTruth').addEventListener('click', () => truth());
-function truth() { tell(); unpinTable(); $('table').style.visibility = ''; $('bAgain').textContent = G.round || G.free ? 'Back to the harbour' : 'New trip'; G.phase = 'truth'; reveal = calm ? 1 : 0; ship.className = 'truth'; showTab('chart'); $('home').hidden = true; $('book').hidden = true; $('log').hidden = false; requestAnimationFrame(() => { chart.resize(); chart.fit(true); }); }
+function truth() { tell(); unpinTable(); $('table').style.visibility = ''; $('bAgain').textContent = G.round || G.free ? 'Back to the harbour' : 'New trip'; G.phase = 'truth'; reveal = calm ? 1 : 0; ship.className = 'truth'; showTab('chart'); $('home').hidden = true; $('book').hidden = true; $('log').hidden = false; requestAnimationFrame(() => { chart.resize(); { const xs = G.track.map(p => p[0]); chart.fit(true, Math.min(...xs), Math.max(...xs)); } }); }
 $('bAgain').addEventListener('click', () => { if (G.free) { G.phase = 'home'; ship.className = 'homeward'; $('log').hidden = true; $('book').hidden = false; $('home').hidden = false; $('bTruth').focus(); return; } if (!G.round) return toTitle(); G.phase = 'quay'; ship.className = 'homeward atquay'; $('log').hidden = true; $('book').hidden = false; $('quay').hidden = false; $('bWas').focus(); });
 $('bGo').addEventListener('click', () => { if (mode !== 'round') return begin(false); kept = kept || R.start(); atQuay(kept); if (!kept.legs) R.save(kept); }); $('bLed').addEventListener('click', () => begin(true));
 $('bOther').addEventListener('click', () => { if (mode !== 'round') return offer(); if ($('bOther').dataset.sure) { delete $('bOther').dataset.sure; R.forget(); showRound(); } else { $('bOther').dataset.sure = 1; $('bOther').textContent = 'Erase this round?'; } });
@@ -640,7 +640,7 @@ function sail(dt) {
   const off = turn(G.heading, G.want), r = (17 + 13 * way_) * dt; G.heading = norm360(G.heading + Math.max(-r, Math.min(r, G.auto || G.inn ? off : off * Math.min(1, dt * 5)))); G.hours += dh;
   const s = Math.sin(G.heading * D2R), c = Math.cos(G.heading * D2R), run = G.speed * dh, [u, v] = drift();
   offX += G.speed * 0.9 * dt * s; offY += G.speed * 0.9 * dt * c; G.run += run; let nx = G.x + s * run + u * dh, ny = G.y + c * run + v * dh, slid = null;
-  if (nx < 0.06 || ny < 0.06 || nx > W - 0.06 || ny > H - 0.06) { nx = Math.min(W - 0.06, Math.max(0.06, nx)); ny = Math.min(H - 0.06, Math.max(0.06, ny)); if (G.throttle) { engine(0); G.speed = 0; G.course = null; say('That’s the edge of the chart. Turn round.', 9); } }
+  if (nx < 0.06 || ny < 0.06 || nx > W - 0.06 || ny > H - 0.06) { nx = Math.min(W - 0.06, Math.max(0.06, nx)); ny = Math.min(H - 0.06, Math.max(0.06, ny)); if (G.throttle) { engine(0); G.speed = 0; G.course = null; say('That’s the edge of the chart. There’s nothing drawn past here. Turn round.', 9); } }
   callers(); wx = P.weather(G.wx, G.run); if (!G.turned && wx.f > 0.25) { G.turned = 1; if (G.wx.turn) say(G.wx.turn, 10); }
   if (wx.rain > 0.2) G.fallen = Math.max(0, (G.fallen || 0) - dt * 0.03);
   if (wx.snow > 0.1) G.fallen = Math.min(0.9, (G.fallen || 0) + dt * 0.02 * wx.snow);

@@ -2,7 +2,7 @@
    The whole round is one plain object, T, saved every time you tie up. A job is {id, tag, from, to, by, pay, live}. */
 (function () {
 'use strict';
-const P = window.Passages, { PLACES } = window.World, clock = P.clock, place = P.place, $ = id => document.getElementById(id);
+const P = window.Passages, PLACES = window.World.PLACES.filter(p => !p.outer), clock = P.clock, place = P.place, $ = id => document.getElementById(id);
 const roll = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], cap = s => s[0].toUpperCase() + s.slice(1);
 const nm = id => place(id).name.replace(/^The /, 'the '), MIDNIGHT = 24, BONUS = 5, HOLD = T => T.gear && T.gear.hold ? 6 : 4, WORD = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six'][n];
 const NIGHTS = ['Christmas Eve', 'New Year’s Eve', '8 January', '14 January', '18 January'];
@@ -48,7 +48,7 @@ const RUNS = [
 ];
 
 /* ---------- the round itself ---------- */
-const COLS = 110, water = (a, b) => { const p = place(a), d = P.water(b)[Math.floor(p.y * 10) * COLS + Math.floor(p.x * 10)]; return d > 1e8 ? 8 : d; };
+const COLS = P.GW, water = (a, b) => { const p = place(a), d = P.water(b)[Math.floor(p.y * 10) * COLS + Math.floor(p.x * 10)]; return d > 1e8 ? 8 : d; };
 const quarter = h => Math.ceil(h * 4 - 0.01) / 4, thing = j => j.id && story(j.id) ? story(j.id).tag : j.tag, fee = j => Math.round(5 + water(j.from, j.to) * 1.5 + (j.id ? 3 : 0)), half = j => Math.ceil(j.pay / 2);
 const job = j => j.live ? `Take ${thing(j)} to ${nm(j.to)}` : `Deliver ${thing(j)} to ${nm(j.to)}`;
 function start() { const T = { v: 1, at: 'enough', aboard: [], waiting: [], offers: [], done: {}, count: 0, good: 0, miles: 0, touched: 0, cash: 0, spent: 0, gear: {}, landed: [], news: [], last: [], married: 0, night: -1, seq: 1, next: '' }; dawn(T); return T; }

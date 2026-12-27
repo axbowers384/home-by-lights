@@ -1,4 +1,4 @@
-/* talk.js: the seven people who meet you on the docks, when you're exploring, and everything they say.
+/* talk.js: the people who meet you on the docks, when you're exploring, and everything they say.
    A person has a greeting and a list of things you can ask. Each thing is {id, q, a}: what you say, and what they answer (a list is several paragraphs).
    if: only offered when this is true. then: what you can say straight after. hear: something it puts in your logbook. once: not offered again.
    What you've already said is kept in the logbook (Finds) as 'person.id', so don't change the short ids. */
@@ -165,6 +165,48 @@ const PEOPLE = {
 };
 
 /* ---------- a conversation ---------- */
+Object.assign(PEOPLE, {
+  farrow: {
+    name: 'Una Mair', seen: 'the young woman on the jetty', job: 'She looks after the boats at Farrow.',
+    hello: 'We saw your lights an hour ago. Everybody did. We don’t get many. I’m Una Mair, and that’s the whole town looking out of its windows.',
+    again: ['They’ve been watching you since the Head.', 'You came back. My gran owes me a shilling.', 'Tie her up well. It gets up quickly here.'],
+    news: 'Does any news get out as far as Farrow?', leave: 'I ought to look to the boat.', tells: {}, lead: 'It’s old by the time it gets here, but this is what we had last.', none: 'You’ve heard more than we have.', bye: 'Keep your lamp lit. We like to know.',
+    asks: [
+      { id: 'windows', q: 'Why is there a lamp in every window?', a: 'So nobody out there thinks they’re alone. We take turns to buy the oil. My gran says it’s for the boats. Her gran said it was so that something would know we were awake.', then: [
+        { id: 'something', q: 'What sort of something?', a: 'She never said. You could tell she’d thought about it.' }] },
+      { id: 'deep', q: 'How deep is it south of here?', a: 'Nobody’s found the bottom of the middle. We call it the Deep. The men go round it. It’s not that anything happens. It’s that you can feel how much of it there is.', then: [
+        { id: 'round', q: 'Even in daylight?', a: 'It’s worse in daylight. The colour changes, and there’s a line.' }] },
+      { id: 'sing', q: 'I heard singing as I came in.', a: 'That’s the psalm. They sing one on the shore every night. It’s never been stopped for weather, and it’s never been any good.' }
+    ]
+  },
+  kirk: {
+    name: 'Sister Maud', seen: 'the old woman in black', job: 'She keeps the chapel on Kirk Holm.',
+    hello: 'Good. I’d put the kettle on for somebody, and I didn’t know who. I’m Maud. There used to be eleven of us.',
+    again: ['There you are. Mind the step, it’s older than the church.', 'You’re in time for the bell. You’re always in time for it, it goes every hour.', 'Come in out of that. It isn’t going anywhere.'],
+    news: 'Do people bring you news here?', leave: 'I’ll leave you to your prayers.', tells: {}, lead: 'They do, and I keep it for whoever comes next.', none: 'No, and I can’t say I’ve missed it.', bye: 'Go carefully. You’ve been prayed for, whether you like it or not.',
+    asks: [
+      { id: 'alone', q: 'Do you live here by yourself?', a: 'I live here with the sea, and He’s louder. I’m not being clever. Stay a week and you’ll stop saying “it”.', then: [
+        { id: 'afraid', q: 'Doesn’t it frighten you?', a: 'Of course it does. I’d be worried if it didn’t. People think being afraid is the opposite of being looked after. I’ve found they come in together.' }] },
+      { id: 'bell', q: 'Who’s the bell for?', a: 'Whoever’s out there. Most hours it’s nobody, and I ring it for nobody. You can’t choose which hour will be the one.' },
+      { id: 'chapel', q: 'What happened to the roof?', a: 'The sea took it in 1851. The same winter the Navy came to draw the chart. They drew it with a roof on, and by the time it was printed that was wrong. I think about that when people are certain.' }
+    ]
+  },
+  ward: {
+    name: 'Iain Lorne', seen: 'the keeper', job: 'He keeps the light on Ward Rock.',
+    hello: 'Mind the weed. It’s killed better sailors than you. Iain Lorne. I’d shake your hand, but mine are all oil.',
+    again: ['Lamp’s lit. Kettle’s on. That’s the whole job.', 'I watched you all the way from the Head. You’ve a heavy hand on the wheel.', 'Sit if you like. I’ve to be up those stairs in ten minutes.'],
+    news: 'What do you hear, all the way out here?', leave: 'I’ll let you see to the lamp.', tells: {}, lead: 'The radio, when it’s in the mood. It said this.', none: 'Wind, mostly.', bye: 'Go on, then. I’ll see you as far as I can see.',
+    asks: [
+      { id: 'east', q: 'What’s further out than this?', a: 'Nothing. I’ve looked at it for nineteen years, and I’ll tell you, there’s more of it than there is of anything else.' },
+      { id: 'lonely', q: 'Isn’t it a lonely place?', a: 'It’s lonely in Port Merrin. Here you’re just on your own.', then: [
+        { id: 'diff', q: 'What’s the difference?', a: 'Every half a minute I tell the whole sea there’s a man here, and nobody’s ever answered. But they’ve all steered by it. You can live on that.' }] },
+      { id: 'stairs', q: 'How many stairs are there?', a: 'A hundred and thirty-two going up. I’ve never counted them coming down.' }
+    ]
+  }
+});
+/* is there anybody there? Nobody meets you on Ward Rock until the story (story.js) has been played through */
+const there = id => id !== 'ward' || !!(window.Story && window.Story.finished());
+
 const nice = a => Array.isArray(a) ? a : [a], pick = a => a[Math.floor(Math.random() * a.length)];
 const met = id => said(id + '.hello'), name = id => met(id) ? PEOPLE[id].name : PEOPLE[id].seen;
 /* what they say when you walk up */
@@ -181,5 +223,5 @@ function ask(id, n, place, rest = []) {
 }
 function tell(id, place) { const p = PEOPLE[id], k = news(id); if (!k) return [p.none]; if (k === 'radio') Finds.note('news.radio'); else Finds.hear(k, place); return p.tells[k] ? [p.tells[k]] : [p.lead, NEWS[k]]; }
 
-window.Talk = { PEOPLE, NEWS, greet, asks, ask, tell, met, name, news: id => PEOPLE[id].news, leave: id => PEOPLE[id].leave, bye: id => PEOPLE[id].bye, job: id => PEOPLE[id].job };
+window.Talk = { there, PEOPLE, NEWS, greet, asks, ask, tell, met, name, news: id => PEOPLE[id].news, leave: id => PEOPLE[id].leave, bye: id => PEOPLE[id].bye, job: id => PEOPLE[id].job };
 })();
