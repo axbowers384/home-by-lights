@@ -64,7 +64,7 @@ button[aria-pressed="true"] { background: #23404e; border-color: #4d7689; }
 #home button { margin-top: 6px; min-height: 48px; text-shadow: none; }
 
 /* ---------- the quay, on the winter round ---------- */
-.rounding :is(#wheres, #nights) { display: none; } .rounding:not(.fresh) #bLed { display: none; } #modes { margin: 0 0 15px; }
+.rounding :is(#wheres, #whens, #nights) { display: none; } .rounding:not(.fresh) #bLed { display: none; } #modes { margin: 0 0 15px; }
 #quay { top: 0; bottom: 0; left: 0; width: min(690px, 100%); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #40555f transparent; padding: max(6vh, 26px) 34px 30px max(5vw, 20px); }
 .atquay #view::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .7s ease; background: linear-gradient(90deg, rgba(4, 11, 16, .86) 0, rgba(4, 11, 16, .76) 420px, transparent min(980px, 100%)); }
 #quay, .atquay #tools, #air { z-index: 2; } .atquay #view:has(#quay:not([hidden]))::before { opacity: 1; }
@@ -223,20 +223,20 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 @media (max-width: 560px) { #tools { flex-wrap: wrap; } #found p { font-size: 16px; } #found h2 { font-size: 23px; } }
 
 /* ---------- challenges ---------- */
-#quests { display: none; } .setting #quests { display: flex; } .setting :is(#wheres, #nights, #bOther) { display: none; } .setting:not(.fresh) #bLed { display: none; }
+#quests { display: none; } .setting #quests { display: flex; } .setting :is(#wheres, #whens, #nights, #bOther) { display: none; } .setting:not(.fresh) #bLed { display: none; }
 #quests i { font-style: normal; margin-left: 8px; letter-spacing: .06em; color: #f3dc92; }
 .aims { list-style: none; margin: 10px 0 0; font-size: 16px; line-height: 1.4; } .aims li { position: relative; padding: 1px 0 1px 25px; } .aims li::before { content: "☆"; position: absolute; left: 1px; color: #cfdadb; } .aims .had::before, .aims .won::before { content: "★"; color: #f3dc92; } .aims .won { color: #f3dc92; }
 #home .aims { margin: 2px 0 14px; font-size: 18px; }
 
 /* ---------- the story ---------- */
-#watches { display: none; } .keeping #watches { display: flex; } .keeping :is(#wheres, #nights, #bOther, #bLed) { display: none; }
+#watches { display: none; } .keeping #watches { display: flex; } .keeping :is(#wheres, #whens, #nights, #bOther, #bLed) { display: none; }
 #keep { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(1010px, calc(100% - 24px)); padding: 10px 16px 13px; border: 1px solid var(--edge); border-radius: 6px; background: rgba(9, 18, 24, .84); z-index: 3; } #keep[hidden], #keepAsk[hidden] { display: none; }
 #keepTop { display: flex; align-items: center; justify-content: space-between; gap: 8px 18px; flex-wrap: wrap; } #keepTop b { font-weight: 600; font-size: 19px; font-variant-numeric: tabular-nums; } #keepTop span { color: #c3d0d2; font-size: 17px; } #keepTop p { flex: 1 0 100%; } #keepTop div { display: flex; gap: 6px; flex-wrap: wrap; } #keep button { min-height: 40px; }
 #keepSays { margin-top: 8px; min-height: 26px; font-size: 18px; line-height: 1.35; } #keepAsk { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 #bWind { position: relative; overflow: hidden; } #bWind i { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #f3dc92; transform-origin: 0 0; } #bWind.low { border-color: #f3dc92; color: #f3dc92; } #bShine[aria-pressed="true"], #bSelf[aria-pressed="true"] { background: #f3dc92; color: #10181d; border-color: #f3dc92; }
 .homeward.watching #tools :is(#bGlass, #bPhoto) { display: block; } @media (max-width: 860px) { #keep { padding: 8px 10px 10px; } #keepTop div { width: 100%; } #keep button { flex: 1 0 auto; padding: 0 8px; font-size: 15px; min-height: 40px; } #keepSays { font-size: 16px; min-height: 44px; margin-top: 6px; } }
 #bookKeep { margin-bottom: 14px; } #bookKeep p { font: italic 17px/1.42 var(--serif); padding: 8px 0; border-bottom: 1px solid #c9c6b8; }
-#tales { display: none; } .telling.further #tales { display: flex; } .telling :is(#wheres, #nights, #bOther) { display: none; } .telling:not(.fresh) #bLed { display: none; }
+#tales { display: none; } .telling.further #tales { display: flex; } .telling :is(#wheres, #whens, #nights, #bOther) { display: none; } .telling:not(.fresh) #bLed { display: none; }
 #tale { position: absolute; left: max(4vw, 20px); top: 50%; transform: translateY(-50%); width: min(540px, calc(100% - 40px)); max-height: calc(100% - 120px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #40555f transparent; padding: 20px 24px; border: 1px solid rgba(233, 238, 236, .22); border-radius: 4px; background: rgba(9, 18, 24, .88); z-index: 2; }
 #tale[hidden] { display: none; } #tale h2 { font: 400 30px/1.1 var(--serif); outline: none; } #taleWhen { margin-top: 4px; font-size: 15px; color: #b9c6c8; }
 #taleText { margin: 15px 0 17px; } #taleText p { font: 20px/1.45 var(--serif); } #taleText p + p, #taleText i + p { margin-top: 11px; } #taleText i { display: block; margin-top: 14px; color: #f3dc92; }
@@ -257,7 +257,7 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 .still *, .still *::before, .still *::after { animation: none !important; transition: none !important; }
 /* on a phone the words stay below the buttons at the top, and scroll if there isn't room; Start is always in reach */
 @media (max-width: 560px) { #ship.title #intro { max-height: calc(100% - 84px); } #ship.title #peek { display: none; } }
-@media (max-width: 560px), (max-height: 790px) { #ship.title #go { position: sticky; bottom: -4px; z-index: 1; padding: 8px 0 4px; } #ship.title #go::before { content: ''; position: absolute; inset: -6px 0 -30px -60px; z-index: -1; background: linear-gradient(transparent, rgba(5, 12, 17, .94) 20%); mask-image: linear-gradient(90deg, #000 72%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 72%, transparent); } }
+@media (max-width: 560px), (max-height: 960px) { #ship.title #go { position: sticky; bottom: -4px; z-index: 1; padding: 8px 0 4px; } #ship.title #go::before { content: ''; position: absolute; inset: -6px 0 -30px -60px; z-index: -1; background: linear-gradient(transparent, rgba(5, 12, 17, .94) 20%); mask-image: linear-gradient(90deg, #000 72%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 72%, transparent); } }
 @media (max-width: 1010px) { #goal span { white-space: normal; } }
 
 /* your boat, under Settings */
@@ -287,3 +287,11 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 @media (max-width: 560px) { .wide #ship:not(.title, .homeward, .truth) #air { top: 104px; bottom: auto; } }
 @media (max-width: 560px) { body:not(.wide) #ship:not(.title, .homeward, .truth) #air { bottom: 46px; } }
 @media (max-height: 500px) and (min-width: 561px) { #ship.truth { grid-template-rows: 0 0 minmax(0, 1fr); } .truth #table { grid-template: minmax(0, 1fr) / minmax(0, 1.25fr) minmax(0, 1fr) !important; } .truth #log { max-height: none; overflow-y: auto; } }
+
+/* by day the sky's bright, so the words need something dark behind them */
+#view::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s ease; background: linear-gradient(90deg, rgba(5, 14, 20, .80), rgba(5, 14, 20, .62) 38%, transparent 72%); }
+.bright.title #view::after { opacity: 1; } .bright.title #view.gazing::after { opacity: .1; } #intro, #home { z-index: 1; } #intro #outlook { color: #dbe4e4; }
+.bright.homeward:not(.atquay) #view::after { opacity: 1; background: linear-gradient(rgba(5, 14, 20, .74), rgba(5, 14, 20, .5) 45%, transparent 85%); }
+@media (max-width: 860px) { .title #view::after { opacity: 1; } .bright.title #view::after { background: linear-gradient(rgba(5, 14, 20, .5), rgba(4, 11, 16, .82) 46%); } }
+@media (min-width: 561px) and (max-height: 960px) { #ship.title .chips { margin-top: 10px; } #ship.title .chips legend { margin-bottom: 4px; } #ship.title .chips span { min-height: 34px; padding: 0 11px; font-size: 15px; } #ship.title #offer { min-height: 104px; } #ship.title #modes { margin-bottom: 11px; } #intro h1 { margin-bottom: 11px; } }
+@media (min-width: 1100px) and (max-height: 960px) { #ship.title #intro { width: min(660px, 56vw); } }

@@ -59,7 +59,9 @@ function showTab(t) { tab = t; ship.dataset.tab = t; for (const b of $('tabs').c
 for (const b of $('tabs').children) b.addEventListener('click', () => showTab(b.dataset.tab));
 
 /* ---------- saying things ---------- */
-function say(t, secs = 7) { note = { t, until: now + secs }; hintNow(); }
+/* by day, nobody ought to say tonight */
+const daily = t => P.daylit(G.hours) && !G.story ? t.replace(/\bTonight\b/g, 'Today').replace(/\btonight\b/g, 'today') : t;
+function say(t, secs = 7) { note = { t: daily(t), until: now + secs }; hintNow(); }
 let hintText = '';
 function hintNow() { const t = note && now < note.until ? note.t : advice(); if (t !== hintText) { hintText = t; $('hint').textContent = t; } }
 function advice() {
@@ -429,7 +431,7 @@ function begin(led) {
 }
 /* back to the title, with something new on offer */
 const chosen = n => document.querySelector(`[name=${n}]:checked`).value;
-function offer() { ship.classList.toggle('roaming', mode === 'free'); ship.classList.toggle('setting', mode === 'set'); ship.classList.toggle('telling', mode === 'tale'); ship.classList.toggle('keeping', mode === 'keep'); next = mode === 'keep' ? watchOf(chosen('watch')) : mode === 'tale' ? Story.deal(chosen('tale')) : mode === 'set' ? Q.deal(chosen('quest')) : (mode === 'free' ? P.roam : P.deal)(chosen('where'), chosen('night'), ownMix()); showOffer(); }
+function offer() { ship.classList.toggle('roaming', mode === 'free'); ship.classList.toggle('setting', mode === 'set'); ship.classList.toggle('telling', mode === 'tale'); ship.classList.toggle('keeping', mode === 'keep'); next = mode === 'keep' ? watchOf(chosen('watch')) : mode === 'tale' ? Story.deal(chosen('tale')) : mode === 'set' ? Q.deal(chosen('quest')) : (mode === 'free' ? P.roam : P.deal)(chosen('where'), chosen('night'), ownMix(), chosen('when')); showOffer(); }
 /* mixing your own weather for a single trip. The sea behind changes as you do, and the last mix you made is kept */
 const MIXED = 'enough.mix', mixNow = () => ({ ...next.wx.from });
 function ownMix() {
@@ -470,10 +472,10 @@ const rough = () => wx.rough === undefined ? 0 : wx.rough;
 function squalls(dt) {
   if (!Prefs.v.squalls && !G.squall) return;
   const n = Squall.watch(G, dt, wx, !!(G.ringing || G.call || G.omen || danger || G.near || G.inn || pending || oddNow || (G.free && Finds.near.d < 0.7)), G.free ? 9 : dist(G.x, G.y, ...way(bound.id).end)); wx = Squall.weather(G, wx, G.look.cover, (G.fallen || 0) > 0.3 || G.look.frost > 0.6); if (!n) return; stirred = now;
-  if (n.warn) { hideFound(); setGlass(false); window.Sound.call('rumble', Math.sin(turn(az, G.squall.from) * D2R) * 0.8, 0.8); say(Squall.off(G) < 25 ? 'The stars are going out ahead of you. It’s a squall. Your bow’s towards it already, so hold on.' : `The stars are going out in the south-west, ${whereabouts(G.squall.from)}. It’s a squall. Turn the bow into it.`, Squall.HIT); }
+  if (n.warn) { hideFound(); setGlass(false); window.Sound.call('rumble', Math.sin(turn(az, G.squall.from) * D2R) * 0.8, 0.8); const sun = P.daylit(G.hours); say(Squall.off(G) < 25 ? `${sun ? 'The sky’s going black' : 'The stars are going out'} ahead of you. It’s a squall. Your bow’s towards it already, so hold on.` : `${sun ? 'The sky’s going black' : 'The stars are going out'} in the south-west, ${whereabouts(G.squall.from)}. It’s a squall. Turn the bow into it.`, Squall.HIT); }
   if (n.hit === false) say('It’s caught you on the side, and the sea’s come aboard.', 10);
   if (n.end) {
-    const b = G.back; G.back = null; say(n.good ? 'It’s gone by. The lights are coming back, one at a time.' : 'It’s gone by. It took eight minutes to pump the water out.', 9);
+    const b = G.back; G.back = null; say(n.good ? `It’s gone by. The ${P.daylit(G.hours) ? 'islands' : 'lights'} are coming back, one at a time.` : 'It’s gone by. It took eight minutes to pump the water out.', 9);
     if (b && !G.auto) { if (b.auto) autopilot(true); else if (b.plotted && G.dr) plot(); else { G.want = b.want; engine(b.throttle || 2); } }
   }
   goalNow(); hintNow();
@@ -482,7 +484,7 @@ function faceIt() { const q = G.squall; if (!q || G.phase !== 'sail') return; if
 $('bFace').addEventListener('click', faceIt);
 function omens(dt) {
   if (!Prefs.v.odd && !G.story && !G.omen) return;
-  const n = Omens.watch(G, { dt, vis: wx.vis, rough: rough(), cloud: 1 - (wx.cover === undefined ? G.look.cover : wx.cover), lights: K.reduce((a, q) => a + (q.k > 0.2), 0), busy: !!G.ringing || !!G.squall || !!G.call || !!danger || !!G.near || foundUntil > 0 || !!pending || oddNow || (G.free && Finds.near.d < 0.7), left: G.free ? 9 : dist(G.x, G.y, ...way(bound.id).end), where: whereabouts }); if (!n) return;
+  const n = Omens.watch(G, { dt, day: P.daylit(G.hours), vis: wx.vis, rough: rough(), cloud: 1 - (wx.cover === undefined ? G.look.cover : wx.cover), lights: K.reduce((a, q) => a + (q.k > 0.2), 0), busy: !!G.ringing || !!G.squall || !!G.call || !!danger || !!G.near || foundUntil > 0 || !!pending || oddNow || (G.free && Finds.near.d < 0.7), left: G.free ? 9 : dist(G.x, G.y, ...way(bound.id).end), where: whereabouts }); if (!n) return;
   if (n.say) { stirred = now; say(n.say, n.secs); } if (n.end && n.fresh && !G.story) card(n.end.name, n.end.text, `It’s in your logbook, with ${Omens.count() === 1 ? 'nothing else like it yet' : `${Omens.count() - 1} other${Omens.count() > 2 ? 's' : ''} like it`}.`);
 }
 function callers() {
@@ -504,7 +506,7 @@ function creel() {
 }
 $('bPot').addEventListener('click', creel);
 function wayIn() { { const can = potNow(); $('bPot').hidden = !can; if (can) put('bPot', can === 'haul' ? 'Haul the creel' : 'Drop a creel'); $('bPot').classList.toggle('solid', can === 'haul'); if (G.round && can !== 'haul') { const n = G.phase === 'sail' && Creels.near(G, G.round); if (n && n.d < 0.35 && !G.potSaid && !G.call && !G.omen && !danger && !(note && now < note.until) && G.run > 0.2) { G.potSaid = 1; say(`That’s the lamp on your creel, ${whereabouts(bearing(G.x, G.y, n.p.x, n.p.y))}.`, 8); } } }  $('bFace').hidden = !(G.phase === 'sail' && Squall.near(G) && Squall.off(G) > 12 && Math.abs(turn(G.want, G.squall.from)) > 12); const c = G.call && G.call.state === 'seen' && !danger; $('bCall').hidden = !c || !!G.story; if (c) put('bCall', helping() ? 'Carry on without them' : 'Go to them'); const e = arriving(); $('bNudge').hidden = !danger && !e; put('bNudge', !e ? 'Turn away from land' : e.last && !danger ? 'Steer for the landing' : 'Steer for the way in'); }
-function sayOffer() { const q = next.quest && Q.of(next); aims('aims', q && Q.goals(q)); $('brief').textContent = next.keep ? Keep.night(next.keep).name : q ? q.text : next.story ? Story.leg(next.story).name : P.brief(next); $('outlook').textContent = next.keep ? Keep.night(next.keep).tease : next.story ? Story.leg(next.story).tease : P.outlook(next); showMix(); }
+function sayOffer() { { const sun = P.daylit(next.hours); $('n-moon').nextElementSibling.textContent = sun ? 'Fair' : 'Moonlight'; $('n-dark').parentElement.hidden = sun && !$('n-dark').checked; } const q = next.quest && Q.of(next); aims('aims', q && Q.goals(q)); $('brief').textContent = next.keep ? Keep.night(next.keep).name : q ? q.text : next.story ? Story.leg(next.story).name : P.brief(next); $('outlook').textContent = next.keep ? Keep.night(next.keep).tease : next.story ? Story.leg(next.story).tease : P.outlook(next); showMix(); }
 function showOffer() { sayOffer(); G = Object.assign(fresh(), { to: next.to, sky: next.sky, wx: next.wx, look: next.look, hours: next.hours, by: next.by, tide: next.tide, fallen: next.fallen || 0 }); setNight(G); look(true); }
 /* what there is to win on a challenge, and what you've won: ticked if it's yours already, or if you did it just now */
 function aims(id, list) { const u = $(id); u.hidden = !list; u.innerHTML = ''; for (const g of list || []) { const li = document.createElement('li'), s = document.createElement('span'); li.className = g.won ? 'won' : g.had ? 'had' : ''; s.className = 'sr'; s.textContent = g.won ? 'Won: ' : g.had ? 'Won before: ' : 'To win: '; li.append(s, g.text); u.append(li); } }
@@ -556,8 +558,8 @@ function putOut() {
 }
 /* once a frame, under way */
 function roaming(dt) {
-  if (G.hours >= Finds.DAWN) { autopilot(false); engine(0); Finds.sleep(G); G.lines = []; look(true); dip(); say('It’s day, and nothing out here needs a light. You anchor, and sleep until dusk. It’s now 17:30.', 12); G.paled = 0; }
-  else if (G.hours >= 31.3 && !G.paled && !(note && now < note.until)) { G.paled = 1; stirred = now; say('It’s getting light in the south-east.', 9); }
+  if (Finds.turn(G)) tonight(G.notices, G.tide);
+  { const h = G.hours % 24, part = h >= 7.3 && h < 8.6 ? 'dawn' : h >= 9 && h < 10 ? 'up' : h >= 15.6 && h < 16.6 ? 'down' : h >= 17.3 && h < 18.3 ? 'dark' : ''; if (part && G.part !== part && !(note && now < note.until)) { if (G.part !== undefined || G.run > 0.6) { stirred = now; say({ dawn: 'It’s getting light in the south-east.', up: 'The sun’s up. The lights are still lit, but they’re pale by day, so look for the land as well.', down: 'The sun’s going down, in the south-west.', dark: 'It’s dark again, and all the lights are out there waiting for you.' }[part], 9); } G.part = part; } }
   /* you set out from the outer buoys. Once you're well clear of them, or have turned back in past them, the harbour you came from is somewhere you can land, like any other */
   if (!G.left) { const w = way(G.from), off = dist(G.x, G.y, ...w.end), out = dist(...w.gate, ...w.end); if (off > out + 0.4 || off < out - 0.05) G.left = true; }
   /* the harbour that matters is the nearest one, unless you're on your way into one */
@@ -573,7 +575,7 @@ function pilotBook(dt) {
   const p = window.Pilot.watch(G, dt, knows, !!(G.ringing || G.squall || G.call || G.omen || danger || G.near || G.inn || pending || oddNow || desk || foundUntil > 0 || (G.free && Finds.near.d < 0.6) || (note && now < note.until))); if (!p) return;
   card(p.name, p.text, 'From the pilot book. Every page you’ve had is under Record.'); $('found').classList.add('page'); foundUntil = now + 20;
 }
-function card(name, text, foot) { $('found').classList.remove('page'); $('foundName').textContent = name; $('foundText').textContent = text; $('foundCount').textContent = foot; $('found').hidden = false; foundUntil = now + 30; stirred = now; window.Sound.pencil(); }
+function card(name, text, foot) { $('found').classList.remove('page'); $('foundName').textContent = name; $('foundText').textContent = daily(text); $('foundCount').textContent = foot; $('found').hidden = false; foundUntil = now + 30; stirred = now; window.Sound.pencil(); }
 function showFound(f) { const n = Finds.count(), all = Finds.FINDS.length; card(f.name, Finds.fill(f.text, f.id), n === all ? `That’s all ${all}. There’s nothing left on the water that you haven’t seen.` : `${n} of ${all} found. It’s in your logbook.`); }
 function hideFound() { foundUntil = 0; $('found').hidden = true; } $('bFound').addEventListener('click', hideFound);
 const tideNow = () => Finds.bare(G) ? 'The tide’s low now' : `Low water’s at ${clock(Finds.nextLow(G))}`;
@@ -613,7 +615,7 @@ function answer(q, a, next = [], heard = false, rest = []) {
 }
 function hush() { if (!talking) return; const id = talking; talking = ''; $('talk').hidden = true; if (G.phase !== 'home') return; ashoreText(''); $('homeText').textContent = `“${Talk.bye(id)}”`; $('home').hidden = false; $('bOut').focus({ preventScroll: true }); }
 $('bTalk').addEventListener('click', talk); $('talk').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); hush(); } });
-function waitTide() { const slept = Finds.waitLow(G); dip(); look(true); G.lines = []; return `${slept ? 'You wait through the day, and on into the next night. ' : ''}It’s ${clock(G.hours)}, and the tide’s low.`; }
+function waitTide() { if (Finds.waitLow(G)) tonight(G.notices, G.tide); dip(); look(true); G.lines = []; return `It’s ${clock(G.hours)}, and the tide’s low.`; }
 $('bOut').addEventListener('click', () => putOut()); $('bEnd').addEventListener('click', () => toTitle()); $('bTide').addEventListener('click', () => { ashoreText(waitTide()); }); $('bEbb').addEventListener('click', () => { autopilot(false); engine(0); say(waitTide(), 8); goalNow(); });
 /* where the lines you've been told of cross */
 const ruled = () => G.free ? ['wreck', 'steeple', 'stones'].flatMap(id => chart.crossings(Finds.lines().filter(l => l.for === id).map(l => ({ ...l, fade: 1 }))).map(c => Object.assign(c, { for: id }))) : [];
@@ -638,7 +640,7 @@ $('bForget').addEventListener('click', e => { const b = e.target; if (!b.dataset
 function showPorts() {
   if (!G.free || G.phase !== 'sail') return; const from = G.dr || [G.x, G.y], L = $('portList'); L.innerHTML = '';
   for (const o of PLACES.map(p => ({ p, d: window.Route.length(...from, window.Route.path(...from, p.id)) })).sort((a, b) => a.d - b.d)) {
-    const b = document.createElement('button'), at = G.hours + o.d / SPEED[2], on = G.auto && !G.spot && bound.id === o.p.id; for (const [tag, text] of [['b', o.p.name], ['span', on ? 'You’re on your way there' : Post.now() && Post.now().to === o.p.id ? `${far(o.d)}. You’ve a letter for here` : `${far(o.d)}, ${at < Finds.DAWN ? `about ${clock(at)}` : 'after dawn'}`]]) { const e = document.createElement(tag); e.textContent = text; b.append(e); }
+    const b = document.createElement('button'), at = G.hours + o.d / SPEED[2], on = G.auto && !G.spot && bound.id === o.p.id; for (const [tag, text] of [['b', o.p.name], ['span', on ? 'You’re on your way there' : Post.now() && Post.now().to === o.p.id ? `${far(o.d)}. You’ve a letter for here` : `${far(o.d)}, ${`about ${clock(at)}`}`]]) { const e = document.createElement(tag); e.textContent = text; b.append(e); }
     if (on) b.setAttribute('aria-current', 'true'); b.addEventListener('click', () => { $('ports').close(); if (G.phase === 'sail') goPort(o.p.id); }); const li = document.createElement('li'); li.append(b); L.append(li);
   }
   closePop(); $('ports').showModal(); $('ports').scrollTop = 0;
@@ -668,7 +670,7 @@ $('bWas').addEventListener('click', () => { $('quay').hidden = true; truth(); })
 function arrive() {
   const led = !!G.pilot, free = !!G.free, told = G.story && Story.settle(G); G.pilot = null; runPilot(); ship.classList.remove('piloted'); if (!free) log[G.to] = (log[G.to] || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(log)); localStorage.setItem('enough.home', '1'); } catch (e) {}
   $('ports').close(); berth(bound); unpinTable(); G.phase = 'home'; G.done = true; G.throttle = 0; G.course = null; G.track.push([G.x, G.y]); arrivedAt = now; setLamp('white'); lock = null; setGlass(false); closePop(); if (pending) cancelNaming(); ship.classList.add('homeward');
-  $('homeHead').textContent = `You’ve reached ${nm(G.to)}`; $('homeText').textContent = `It’s ${clock(G.hours)}. ${P.verdict(G)}${led ? ' That’s the end of the lesson. You know how to find your way now.' : ''}`;
+  $('homeHead').textContent = `You’ve reached ${nm(G.to)}`; $('homeText').textContent = `It’s ${clock(G.hours)}. ${P.verdict(G)}${G.why ? ` ${G.why[1]}` : ''}${led ? ' That’s the end of the lesson. You know how to find your way now.' : ''}`;
   const saved = Calls.home(G); hideFound(); if (free) ashoreFree(); if (saved) $('homeText').textContent += ` ${saved.text}`; judge(led); { const got = Record.news(Record.arrive(Object.assign(G, { pilot: led || null }), wx)); G.pilot = null; if (got) $('homeText').textContent += ` ${got}`; } for (const id of ['bTalk', 'bOut', 'bTide', 'bBook2', 'bEnd']) $(id).hidden = !free; $('bTruth').classList.toggle('solid', !free && !G.quest);
   const here = G; if (told) { G.stage = 'after'; G.told = told; } setTimeout(() => { if (G.phase === 'home' && G === here) { if (told) showTale(Story.after(G.story, G, told.fresh), 0); else $('home').hidden = false; } }, calm ? 0 : BERTH * 1000 + 100);
 }
@@ -968,6 +970,7 @@ function step(dt, draw = true) {
   if (G.watch) Life.cast(G.watch.boats.map(vessel)); else Life.traffic(G.sky * 24 + G.hours, G.x, G.y);
   fov += ((glass ? 13 : talking ? 46 : telling && moored() && Talk.there(G.to) ? 52 : 62) - fov) * Math.min(1, dt * (talking || telling ? 2 : 9)); if (lock !== null) { const L = LIGHTS[lock]; if (K[lock].k < 0.02) lock = null; else { az = norm360(az + turn(az, bearing(G.x, G.y, L.x, L.y)) * Math.min(1, dt * 9)); if (pitch > 10) pitch += (6 - pitch) * dt * 3; } }
   adapt += ((G.phase !== 'sail' ? 1 : lamp === 'red' ? 1 : 0.74) - adapt) * Math.min(1, dt * (lamp === 'red' ? 0.45 : 2.2));
+  if (frame % 10 === 0 || G.phase === 'title') ship.classList.toggle('bright', P.daylit(G.hours) || (G.hours % 24 > 7.9 && G.hours % 24 < 17));
   const lit_ = Omens.dim(G), lights = LIGHTS.map(L => { const q = K[L.i], s = shine(L, t, G.x, G.y); q.k += ((q.t || 0) - q.k) * Math.min(1, dt * 5); q.on = s.on * lit_ * (L.id === 'far' && Post.dark(G) ? 0 : 1); q.c = s.c; return { L, on: q.on, c: s.c, k: q.k, d: q.d }; });
   /* what's in the sight goes on the strip */
   if (G.phase === 'sail') {
@@ -997,16 +1000,17 @@ function step(dt, draw = true) {
 }
 
 $('wheres').insertAdjacentHTML('beforeend', [...P.PLACES, { id: 'any', name: 'Anywhere' }].map(p => `<label><input type="radio" autocomplete="off" name="where" id="w-${p.id}" value="${p.id}"><span>${p.name}</span></label>`).join(''));
+$('whens').insertAdjacentHTML('beforeend', Object.entries(P.WHENS).map(([k, n]) => `<label><input type="radio" autocomplete="off" name="when" id="h-${k}" value="${k}"><span>${n.name}</span></label>`).join(''));
 $('nights').insertAdjacentHTML('beforeend', Object.entries(P.NIGHTS).map(([k, n]) => `<label><input type="radio" autocomplete="off" name="night" id="n-${k}" value="${k}"><span>${n.name}</span></label>`).join(''));
 {
   const pips = (n, o, title) => `<fieldset class="chips pips"><legend>${title}</legend>${Object.entries(o).map(([k, v]) => `<label><input type="radio" autocomplete="off" name="${n}" id="${n}-${k}" value="${k}"><span>${v.name || v}</span></label>`).join('')}</fieldset>`;
   $('mixer').innerHTML = pips('moon', P.MOON, 'Moon') + Object.entries(P.DIALS).map(([k, d]) => `<div class="dial"><label for="d-${k}">${d.name}</label><input type="range" autocomplete="off" id="d-${k}" name="${k}" min="0" max="4" step="1"><output id="o-${k}" for="d-${k}"></output></div>`).join('') + pips('kind', P.KINDS, 'Falling as') + pips('turn', P.TURNS, 'On the way');
   $('mixer').addEventListener('input', stir); $('n-own').addEventListener('click', () => setMixer(true)); $('bChance').addEventListener('click', () => mixTo(P.chance())); $('bMixed').addEventListener('click', () => { setMixer(false); $('n-own').focus(); });
 }
-marks(); { const first = ship.classList.contains('fresh'); $(first ? 'w-enough' : 'w-any').checked = $(first ? 'n-moon' : 'n-any').checked = true; }
+marks(); { const first = ship.classList.contains('fresh'); $(first ? 'w-enough' : 'w-any').checked = $(first ? 'n-moon' : 'n-any').checked = $(first ? 'h-night' : 'h-any').checked = true; }
 $('quests').insertAdjacentHTML('beforeend', [Q.today(), ...Q.QUESTS].map(q => `<label><input type="radio" autocomplete="off" name="quest" id="q-${q.id}" value="${q.id}"><span>${q.name}<i></i></span></label>`).join(''));
 $('q-' + (Q.count(Q.QUESTS[0].id) < Q.stars(Q.QUESTS[0].id) ? Q.QUESTS[0].id : Q.after(Q.QUESTS[0].id))).checked = true; showQuests();
-for (const r of document.querySelectorAll('[name=where],[name=night],[name=quest]')) r.addEventListener('change', offer);
+for (const r of document.querySelectorAll('[name=where],[name=night],[name=when],[name=quest]')) r.addEventListener('change', offer);
 for (const r of document.querySelectorAll('[name=mode]')) r.addEventListener('change', () => { $('bGo').textContent = 'Start'; $('bOther').textContent = 'Different trip'; $('bOther').hidden = false; delete $('bOther').dataset.sure; setMode(r.value); });
 $('tales').insertAdjacentHTML('beforeend', Story.LEGS.map((q, i) => `<label><input type="radio" autocomplete="off" name="tale" id="t-${q.id}" value="${q.id}"><span>${i - Story.bookOf(q.id).first + 1}. ${q.name}</span></label>`).join('')); $('tales').addEventListener('change', offer); $('tales').append($('bTome')); $('bTome').addEventListener('click', () => { const b = Story.other(Story.bookOf(chosen('tale'))), l = Story.legsOf(b), n = Story.at(Story.next()) - b.first; $('t-' + l[Math.max(0, Math.min(l.length - 1, n))].id).checked = true; showTales(); offer(); }); $('t-' + Story.next()).checked = true; showTales();
 $('bPilot').addEventListener('click', () => { $('help').close(); begin(true); });
@@ -1018,7 +1022,7 @@ function boot(kept) {
   try { sea = window.Sea.create($('sea'), window.Sky); } catch (e) { console.error(e); }
   if (!sea) { $('intro').insertAdjacentHTML('beforeend', '<p style="margin-top:14px">This browser can’t run the game, because it needs WebGL 2. Try a different one.</p>'); $('bGo').textContent = 'Can’t start'; return; }
   lightSea = sea; $('sea').addEventListener('webglcontextlost', e => { e.preventDefault(); sea = lightSea = fineSea = null; }); $('sea').addEventListener('webglcontextrestored', () => { sea = lightSea = window.Sea.create($('sea'), window.Sky); if (detail === 'full') raiseFine(); });
-  if (ship.classList.contains('fresh')) { next = { ...P.deal('enough', 'moon'), sky: 0, hours: 17.75, by: 19, notices: [] }; next.wx.from.moon = 'full'; tonight([], next.tide); showOffer(); setMode('tale'); } else { let m = R.load() ? 'round' : 'tale'; try { m = localStorage.getItem('enough.mode') || m; } catch (e) {} setMode(m === 'single' || m === 'free' || m === 'set' || m === 'tale' || m === 'keep' ? m : 'round'); }
+  if (ship.classList.contains('fresh')) { next = { ...P.deal('enough', 'moon', null, 'night'), sky: 0, hours: 17.75, by: 19, notices: [] }; next.wx.from.moon = 'full'; tonight([], next.tide); showOffer(); setMode('tale'); } else { let m = R.load() ? 'round' : 'tale'; try { m = localStorage.getItem('enough.mode') || m; } catch (e) {} setMode(m === 'single' || m === 'free' || m === 'set' || m === 'tale' || m === 'keep' ? m : 'round'); }
   look(true); $('bGo').disabled = $('bLed').disabled = false; applyView();
   if (kept && kept.G && kept.G.phase === 'quay' && kept.G.round) atQuay(kept.G.round); else if (kept && kept.G && kept.G.phase === 'sail') { G = Object.assign(fresh(), kept.G); az = kept.az; setNight(G); G.auto = 0; G.way = []; G.plotted = 0; G.course = null; R.manifest(G.round); heads(); goalNow(); ship.className = G.pilot ? 'piloted' : ''; if (G.pilot) PAGE.t = now; applyView(); engine(0); for (const i in G.named) rows[i].querySelector('u').textContent = 'Bearing ' + G.named[i]; look(true); hintNow(); }
   Promise.all(['16px "Old Standard TT"', 'italic 16px "Old Standard TT"', 'bold 16px "Old Standard TT"', '16px "Sofia Sans Semi Condensed"', '16px Kalam'].map(f => document.fonts.load(f))).then(() => { fontsIn = 1; chart.touch(); }).catch(() => {});

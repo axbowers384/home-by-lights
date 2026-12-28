@@ -1,6 +1,6 @@
 # Home by the Lights
 
-A night-sailing game for the browser. You're in a small boat with a compass, a paper chart and a list of lights. Time a lighthouse's flash, find its rhythm in the list, draw its bearing on the chart, and cross two lines to find out where you are. Then sail home, or switch on the autopilot and watch the sea.
+A sailing game for the browser, by night and by day. You're in a small boat with a compass, a paper chart and a list of lights. Time a lighthouse's flash, find its rhythm in the list, draw its bearing on the chart, and cross two lines to find out where you are. Then sail home, or switch on the autopilot and watch the sea.
 
 ![The view from the wheelhouse: two passengers and a goose on the foredeck, and a harbour town ahead](preview.jpg)
 
@@ -8,10 +8,10 @@ There are six ways to play:
 
 - **Story:** *The Long Watch*, eight trips in order, with one thing to do next each time. Each trip opens with what's happened so far. The autopilot can finish it. Finding your own way earns a page of a journal on each trip. When it's finished there's a second story, *The Candle Boat*, in six trips, and then a third, *The Wings of the Morning*, in six.
 - **Deliveries:** five nights of carrying goods and passengers between seven harbours for money, with people whose stories go on from night to night. **Choose jobs for me** picks a load. It saves in the browser each time you reach a harbour. You can also buy creels (lobster pots), drop them anywhere, and haul them later.
-- **Single trip:** one trip to a harbour you choose, in the weather you choose. Pick a ready-made night, or **Mix your own**: five steps each of cloud, haze, wind, sea, and rain, sleet or snow, with the moon you like. **Randomize** picks a mix for you. It can stay the same, get worse, clear up or keep changing on the way.
+- **Single trip:** one trip to a harbour you choose, at the time of day you choose (dawn, day, evening, dusk or night), in the weather you choose. Pick a ready-made night, or **Mix your own**: five steps each of cloud, haze, wind, sea, and rain, sleet or snow, with the moon you like. **Randomize** picks a mix for you. It can stay the same, get worse, clear up or keep changing on the way.
 - **Lighthouse:** keep the light on Ward Rock for a night. (It's a different winter from the stories.) You're up on the gallery with a hand lamp. Look out for ships, write down what each one is and which way she's going, and shine the lamp at any that are coming at the rocks. There are five nights, about six minutes each.
 - **Explore:** no destination and no deadline. Start from any harbour, in any weather, and go where you like. There are twelve things to find, some by following clues across the chart, and a logbook that remembers them in the browser. There's somebody to talk to on every dock. You always have a letter aboard for somebody, so there's always somewhere to go, and if you find your own way there they'll read it out to you. **Landings** lists every harbour, and the autopilot takes you to the one you pick.
-- **Challenges:** thirteen set trips, the same every time, with stars to win, and **Tonight's trip**, which is picked by the date and is the same for everybody that day. You get one star for arriving, even on the autopilot. The rest are for things like being on time and finding your own way.
+- **Challenges:** thirteen set trips, the same every time, with stars to win, and **Today's trip**, which is picked by the date and is the same for everybody that day. You get one star for arriving, even on the autopilot. The rest are for things like being on time and finding your own way.
 
 **The outer sound:** the chart runs on east of Merrin Point to Farrow, Kirk Holm and Ward Rock, for single trips and exploring. In `world.js`, `INNER` is the old eastern edge. Deliveries stays west of it, so its saves don't depend on the new water.
 
@@ -71,7 +71,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `world.js` | The islands, depths, lighthouses, harbours, the way in to each one, and tide |
 | `chart.js` | The printed chart and the pencil marks on it |
 | `passages.js` | Single trips: destinations, the weather mixer and how weather changes on the way, faulty lights |
-| `quests.js` | Challenges: the thirteen trips, tonight's trip, their stars and the record of what you've won |
+| `quests.js` | Challenges: the thirteen trips, today's trip, their stars and the record of what you've won |
 | `story.js` | The stories: their twenty trips, everything said in them, and how far you've got |
 | `round.js` | Deliveries: the jobs, the pay and the story that runs through them |
 | `creels.js` | Creels in Deliveries: where you can drop one, what's in it, and what it sells for |
@@ -95,7 +95,11 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `sea.js` | The light picture, for slower machines |
 | `sky.js` | The stars, planets and moon for the five nights |
 
-### Changing a name
+#### Time of day
+
+It's midwinter at 58° north: the sun comes up at about nine, never gets higher than about ten degrees, and sets at about a quarter to four. `sunDir`, `sunLight`, `sunColour` and `sunUp` in `sea.js` work that out from the hour, and both pictures use them. When the sun's up it takes the moon's place in the shaders: `uMoon` points at it, `uLit` is how strong it is, `uKC` its colour and `uSunny` how far it's day. The lights stay lit all day, but paler. `WHENS` in `passages.js` says when each choice sets out, and `ERRANDS` what the trip's for. Challenges and story trips have a time of their own (`leave`), and `STARTS` in `round.js` says when each night's Deliveries begin. Exploring goes right round the clock.
+
+## Changing a name
 
 Place names are in `world.js` (`LIGHTS` and `PLACES`), on the chart in `chart.js` (`NAMES`), and in the text of `passages.js`, `round.js`, `radio.js`, `game.js` and `index.html`. Change only the text. The short ids such as `enough` and `biscuit` are left over from earlier names, and the code and saved games depend on them.
 

@@ -4,7 +4,8 @@
 'use strict';
 const P = window.Passages, PLACES = window.World.PLACES.filter(p => !p.outer), clock = P.clock, place = P.place, $ = id => document.getElementById(id);
 const roll = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], cap = s => s[0].toUpperCase() + s.slice(1);
-const nm = id => place(id).name.replace(/^The /, 'the '), MIDNIGHT = 24, BONUS = 5, HOLD = T => T.gear && T.gear.hold ? 6 : 4, WORD = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six'][n];
+const nm = id => place(id).name.replace(/^The /, 'the '), /* some nights' work starts while there's still light. However early it starts, there are six and a half hours of it */
+  STARTS = [17.5, 15.25, 17.5, 14, 16], starts = n => STARTS[n % 5], ends = T => (T.start || 17.5) + 6.5, BONUS = 5, HOLD = T => T.gear && T.gear.hold ? 6 : 4, WORD = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six'][n];
 const NIGHTS = ['Christmas Eve', 'New Year’s Eve', '8 January', '14 January', '18 January'];
 const sky = T => T.night < 5 ? T.night : 1 + (T.night - 1) % 4, count = (n, w, ws = w + 's') => n === 1 ? `one ${w}` : `${n} ${ws}`;
 /* what night n is called. After the fifth, the last four skies come round again a lunar month later each time, so the date still suits the moon */
@@ -68,7 +69,7 @@ const job = j => j.live ? `Take ${thing(j)} to ${nm(j.to)}` : `Deliver ${thing(j
 function start() { const T = { v: 1, at: 'enough', aboard: [], waiting: [], offers: [], done: {}, count: 0, good: 0, miles: 0, touched: 0, cash: 0, spent: 0, gear: {}, landed: [], news: [], last: [], married: 0, night: -1, seq: 1, next: '' }; dawn(T); return T; }
 /* a new night, where you left off */
 function dawn(T) {
-  T.night++; T.hours = 17.5; T.legs = 0; T.tonight = { n: 0, good: 0, miles: 0, touched: 0, cash: 0 }; T.over = 0; T.next = ''; const first = T.night === 0;
+  T.night++; T.hours = T.start = starts(T.night); T.legs = 0; T.tonight = { n: 0, good: 0, miles: 0, touched: 0, cash: 0 }; T.over = 0; T.next = ''; const first = T.night === 0;
   T.vis = first ? 1 : pick([1, 1, 1, 0.66, 0.66, 0.45]); T.notices = first ? [] : P.troubles('enough').slice(0, 2); T.high = 17.5 + (first ? 0.4 : roll(-3, 9)); T.k = first ? 0.9 : roll(0.7, 1.25);
   T.wx = null; T.vows = 0; T.look = first ? { cover: 0.5, aurora: 0, frost: 0.55, sea: 0.9 } : P.looks(sky(T), { a: T.vis }); T.fallen = 0;
   for (const j of [...T.aboard, ...T.waiting]) if (j.by) { j.by = 0; j.late = 1; }
@@ -86,19 +87,19 @@ function ready(T, s) {
 const calls = T => STORY.filter(s => s.from !== T.at && ready(T, s));
 
 function restock(T) {
-  T.offers = []; if (T.hours >= MIDNIGHT) return; const here = T.at, all = PLACES.map(p => p.id);
+  T.offers = []; if (T.hours >= ends(T)) return; const here = T.at, all = PLACES.map(p => p.id);
   for (const s of STORY) if (s.from === here && ready(T, s)) T.offers.push(make(T, s, here, s.to));
-  if (T.hours >= 23) return;
+  if (T.hours >= ends(T) - 1) return;
   const want = Math.max(WEDDING.some(w => T.offers.some(o => o.id === w)) ? 1 : 2, 4 - T.offers.length), used = new Set([...T.last, ...[...T.aboard, ...T.waiting].map(j => j.tag)]);
   for (let i = 0, n = 0; i < 200 && n < want; i++) {
     const [tag, f, t, live] = pick(RUNS), away = n === want - 1 && T.legs > 0 && Math.random() < 0.5; if (used.has(tag)) continue; const froms = f || all, from = away ? pick(froms.filter(q => q !== here).concat([''])) : here; if (!from || !away && !froms.includes(here)) continue;
     const to = pick((t || all).filter(q => q !== from && q !== here)); if (!to || T.offers.some(o => o.to === to && o.from === from)) continue;
-    const j = make(T, { tag, live, rush: 1 }, from, to); if (j.by > MIDNIGHT) continue; used.add(tag); T.offers.push(j); n++;
+    const j = make(T, { tag, live, rush: 1 }, from, to); if (j.by > ends(T)) continue; used.add(tag); T.offers.push(j); n++;
   }
   T.last = [...T.offers.filter(o => !o.id).map(o => o.tag), ...T.last].slice(0, 11);
 }
 function make(T, s, from, to) {
-  const far = (from === T.at ? 0 : water(T.at, from)) + water(from, to), by = s.rush ? quarter(T.hours + 0.17 + far / 6 + (from === T.at ? 0 : 0.25) + 0.12 * T.aboard.length + roll(0.6, 1.3)) : WEDDING.includes(s.id) && T.hours < 23 ? 23.5 : 0;
+  const far = (from === T.at ? 0 : water(T.at, from)) + water(from, to), by = s.rush ? quarter(T.hours + 0.17 + far / 6 + (from === T.at ? 0 : 0.25) + 0.12 * T.aboard.length + roll(0.6, 1.3)) : WEDDING.includes(s.id) && T.hours < ends(T) - 1 ? ends(T) - 0.5 : 0;
   const j = { n: T.seq++, id: s.id || '', tag: s.tag, from, to, by, live: s.live ? 1 : 0 }; j.pay = fee(j) + (from === T.at ? 0 : Math.round(water(T.at, from))); return j;
 }
 const full = T => T.aboard.length + T.offers.filter(o => o.taken && o.from === T.at).length >= HOLD(T);
@@ -125,7 +126,7 @@ function land(T, at, hours, leg) {
 const missing = T => WEDDING.filter(w => !T.done[w] && (ready(T, story(w)) || [...T.aboard, ...T.offers].some(j => j.id === w))).map(w => story(w).tag);
 function marry(T) {
   const got = WEDDING.filter(w => w !== 'groom' && w !== 'bride' && T.done[w]), extra = 20 + 10 * got.length; T.married = 1; T.wed = T.night; T.vows = 0; T.offers = []; T.aboard = T.aboard.filter(o => !WEDDING.includes(o.id)); T.cash += extra; T.tonight.cash += extra;
-  T.news = [{ t: 'Mr Tarrant and Miss Penn are married, and you delivered everything that made it happen.' }, { t: got.length === 3 ? 'The cake, the band and the three sisters were all there.' : got.length ? `${cap(list(got.map(w => story(w).tag)))} ${got.length > 1 || got[0] === 'guests' ? 'were' : 'was'} there too.` : 'It was a small wedding.', pay: extra }, { t: 'It’s late, so everyone’s staying the night at Seal Rock.' }]; T.over = 1; T.hours = Math.max(T.hours, MIDNIGHT);
+  T.news = [{ t: 'Mr Tarrant and Miss Penn are married, and you delivered everything that made it happen.' }, { t: got.length === 3 ? 'The cake, the band and the three sisters were all there.' : got.length ? `${cap(list(got.map(w => story(w).tag)))} ${got.length > 1 || got[0] === 'guests' ? 'were' : 'was'} there too.` : 'It was a small wedding.', pay: extra }, { t: 'It’s late, so everyone’s staying the night at Seal Rock.' }]; T.over = 1; T.hours = Math.max(T.hours, 24);
 }
 /* choose a sensible load: the jobs that pay best for the distance, in an order that gets them there on time. The ones with a story to them count for a bit more */
 function choose(T) {
@@ -133,7 +134,7 @@ function choose(T) {
   const run = (at, h, todo, pay, miles) => {
     if (!todo.length) { const v = pay - 1.2 * miles; if (!best || v > best.v + 1e-9) best = { v, set: run.set, first: run.path[0] || '' }; return; }
     for (const id of new Set(todo.map(q => q.have ? q.j.to : q.j.from))) {
-      const d = D(at, id), t = h + d / 7, rest = []; let got = 0; for (const q of todo) if (q.have && q.j.to === id) got += (q.j.late ? half(q.j) : q.j.by && t > q.j.by ? 1 : q.j.pay) * (t > MIDNIGHT - 0.2 ? 0.3 : 1) + (WEDDING.includes(q.j.id) ? 14 : q.j.id ? 5 : 0); else rest.push(!q.have && q.j.from === id ? { j: q.j, have: true } : q);
+      const d = D(at, id), t = h + d / 7, rest = []; let got = 0; for (const q of todo) if (q.have && q.j.to === id) got += (q.j.late ? half(q.j) : q.j.by && t > q.j.by ? 1 : q.j.pay) * (t > ends(T) - 0.2 ? 0.3 : 1) + (WEDDING.includes(q.j.id) ? 14 : q.j.id ? 5 : 0); else rest.push(!q.have && q.j.from === id ? { j: q.j, have: true } : q);
       run.path.push(id); run(id, t + 1 / 6, rest, pay + got, miles + d); run.path.pop();
     }
   };
@@ -180,7 +181,7 @@ function manifest(T, p) {
   if (!b.length) u.append(el('li', 'none', 'Nothing on board. Go to any harbour for new jobs.'));
 }
 function quay(T) {
-  const box = $('quay'), late = T.hours >= 23, out = T.over, wedding = T.married && T.wed === T.night && T.at === 'far' && out; $('quayHead').textContent = wedding ? 'The wedding' : `${place(T.at).name}, ${clock(T.hours)}`;
+  const box = $('quay'), late = T.hours >= ends(T) - 1, out = T.over, wedding = T.married && T.wed === T.night && T.at === 'far' && out; $('quayHead').textContent = wedding ? 'The wedding' : `${place(T.at).name}, ${clock(T.hours)}`;
   $('quayNight').textContent = `Night ${T.night + 1}${T.night < 5 ? ' of 5' : ''}, ${title(T)}. £${T.cash} earned so far${T.spent ? `, £${T.cash - T.spent} of it unspent` : ''}. Harbours close at midnight.`;
   const n = $('quayNews'); n.innerHTML = ''; for (const s of T.news) { const o = typeof s === 'string' ? { t: s } : s, p = el('p', o.pay ? 'paid' : ''); p.append(el('span', '', o.t)); if (o.pay) p.append(el('b', '', `+£${o.pay}`)); if (o.sub) p.append(el('small', '', o.sub)); n.append(p); }
   const wait = T.vows ? missing(T) : []; $('quayVows').hidden = !T.vows; if (T.vows) { $('vowsText').textContent = wait.length ? `Mr Tarrant and Miss Penn are both here. You can start the wedding now, or fetch ${list(wait)} first for a bigger bonus.` : 'Everyone’s here, so the wedding can start.'; $('bVows').textContent = 'Start the wedding'; }
