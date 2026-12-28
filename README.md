@@ -89,6 +89,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `keep.js` | Lighthouse: keeping the light on Ward Rock for a night |
 | `post.js` | Exploring: the letters you carry from dock to dock |
 | `calls.js` | People in trouble at sea: flares, lanterns, and towing them in |
+| `wild.js` | Animals, and other people out on the water: what they look like, when you meet them, and the notes on them in the logbook |
 | `omens.js` | Things that happen on a crossing that nobody can explain, and the notes on them in the logbook |
 | `talk.js` | Exploring: the people on the docks, and everything they say |
 | `air.js` | How the boat rides the waves, and rain, snow, spray and wet windows |

@@ -471,7 +471,7 @@ const rough = () => wx.rough === undefined ? 0 : wx.rough;
 /* a squall (squall.js). Turning into it by the button puts you back on the course you had when it's gone by */
 function squalls(dt) {
   if (!Prefs.v.squalls && !G.squall) return;
-  const n = Squall.watch(G, dt, wx, !!(G.ringing || G.call || G.omen || danger || G.near || G.inn || pending || oddNow || (G.free && Finds.near.d < 0.7)), G.free ? 9 : dist(G.x, G.y, ...way(bound.id).end)); wx = Squall.weather(G, wx, G.look.cover, (G.fallen || 0) > 0.3 || G.look.frost > 0.6); if (!n) return; stirred = now;
+  const n = Squall.watch(G, dt, wx, !!(G.ringing || G.wild || G.call || G.omen || danger || G.near || G.inn || pending || oddNow || (G.free && Finds.near.d < 0.7)), G.free ? 9 : dist(G.x, G.y, ...way(bound.id).end)); wx = Squall.weather(G, wx, G.look.cover, (G.fallen || 0) > 0.3 || G.look.frost > 0.6); if (!n) return; stirred = now;
   if (n.warn) { hideFound(); setGlass(false); window.Sound.call('rumble', Math.sin(turn(az, G.squall.from) * D2R) * 0.8, 0.8); const sun = P.daylit(G.hours); say(Squall.off(G) < 25 ? `${sun ? 'The sky’s going black' : 'The stars are going out'} ahead of you. It’s a squall. Your bow’s towards it already, so hold on.` : `${sun ? 'The sky’s going black' : 'The stars are going out'} in the south-west, ${whereabouts(G.squall.from)}. It’s a squall. Turn the bow into it.`, Squall.HIT); }
   if (n.hit === false) say('It’s caught you on the side, and the sea’s come aboard.', 10);
   if (n.end) {
@@ -484,8 +484,13 @@ function faceIt() { const q = G.squall; if (!q || G.phase !== 'sail') return; if
 $('bFace').addEventListener('click', faceIt);
 function omens(dt) {
   if (!Prefs.v.odd && !G.story && !G.omen) return;
-  const n = Omens.watch(G, { dt, day: P.daylit(G.hours), vis: wx.vis, rough: rough(), cloud: 1 - (wx.cover === undefined ? G.look.cover : wx.cover), lights: K.reduce((a, q) => a + (q.k > 0.2), 0), busy: !!G.ringing || !!G.squall || !!G.call || !!danger || !!G.near || foundUntil > 0 || !!pending || oddNow || (G.free && Finds.near.d < 0.7), left: G.free ? 9 : dist(G.x, G.y, ...way(bound.id).end), where: whereabouts }); if (!n) return;
+  const n = Omens.watch(G, { dt, day: P.daylit(G.hours), vis: wx.vis, rough: rough(), cloud: 1 - (wx.cover === undefined ? G.look.cover : wx.cover), lights: K.reduce((a, q) => a + (q.k > 0.2), 0), busy: !!G.ringing || !!G.wild || !!G.squall || !!G.call || !!danger || !!G.near || foundUntil > 0 || !!pending || oddNow || (G.free && Finds.near.d < 0.7), left: G.free ? 9 : dist(G.x, G.y, ...way(bound.id).end), where: whereabouts }); if (!n) return;
   if (n.say) { stirred = now; say(n.say, n.secs); } if (n.end && n.fresh && !G.story) card(n.end.name, n.end.text, `It’s in your logbook, with ${Omens.count() === 1 ? 'nothing else like it yet' : `${Omens.count() - 1} other${Omens.count() > 2 ? 's' : ''} like it`}.`);
+}
+/* animals, and other people out on the water (wild.js) */
+function wildlife(dt) {
+  const h = G.hours % 24, n = Wild.watch(G, { dt, day: P.daylit(h), dim: (h > 7.8 && h < 9.2) || (h > 15 && h < 17), vis: wx.vis, rough: rough(), wet: (wx.rain || 0) + (wx.snow || 0) > 0.2, cloud: 1 - (wx.cover === undefined ? G.look.cover : wx.cover), busy: !!G.ringing || !!G.squall || !!G.call || !!G.omen || !!danger || !!G.near || foundUntil > 0 || !!pending || oddNow || (note && now < note.until) || (G.free && Finds.near.d < 0.6), left: G.free ? 9 : dist(G.x, G.y, ...way(bound.id).end), where: whereabouts }); if (!n) return;
+  if (n.say) { stirred = now; say(n.say, n.secs); } if (n.end && n.fresh) card(n.end.name, n.end.text, `It’s in your logbook, under “Seen from the boat”. That’s ${Wild.count()} of ${Wild.MEET.length}.`);
 }
 function callers() {
   if ((G.squall || G.ringing || !Prefs.v.help) && !G.story && !G.call) return;
@@ -626,6 +631,7 @@ function showBook() {
   const on = G.free && G.phase === 'sail', el = (tag, text, to) => { const e = document.createElement(tag); e.textContent = text; to.append(e); return e; }, n = Finds.count(), all = Finds.FINDS.length, news = Finds.heard(), F = $('bookFound'), N = $('bookNews'); F.innerHTML = N.innerHTML = '';
   $('bookCount').textContent = n === all ? `You’ve found all ${all}.` : n ? `You’ve found ${n} of ${all} things.` : `There are ${all} things to find. You haven’t found any yet.`;
   for (const f of Finds.FINDS) { const g = Finds.book.found[f.id]; if (!g) continue; const li = el('li', '', F); el('b', f.name, li); el('i', `${P.DAYS[g.sky]}, ${clock(g.at)}`, li); el('p', Finds.fill(f.text, f.id), li); }
+  { const U = $('bookWild'), seen = Wild.MEET.filter(q => Wild.book[q.id]); U.innerHTML = ''; $('wildHead').hidden = !seen.length; for (const q of seen) { const g = Wild.book[q.id], li = el('li', '', U); el('b', q.name, li); el('i', `${P.DAYS[g.sky] || ''}, ${clock(g.at)}`, li); el('p', q.text, li); } }
   { const U = $('bookOdd'), seen = Omens.OMENS.filter(q => Omens.book[q.id]); U.innerHTML = ''; $('oddHead').hidden = !seen.length; for (const q of seen) { const g = Omens.book[q.id], li = el('li', '', U); el('b', q.name, li); el('i', `${P.DAYS[g.sky] || ''}, ${clock(g.at)}`, li); el('p', q.text, li); } }
   for (const h of news) { const li = el('li', '', N); el('p', h.text, li); if (h.left) { if (on) el('button', h.left === 2 ? 'Find the two lights' : 'Find the other light', li).addEventListener('click', () => { $('logbook').close(); ruleNext(); }); else el('i', 'Once you’ve set out, open the logbook again to rule these on the chart.', li); } }
   for (const [i, u, h] of [[0, 'bookLeaves', 'leafHead'], [1, 'bookLeaves2', 'leafHead2'], [2, 'bookLeaves3', 'leafHead3']]) { const U = $(u), got = Story.legsOf(Story.BOOKS[i]).map(q => q.id).filter(id => Story.book.pages.includes(id)); U.innerHTML = ''; $(h).hidden = !got.length; for (const id of got) for (const s of Story.leg(id).leaf) el('p', s, el('li', '', U)); }
@@ -860,7 +866,7 @@ function sail(dt) {
   const s = Math.sin(G.heading * D2R), c = Math.cos(G.heading * D2R), run = G.speed * dh, [u, v] = drift();
   offX += G.speed * 0.9 * dt * s; offY += G.speed * 0.9 * dt * c; G.run += run; let nx = G.x + s * run + u * dh, ny = G.y + c * run + v * dh, slid = null;
   if (nx < 0.06 || ny < 0.06 || nx > W - 0.06 || ny > H - 0.06) { nx = Math.min(W - 0.06, Math.max(0.06, nx)); ny = Math.min(H - 0.06, Math.max(0.06, ny)); if (G.throttle) { engine(0); G.speed = 0; G.course = null; say('That’s the edge of the chart. There’s nothing drawn past here. Turn round.', 9); } }
-  callers(); wx = P.weather(G.wx, G.run); squalls(dt); omens(dt); pilotBook(dt); if (!G.turned && wx.f > 0.25) { G.turned = 1; if (G.wx.turn) say(G.wx.turn, 10); }
+  callers(); wx = P.weather(G.wx, G.run); squalls(dt); omens(dt); wildlife(dt); pilotBook(dt); if (!G.turned && wx.f > 0.25) { G.turned = 1; if (G.wx.turn) say(G.wx.turn, 10); }
   if (wx.rain > 0.2) G.fallen = Math.max(0, (G.fallen || 0) - dt * 0.03);
   if (wx.snow > 0.1) G.fallen = Math.min(0.9, (G.fallen || 0) + dt * 0.02 * wx.snow);
   if ((room(nx, ny) < 9 && room(nx, ny) <= room(G.x, G.y)) || through(G.x, G.y, nx, ny) >= 0) { const q = shove(dt, nx, ny); slid = [q[0] - G.x, q[1] - G.y];[nx, ny] = q; }
@@ -992,7 +998,7 @@ function step(dt, draw = true) {
   const inside = house && G.phase === 'sail', cAz = norm360(az + turn(az, G.heading) * down), cP = pitch + (-60.5 - pitch) * down, cF = fov + (deskFov() - fov) * down, lit = lamp === 'red' ? [.75, .07, .03] : [.95, .72, .45], glow = inside ? 0.10 + 0.50 * down : 1, g = gear(), lamps = G.phase === 'sail' ? lit.map(v => v * glow) : [0, 0, 0], under = G.phase === 'sail';
   const beamOn = g.spot && lamp !== 'red' && (under ? dist(G.x, G.y, ...way(bound.id).end) < 0.8 || (G.free && Finds.near.d < 0.3) : glide) && !down, showBoat = !G.watch && !glass && fov > 30 && (G.phase !== 'title' || !!(sea && sea.fine)), Rd = window.Radio.set;
   sea && sea.render({ ...(G.watch ? gallery(cAz) : null), t, dt, x: G.x, y: G.y, heading: G.heading, az: cAz, pitch: cP, fov: cF, raw: cP, speed: G.speed, still: calm, ms: quality > 0.75 ? 4 : quality > 0.55 ? 2 : 1, cover: wx.cover === undefined ? G.look.cover - 0.10 * (wx.rain || 0) : wx.cover, dull: G.watch ? Math.max(wx.dull || 0, 1 - Keep.hush(G.watch)) : wx.dull || 0, over, blown, aurora: G.look.aurora * Math.max(0, wx.vis * 1.6 - 0.6) * (1 - (wx.dull || 0)), frost: Math.max(G.look.frost, G.fallen || 0), sea: swell, gleam: G.free ? Finds.gleam(G) : 0, hours: G.hours, night: G.sky, vis: wx.vis, adapt: adapt * (1 + 1.6 * Omens.flash(G)), offX, offY, lights, showBoat, lamp: lamps,
-    scene: motion => (G.watch ? onGallery : z => z)(Life.scene({ G, T: G.round, gear: g, t, dt, motion, house: inside, vis: wx.vis, az: cAz, calm, dockIn: glide ? BERTH - (now - glide.t) : 0 })), house: inside, steady: down, dial: [Rd.at / 100, Rd.on ? 1 : 0, 0], paint: G.round ? R.paint(G.round) : Prefs.hull(), named: Prefs.v.name, spot: beamOn ? { at: inside ? [0, -0.95, 3.24] : [0, 3.85, 1.68], az: G.heading + Math.max(-75, Math.min(75, turn(G.heading, cAz))) } : null, rain: rainy * (wx.thick || 1), snow: wx.snow * (wx.thick || 1), wind, wet: wetness, wipe: wx.rain > 0.05 || wetness > 0.3 ? t : -1 });
+    scene: motion => (G.watch ? onGallery : z => z)(Life.scene({ G, T: G.round, gear: g, t, dt, motion, house: inside, day: P.daylit(G.hours), vis: wx.vis, az: cAz, calm, dockIn: glide ? BERTH - (now - glide.t) : 0 })), house: inside, steady: down, dial: [Rd.at / 100, Rd.on ? 1 : 0, 0], paint: G.round ? R.paint(G.round) : Prefs.hull(), named: Prefs.v.name, spot: beamOn ? { at: inside ? [0, -0.95, 3.24] : [0, 3.85, 1.68], az: G.heading + Math.max(-75, Math.min(75, turn(G.heading, cAz))) } : null, rain: rainy * (wx.thick || 1), snow: wx.snow * (wx.thick || 1), wind, wet: wetness, wipe: wx.rain > 0.05 || wetness > 0.3 ? t : -1 });
   if (shooting && sea) { shooting = false; photo(); }
   if (house && sea) pinTable();
   drawHud(); if (G.phase === 'sail') drawTape();
