@@ -48,7 +48,7 @@ const GHOST = { x: 9.95, y: 2.72, rx: 0.3, ry: 0.17 };
 function create(canvas) {
   const g = canvas.getContext('2d'); let w = 10, h = 10, dpr = 1, dirty = true, print = null, printKey = '';
   const V = { cx: INNER / 2, cy: H / 2, s: 70, min: 40 }; let half = SHEETS[0];
-  const lv = {}; for (const l of [-20, -10, -5, -2, 0, 25, 50, 100, 150]) lv[l] = contour(l);
+  const lv = {}; for (const l of [-20, -10, -5, -2, 0, 25, 50, 100, 150]) lv[l] = l ? contour(l) : coast();
   let peak = [], best = 0; { const seen = []; for (let j = 2; j < NY - 2; j += 1) for (let i = 2; i < NX - 2; i += 1) { const e = E[j * NX + i]; if (e > 55) { let top = true; for (let b = -4; b <= 4 && top; b++) for (let a = -4; a <= 4; a++) if ((E[Math.min(NY - 1, Math.max(0, j + b)) * NX + Math.min(NX - 1, Math.max(0, i + a))]) > e) { top = false; break; } if (top) seen.push([i * STEP, j * STEP, e]); } } seen.sort((a, b) => b[2] - a[2]); for (const p of seen) if (peak.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.55)) peak.push(p); peak = peak.slice(0, 20); }
   const sound = []; for (let j = 0; j < 90; j++) for (let i = 0; i < W / 0.09; i++) { const x = (i + 0.15 + 0.7 * hash(i, j, 201)) * 0.09, y = (j + 0.15 + 0.7 * hash(i, j, 202)) * 0.09; if (x > 0.05 && y > 0.05 && x < W - 0.05 && y < H - 0.05) { const e = elevAt(x, y); if (e < -0.4) sound.push([x, y, -e, hash(i, j, 203) - (e > -8 ? 0.25 : 0)]); } } sound.sort((a, b) => a[3] - b[3]);
 
@@ -175,5 +175,7 @@ function create(canvas) {
   }
   return { V, X, Y, inv, resize, fit, zoom, clamp, sheet, draw, crossings, touch: () => { dirty = true; }, pan: (dx, dy) => { V.cx -= dx / V.s; V.cy += dy / V.s; clamp(); }, look: (x, y, s) => { V.cx = x; V.cy = y; if (s) V.s = s; clamp(); }, size: () => [w, h] };
 }
-window.Chart = { create, GHOST };
+/* the shoreline, for the small map. Worked out once, and shared */
+let shore = null; const coast = () => shore || (shore = contour(0));
+window.Chart = { create, coast, GHOST };
 })();
