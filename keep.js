@@ -7,7 +7,7 @@ const { D2R, LIGHTS, elevAt, dist, bearing, norm360 } = window.World, turn = (a,
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 /* what each kind is called, and how many miles she covers in a second. The clock's hurried along, and so are they */
 const KINDS = { ferry: { name: 'the night ferry', go: 0.021 }, coaster: { name: 'a cargo ship', go: 0.019 }, fisher: { name: 'a fishing boat', go: 0.014 } };
-const WIND = 125, LENS = 4, SEEN = 2.4, REACH = 3.1, ROCKS = [{ at: HERE, name: 'the Ward' }, { at: [15.42, 1.45], name: 'the Hounds' }];
+const WIND = 125, LENS = 4, SEEN = 2.4, REACH = 3.1, ROCKS = [{ at: HERE, name: 'Ward Rock' }, { at: [15.42, 1.45], name: 'the Hounds' }];
 
 /* mix: the weather. ships: [seconds in, kind, d if she's going to hit something]. odd: [seconds in, what]. long: seconds from eight o'clock to six.
    before: what you're told. log: what the old logbook says for the same date, if you kept the night yourself. */
