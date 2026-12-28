@@ -8,9 +8,10 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 -
 /* ---------- the tide going up and down. low is the time of a low water; it's back again every 12.4 hours ---------- */
 const ROUND = 12.4, height = G => -Math.cos((G.hours - G.low) / ROUND * 2 * Math.PI);          // -1 at low water, 1 at high
 const nextLow = G => G.low + ROUND * Math.ceil((G.hours - G.low) / ROUND - 1e-6), bare = G => height(G) < -0.5;      // showing for about two hours either side
-/* the night comes round again: exploring never sees daylight */
+/* the same day comes round again at dusk, a day and a night after the first one. The tide carries on from where it was */
 const DUSK = 17.5, DAWN = 32.4;      // half past five, and nearly half past eight the next morning, when it's light enough to see by
-function waitLow(G) { let h = nextLow(G); while (h >= DAWN && ((h % 24) >= 7 && (h % 24) < DUSK)) h += ROUND; const slept = h >= DAWN; h %= 24; if (h < 7) h += 24; G.hours = G.low = h; return slept; }
+function turn(G) { if (G.hours < DUSK + 24) return false; G.hours -= 24; G.low -= 24; G.tide = { ...G.tide, top: G.tide.top - 24 }; return true; }
+function waitLow(G) { G.hours = G.low = nextLow(G); return turn(G); }
 
 /* ---------- things ----------
    at: where it is, in miles. r: how close you have to come. hail: what you notice first, from so many miles off. hard: how close you can get, in miles, before you'd hit it.
@@ -83,7 +84,6 @@ function drop(id) {
   const w = way(id); for (let n = 0; n < 400; n++) { const b = (w.out + (Math.random() - 0.5) * (n < 200 ? 90 : 160)) * D2R, d = 0.6 + Math.random() * 0.35, x = w.gate[0] + Math.sin(b) * d, y = w.gate[1] + Math.cos(b) * d; if (x > 0.4 && y > 0.4 && x < W - 0.4 && y < 7.6 && room(x, y) > 220 && window.Route.open(...w.gate, x, y, 40)) return [x, y]; } return null;
 }
 /* dawn: straight on to the next dusk, with the tide where it would have been */
-function sleep(G) { const n = nextLow(G) - DAWN; G.hours = DUSK; G.low = DUSK + (n + ROUND - (DUSK + 24 - DAWN) % ROUND) % ROUND; }
 function setOut(G) { G.hailed = {}; if (!got('float')) G.float = drop(G.from); }
 
 /* ---------- looking out ---------- gives the nearest thing, and anything that's just happened: { hail } or { found } */
@@ -186,5 +186,5 @@ function scene(G, o, put, lamps) {
 }
 KINDS.netlamp = () => [part('body', k => { k.turn(0, 0, [[.09, 0], [.10, .03], [.07, .05]], 10, C.iron, 4); k.turn(0, 0, [[.06, .05], [.07, .16], [.06, .26]], 10, [5.5, 3.0, 1.1], 10); k.turn(0, 0, [[.09, .26], [.05, .33], [.01, .38]], 10, C.iron, 4); })];
 
-window.Finds = { FINDS, DUSK, DAWN, watch, near, slow, fend, gleam, stray, inSight, scene, setOut, sleep, waitLow, nextLow, bare, height, hear, heard, note, lines, unruled, rule, drawn, got, count, fill, get book() { return book; }, forget() { book = blank(); try { localStorage.removeItem(KEY); } catch (e) {} } };
+window.Finds = { FINDS, DUSK, DAWN, watch, near, slow, fend, gleam, stray, inSight, scene, setOut, turn, waitLow, nextLow, bare, height, hear, heard, note, lines, unruled, rule, drawn, got, count, fill, get book() { return book; }, forget() { book = blank(); try { localStorage.removeItem(KEY); } catch (e) {} } };
 })();

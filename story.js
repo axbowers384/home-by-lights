@@ -59,14 +59,14 @@ const LEGS = [
       { t: ['The wind’s back before midnight, and it’s eight days before a boat can move. While you wait, you and Ruth look through the Commander’s old journal.', 'He saw the same light. It was in January 1851. Five flashes, and then dark, where there was nothing on the water. He went after it, and there are nine days when he didn’t write a word.'] }],
     leaf: ['14 January 1851. The depth here is not what I was told. I let out a hundred fathoms of line and had no bottom. The men were very quiet while we wound it in. It came up perfectly clean.'] },
 
-  { id: 'bell', name: 'The spare key', from: 'farrow', to: 'kirk', sky: 2, leave: 17.75, mix: { cloud: 1, sea: 1, wind: 1 }, tide: [-1, 0.7], out: ['ward', 'hounds'], wait: ['ruth'],
+  { id: 'bell', name: 'The spare key', from: 'farrow', to: 'kirk', sky: 2, leave: 15.25, mix: { cloud: 1, sea: 1, wind: 1 }, tide: [-1, 0.7], out: ['ward', 'hounds'], wait: ['ruth'],
     tease: '8 January. There’s a spare key to the lighthouse. An old nun on Kirk Holm has it, and she heard something that night.',
     sofar: 'On the night Ward Rock went dark, Una saw another light, flashing five times, out over the Deep. You think that Iain Lorne rowed out to it, to see if somebody was in trouble.', job: 'Get the lighthouse key from Sister Maud',
     before: [
       { t: ['The wind’s gone at last, and Una has news.', '“The mail boat got over from Kirk Holm this morning,” she says. “There’s an old nun there, Sister Maud, who looks after the chapel. She heard somebody rowing past, that same night. And she’s got the spare key to the lighthouse. Iain always locks his door, so you’ll need it.”'] },
       { t: ['Ruth’s looking at the water. “I’d better stay here,” she says at last. “If he rows in while we’re both away, there ought to be somebody on the dock.” She isn’t asking you to argue.'],
         say: [['I’ll bring him back.', ['“Don’t say that,” she says. “Say that you’ll look.”', 'You say that you’ll look.']], ['I’ll look for him.', ['She nods. “That’s the right thing to say,” she says. “Thank you for not promising.”']]] }],
-    beats: [{ at: 0.1, say: 'There’s no moon. You can’t tell where the sea stops and the sky begins.' }, { at: 0.3, omen: 'still', lines: [[3, 'The wind’s dropped.'], [11, 'The sea’s gone completely flat. You’ve never seen it do that.'], [27, 'It’s so quiet that you’d hear a man rowing a mile away. You listen for one.'], [43, 'There’s the wind again.']] }, { at: 0.8, say: 'That’s the chapel bell. One stroke, and then nothing, as if somebody’s only making sure.' }],
+    beats: [{ at: 0.1, say: 'The sun’s nearly gone, and there’s no moon to come after it. It’s getting hard to tell where the sea stops and the sky begins.' }, { at: 0.3, omen: 'still', lines: [[3, 'The wind’s dropped.'], [11, 'The sea’s gone completely flat. You’ve never seen it do that.'], [27, 'It’s so quiet that you’d hear a man rowing a mile away. You listen for one.'], [43, 'There’s the wind again.']] }, { at: 0.8, say: 'That’s the chapel bell. One stroke, and then nothing, as if somebody’s only making sure.' }],
     after: [
       { t: ['“You’ve come about Iain Lorne,” says Sister Maud. She already has the key in her hand, on a loop of black wool.', '“I’d been ringing the bell, at one in the morning. When it stopped, I could hear somebody rowing. I held up my lamp and called to him, and it was Iain. He called back.”'],
         say: [['What did he say?', ['“He said, ‘Do you see it too?’ And I looked, and I did see it. Five flashes, a long way off. He’d been rowing after it for hours, and it never got any nearer.”', '“Then he went on after it, into the dark. I’ve been sorry ever since that I didn’t tell him to stop.”']],
@@ -129,14 +129,14 @@ const LEGS = [
     leaf: ['12 February 1851. Home. They ask me whether I will take my island off the chart. I have told them to write beside it that its existence is doubtful. So is my own, on most days, and here I am.'] },
 
   /* ----- The Candle Boat ----- */
-  { id: 'string', name: 'Eleven yards of string', from: 'enough', to: 'kirk', sky: 0, date: '22 January', leave: 18, mix: { cloud: 1, wind: 1, sea: 1 }, tide: [1, 0.8], out: [],
+  { id: 'string', name: 'Eleven yards of string', from: 'enough', to: 'kirk', sky: 0, date: '22 January', leave: 14, mix: { cloud: 1, wind: 1, sea: 1 }, tide: [1, 0.8], out: [],
     tease: '22 January. There’s a postcard from Kirk Holm, asking for string.',
     sofar: 'It’s four days since you brought Iain Lorne home to his lighthouse. Now Sister Maud, the old nun on Kirk Holm who gave you the key, wants something.', job: 'Take the string to Sister Maud',
     before: [
       { t: ['Ned’s got a postcard for you. It’s come round by Farrow, and it’s taken nine days.', '“Come before the 2nd of February,” it says. “Bring string. Eleven yards, the soft kind. Sister Maud.” She hasn’t put “please”, but she’s underlined “soft”.', '“My wife had some string,” says Ned. It’s in his pocket already.'],
         say: [['What happens on the 2nd?', ['“Candlemas,” he says. “The nuns used to come round in a boat, and give a candle to every harbour. I’d have been about six. My mother put ours in a drawer, for when it was needed.”', '“It’s still in the drawer,” he says.']],
           ['You’ve read my postcard.', ['“It’s a postcard,” he says. “If she’d wanted it kept quiet, she’d have prayed it.”', 'He looks past you, at the water. “It’ll be to make candles,” he says. “The nuns used to come round in a boat every February, and give one to every harbour.”']]] }],
-    beats: [{ at: 0.15, say: 'The moon’s full. There’s a ring round it, and frost on the string.' }, { at: 0.5, say: 'That’s Merrin Point behind you. It used to feel like leaving.' }, { at: 0.85, say: 'There’s the bell. She rings it for whoever’s out there, and tonight it’s you.', bell: 0.5 }],
+    beats: [{ at: 0.15, say: 'The sun’s low, with a ring round it, and there’s still frost on the string.' }, { at: 0.5, say: 'That’s Merrin Point behind you. It used to feel like leaving.' }, { at: 0.85, say: 'There’s the bell. She rings it for whoever’s out there, and this afternoon it’s you.', bell: 0.5 }],
     after: [
       { t: ['Sister Maud’s got her sleeves rolled up, and the whole chapel smells of honey. There’s a pan of wax on the stove that you could bath a child in.', 'She measures your string along her arm. “That’s wick,” she says. “I was going to have to start on my apron.”'] },
       { t: ['“Ten candles,” she says. “Nine are for the other harbours, one each. People light theirs when there’s somebody out at sea. The sisters took them round by boat every 2nd of February, from before there was a chart.”', '“It stopped in 1962. There were eleven of us then. Now there’s only me, and I can’t row. So I’d like you to take them.”'],
@@ -145,7 +145,7 @@ const LEGS = [
       { t: ['It takes eleven days, because every coat has to harden before the next. You hold the strings. She tells you which of the sisters sang flat.', 'When you can’t sleep, there’s the chapel book to read. It’s where the sisters wrote a line about the candles every year, for two hundred years, in very small handwriting.', 'By the end of it she’s coughing. She says that it’s the steam.'] }],
     leaf: ['2 February 1788. Nine candles sent out to the houses, and one for the outside. Mother says that we are not to call it an offering. We are not paying anybody. It is manners.'] },
 
-  { id: 'candlemas', name: 'Candlemas', from: 'kirk', to: 'farrow', sky: 1, date: '2 February', leave: 18, mix: { cloud: 2, wind: 2, sea: 2 }, tide: [1, 0.9], out: [],
+  { id: 'candlemas', name: 'Candlemas', from: 'kirk', to: 'farrow', sky: 1, date: '2 February', leave: 15.5, mix: { cloud: 2, wind: 2, sea: 2 }, tide: [1, 0.9], out: [],
     tease: '2 February. The candle boat goes out, for the first time since 1962.',
     sofar: 'Sister Maud has asked you to take the Candlemas candles round, which nobody’s done since 1962. There are nine for the harbours, and a tenth that goes on the water.', job: 'Take a candle to old Mrs Mair',
     before: [
@@ -173,7 +173,7 @@ const LEGS = [
       { t: ['“And then there’s this. 15 March. Clear. A candle seen on the water, alight, going east.”', '“I’d always supposed that it was a slip of the pen,” says Mr Quill. “But it looks as if somebody put the tenth one out in the end. And the next day the fog had gone.”'] }],
     leaf: ['4 February 1851. The Farrow boat has brought us an officer of the Navy, very nearly dead of cold. He has a candle inside his coat, and will not say how he came by it. Sister Clare knew it at once. She had made it. She has not told him so.'] },
 
-  { id: 'owing', name: 'What the Commander kept', from: 'far', to: 'aunts', sky: 3, date: '10 February', leave: 19, mix: { cloud: 3, wet: 1, wind: 2, sea: 2 }, tide: [-1, 0.9], out: [],
+  { id: 'owing', name: 'What the Commander kept', from: 'far', to: 'aunts', sky: 3, date: '10 February', leave: 11, mix: { cloud: 3, wet: 1, wind: 2, sea: 2 }, tide: [-1, 0.9], out: [],
     tease: '10 February, Ash Wednesday. The last of the nine harbours is the Sisters, where the Thripps live.',
     sofar: 'There’s one harbour left on your round of candles. It’s the Sisters, where Miss Thripp lives. She lent you the journal of Commander Thripp, who was stranded on the Hounds in 1851.', job: 'Take a candle to the Thripp sisters',
     before: [{ t: ['Mr Quill comes down to the water with ash on his forehead. “Father Colm came out with the mail,” he says. “He did me, and then he did the seals.”', '“Miss Thripp’s been on the radio. She asked if you still had the tenth candle, the one on the cork. I said that you did. And then she was quiet for so long that I thought I’d lost the station.”'] }],
@@ -241,7 +241,7 @@ const LEGS = [
       { t: ['The wind gets up in the night, and doesn’t go down for a week. It isn’t like the other storms you’ve had out here. It goes round and round the island, like a dog that’s lost somebody.'] }],
     leaf: ['Dear friends, at such a time as this we naturally ask ourselves why. There are, I think, three things to be said. (All of this has been crossed out.)'] },
 
-  { id: 'lots', name: 'As far as it goes', from: 'farrow', to: 'ward', sky: 2, date: '8 March', leave: 20, mix: { cloud: 2, wind: 3, sea: 3 }, tide: [-1, 0.8], out: [], crew: ['daniel'],
+  { id: 'lots', name: 'As far as it goes', from: 'farrow', to: 'ward', sky: 2, date: '8 March', leave: 8.25, mix: { cloud: 2, wind: 3, sea: 3 }, tide: [-1, 0.8], out: [], crew: ['daniel'],
     tease: '8 March. Farrow isn’t far enough. He’d like to go on to Ward Rock.',
     sofar: 'Daniel’s a new priest. He was meant to go to Dunlin Bay, to the families of five missing fishermen. He didn’t know what to say to them, so he ran away to Farrow with you.', job: 'Take Daniel on to Ward Rock',
     before: [
@@ -249,7 +249,7 @@ const LEGS = [
       { t: ['“Is there anything past this?” he says.', 'You tell him that there’s Ward Rock.', '“And past that?”'],
         say: [['Nothing.', ['“Good,” he says. He says it as if it were a hotel.']],
           ['Three hundred miles of water.', ['“And then what?”', 'Norway, you suppose. He thinks about it. You can see him wondering what the priests are like there.']]] }],
-    beats: [{ at: 0.1, say: 'He’s facing forwards tonight. You’re not sure that it’s an improvement.' }, { at: 0.24, squall: 1 }, { at: 0.6, say: '“It’s me, you know,” he says. “The storms. They’ve followed me about ever since I ran away. You could put me over the side.”' }, { at: 0.72, say: 'You tell him to pump. He pumps. He’s quite good at it.' }, { at: 0.86, say: 'One flash, and thirty seconds. “Oh,” says Daniel. “There’s somebody here, too.”' }],
+    beats: [{ at: 0.1, say: 'He’s facing forwards this morning. You’re not sure that it’s an improvement.' }, { at: 0.24, squall: 1 }, { at: 0.6, say: '“It’s me, you know,” he says. “The storms. They’ve followed me about ever since I ran away. You could put me over the side.”' }, { at: 0.72, say: 'You tell him to pump. He pumps. He’s quite good at it.' }, { at: 0.86, say: 'One flash, and thirty seconds. “Oh,” says Daniel. “There’s somebody here, too.”' }],
     meet: ['daniel'],
     after: [
       { t: ['Iain Lorne comes down all 132 stairs, to see who’d be fool enough. He shakes hands. He looks at the suitcase for some time.', '“You’ll have come for the quiet,” he says.'] },
@@ -259,7 +259,7 @@ const LEGS = [
       { t: ['“Even there,” says Iain. “That’s how it goes on, isn’t it? Even there.” He puts the lid on the soup.', '“Well, you’re here now,” he says. “You can look after the lamp, midnight till four. It wants winding every two hours, and you don’t have to say a word to it.”'] }],
     leaf: ['Dear friends, I did not know your men. (Crossed out.) Dear friends, I wish I had known your men. (Crossed out, but not so hard.)'] },
 
-  { id: 'deep', name: 'Something alongside', from: 'ward', to: 'kirk', sky: 3, date: '15 March', leave: 20, mix: { cloud: 1, wind: 1, sea: 2 }, tide: [1, 0.7], out: [], crew: ['daniel'],
+  { id: 'deep', name: 'Something alongside', from: 'ward', to: 'kirk', sky: 3, date: '15 March', leave: 13.5, mix: { cloud: 1, wind: 1, sea: 2 }, tide: [1, 0.7], out: [], crew: ['daniel'],
     tease: '15 March. Daniel’s kept the light for a week. He’d like to ask somebody something.',
     sofar: 'Daniel, the priest who ran away, has spent a week helping Iain with the light on Ward Rock. The families at Dunlin Bay are still waiting for news of their five men.', job: 'Take Daniel to see Sister Maud',
     before: [{ t: ['He’s got thinner, and there’s oil in the creases of his hands. He’s written seven nights in Iain’s logbook. They all say “lit”.', '“I’d like to talk to the old nun,” he says. “Only talk to her. I’m not saying that I’m going back.”', '“Nobody’s said that you were,” says Iain. He’s put the suitcase in the boat already.'] }],

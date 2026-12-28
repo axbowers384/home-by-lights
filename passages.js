@@ -22,6 +22,21 @@ const WORDS = {
 };
 const DAYS = ['Christmas Eve', 'New Year’s Eve', '8 January', '14 January', '18 January'], MOONS = ['full moon', 'no moon', 'no moon', 'half moon', 'bright moon'];
 
+/* the time of day a trip sets out: from and to, in hours. It's midwinter in the far north, so the sun's up from about nine until a quarter to four, and never gets high */
+const WHENS = { dawn: { name: 'Dawn', hours: [7.6, 8.5] }, day: { name: 'Day', hours: [9.8, 12.2] }, evening: { name: 'Evening', hours: [13.3, 14.3] }, dusk: { name: 'Dusk', hours: [15.4, 16.2] }, night: { name: 'Night' }, any: { name: 'Any time' } };
+const daylit = h => { const t = h % 24; return t > 8.4 && t < 16.3; }, partOf = h => { const t = h % 24; return t < 7 ? 'night' : t < 9.4 ? 'dawn' : t < 13.2 ? 'day' : t < 15.2 ? 'evening' : t < 17 ? 'dusk' : 'night'; };
+const whenOf = w => w === 'any' ? pick(['dawn', 'day', 'evening', 'dusk', 'night', 'night']) : WHENS[w] ? w : 'night', setOff = (w, night) => Math.round(roll(...(WHENS[w].hours || night)) * 12) / 12;
+/* what the trip's for. Each has a line for when you've done it */
+const ERRANDS = {
+  dawn: [['There’s bread in the boat, and it’s still warm.', 'The bread was nearly still warm.'], ['Somebody’s nurse has been up all night, and she’s going home.', 'She woke up as you touched the dock, and said she hadn’t been asleep.'], ['The morning papers are for yesterday, but nobody’s told them that.', 'They’ve already asked you what happened, before opening one.'], ['You’ve the schoolteacher aboard, and lessons start at half past nine.', 'You could hear the children groan from the end of the dock.']],
+  day: [['It’s the post, and a new kettle for somebody.', 'The kettle’s already on.'], ['There’s a crate of hens in the bow. They don’t like boats.', 'You delivered six hens, and an egg.'], ['Two people want to see a house there, and they’ve stopped agreeing about it.', 'They’ve decided to take it. They told you separately.'], ['There’s a piano tuner aboard. He says that the engine’s flat.', 'He’s asked you for a lift home, if you’ll do something about that engine.']],
+  evening: [['You’ve the children to take home from school, and they all want to steer.', 'Everybody got a turn at the wheel, and nobody’s mother needs to know.'], ['There’s a birthday cake under the seat, and the birthday’s today.', 'It arrived with all its candles, and most of its icing.'], ['Somebody’s been to the dentist, and doesn’t want to talk about it.', 'They said thank you. At least, you think that’s what it was.'], ['It’s a load of peat, for a house that burned its last piece this morning.', 'There’s smoke from the chimney already.']],
+  dusk: [['There’s a fiddle player aboard, and a dance that can’t start without her.', 'They’d been dancing to somebody humming.'], ['Somebody’s left their glasses behind, and can’t see to come and get them.', 'They say you’re not at all how they’d pictured you.'], ['It’s tonight’s film, in two tins, and there’s a full hall waiting.', 'There’s cheering. You’ve never been cheered by a hall before.'], ['There’s a sheepdog aboard who took the wrong boat this morning.', 'He’d gone up the hill before you’d tied up. He knows what time it is.']],
+  night: null
+};
+/* what it's like out there, for each part of the day that isn't night */
+const LIGHT = { dawn: 'The sun comes up at about nine.', day: 'It’s broad daylight. The lights are kept lit all day in winter, but they’re pale, so look for the land as well.', evening: 'The sun’s low, and it sets at about a quarter to four.', dusk: 'The sun’s going down, and it’ll be dark by the time you’re there.' };
+
 /* troubles. The list of lights is printed, so none of this is in it */
 const OUT = { biscuit: 'Gull Island light is out.', crumbs: 'The light on the Teeth is out.', otherwise: 'Merrin Point light is out.', hours: 'The Anvil light is out.' };
 const ODDLY = { reconsider: 'Calder Head is flashing twice, not once.', aunts: 'The Sisters light is flashing five times, not three.', nearly: 'Dunlin Head is showing a short flash before its long one.', far: 'Seal Rock is flashing every 12 seconds, not every 20.', interim: 'Stennay is going dark twice in every eight seconds, not once in six.' };
@@ -111,16 +126,16 @@ function startFor(id, vis) {
 }
 
 let last = '';
-function deal(where, night, own) {
+function deal(where, night, own, when = 'any') {
   let to = where; if (to === 'any') do to = pick(PLACES).id; while (to === last); last = to;
-  const D = WORDS[to], N = NIGHTS[night], mix = { ...PLAIN, ...(night === 'own' ? own : N.mix()) }, sky = pick(night === 'own' ? MOON[mix.moon].skies : N.skies), hours = Math.round(roll(...D.hours) * 12) / 12, notices = troubles(to), tide = { flow: Math.random() < 0.5 ? 1 : -1, k: roll(0.65, 1.25), top: hours + roll(-2, 2.5) }; mix.moon = moonOf(sky);
+  const D = WORDS[to], N = NIGHTS[night], mix = { ...PLAIN, ...(night === 'own' ? own : N.mix()) }, sky = pick(night === 'own' ? MOON[mix.moon].skies : N.skies), at = whenOf(when), hours = setOff(at, D.hours), notices = troubles(to), tide = { flow: Math.random() < 0.5 ? 1 : -1, k: roll(0.65, 1.25), top: hours + roll(-2, 2.5) }; mix.moon = moonOf(sky);
   tonight(notices, tide); const s = startFor(to, brew(mix, 5).a);
-  return settle({ to, night, sky, look: { cover: 0.5, aurora: moonOf(sky) === 'none' && Math.random() < 0.45 ? roll(0.55, 1) : 0, frost: Math.random() < 0.35 ? roll(0.45, 0.85) : 0, sea: 1 }, hours, notices, tide }, mix, s);
+  return settle({ to, night, when, why: ERRANDS[at] ? pick(ERRANDS[at]) : 0, sky, look: { cover: 0.5, aurora: moonOf(sky) === 'none' && Math.random() < 0.45 ? roll(0.55, 1) : 0, frost: Math.random() < 0.35 ? roll(0.45, 0.85) : 0, sea: 1 }, hours, notices, tide }, mix, s);
 }
 /* exploring: just a harbour to start from, some weather, and low water a while after you set out */
-function roam(from, night, own) {
-  const at = from === 'any' ? pick(PLACES).id : from, N = NIGHTS[night], mix = { ...PLAIN, ...(night === 'own' ? own : N.mix()) }, sky = pick(night === 'own' ? MOON[mix.moon].skies : N.skies), hours = Math.round(roll(17.5, 19) * 12) / 12, tide = { flow: Math.random() < 0.5 ? 1 : -1, k: roll(0.65, 1.25), top: hours + roll(-2, 2.5) }, [x, y] = window.World.way(at).gate; mix.moon = moonOf(sky); tonight([], tide);
-  return settle({ free: 1, to: at, from: at, night, sky, look: { cover: 0.5, aurora: mix.moon === 'none' && Math.random() < 0.45 ? roll(0.55, 1) : 0, frost: Math.random() < 0.35 ? roll(0.45, 0.85) : 0, sea: 1 }, hours, notices: [], tide, low: hours + roll(1.2, 3.5) }, mix, { x, y, miles: 9 });
+function roam(from, night, own, when = 'night') {
+  const at = from === 'any' ? pick(PLACES).id : from, N = NIGHTS[night], mix = { ...PLAIN, ...(night === 'own' ? own : N.mix()) }, sky = pick(night === 'own' ? MOON[mix.moon].skies : N.skies), hours = setOff(whenOf(when), [17.5, 19]), tide = { flow: Math.random() < 0.5 ? 1 : -1, k: roll(0.65, 1.25), top: hours + roll(-2, 2.5) }, [x, y] = window.World.way(at).gate; mix.moon = moonOf(sky); tonight([], tide);
+  return settle({ free: 1, to: at, from: at, night, when, sky, look: { cover: 0.5, aurora: mix.moon === 'none' && Math.random() < 0.45 ? roll(0.55, 1) : 0, frost: Math.random() < 0.35 ? roll(0.45, 0.85) : 0, sea: 1 }, hours, notices: [], tide, low: hours + roll(1.2, 3.5) }, mix, { x, y, miles: 9 });
 }
 /* put a mix of weather and a starting place into a trip. There's already some snow lying if it's snowing when you start */
 const settle = (p, mix, s) => ({ ...p, wx: brew(mix, s.miles), fallen: mix.kind === 'snow' && mix.wet ? 0.15 + 0.15 * mix.wet : 0, by: p.free ? 0 : Math.ceil((p.hours + s.miles / 7 + 0.42) * 4) / 4, x: s.x, y: s.y, miles: s.miles });
@@ -142,9 +157,9 @@ function mixSaid(w) {
   return `${S('cloud')}, with ${and(bits)}.${w.same ? '' : ` ${TURNS[m.turn].said}`}`;
 }
 const forecast = P => { if (P.wx.from) return `${mixSaid(P.wx)} ${tideSaid(P.tide)}`; const w = P.wx, soon = w.at < 3 ? 'within the hour' : 'later', now = w.a > 0.8 ? 'Clear' : w.a > 0.55 ? 'Hazy' : 'Thick haze'; return `${now}${w.r > 0.75 ? ', with a rough sea' : ''}${w.at > 8 ? '' : w.rain ? `, with rain ${soon}` : w.snow ? `, with snow ${soon}` : w.b > w.a ? `, clearing ${soon}` : `, with haze ${soon}`}. ${tideSaid(P.tide)}`; };
-const brief = P => P.free ? `Set out from ${place(P.from).name.replace(/^The /, 'the ')} and go where you like.` : `Sail to ${place(P.to).name.replace(/^The /, 'the ')} by ${clock(P.by)}.`;
-const outlook = P => `${DAYS[P.sky]}, ${clock(P.hours)}, ${MOONS[P.sky]}${P.look && P.look.aurora && !(P.wx.from && (P.wx.from.cloud > 2 || P.wx.from.haze > 2)) ? ' and northern lights' : ''}. ${forecast(P)}${P.free ? ` Low water’s at ${clock(P.low)}.` : ''}${P.notices.length ? ` ${P.notices.length === 1 ? 'One light isn’t' : 'Two lights aren’t'} working as listed tonight.` : ''}`;
+const brief = P => P.free ? `Set out from ${place(P.from).name.replace(/^The /, 'the ')} and go where you like.` : `Sail to ${place(P.to).name.replace(/^The /, 'the ')} by ${clock(P.by)}.${P.why ? ` ${P.why[0]}` : ''}`;
+const outlook = P => `${DAYS[P.sky]}, ${clock(P.hours)}, ${partOf(P.hours) === 'night' ? MOONS[P.sky] : { dawn: 'daybreak', day: 'daytime', evening: 'late sun', dusk: 'sunset' }[partOf(P.hours)]}${partOf(P.hours) === 'night' && P.look && P.look.aurora && !(P.wx.from && (P.wx.from.cloud > 2 || P.wx.from.haze > 2)) ? ' and northern lights' : ''}. ${LIGHT[partOf(P.hours)] ? `${LIGHT[partOf(P.hours)]} ` : ''}${forecast(P)}${P.free ? ` Low water’s at ${clock(P.low)}.` : ''}${P.notices.length ? ` ${P.notices.length === 1 ? 'One light isn’t' : 'Two lights aren’t'} working as listed ${daylit(P.hours) ? 'today' : 'tonight'}.` : ''}`;
 const verdict = P => { const m = Math.round((P.by - P.hours) * 60); return m >= 1 ? `You arrived ${m === 1 ? 'one minute' : m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} h ${m % 60} min`} early.` : m >= -1 ? 'You arrived right on time.' : `You arrived ${-m < 60 ? `${-m} minutes` : `${Math.floor(-m / 60)} h ${-m % 60} min`} late.`; };
 
-window.Passages = { GW, roam, fixed, OUT, ODDLY, DAYS, DIALS, KINDS, MOON, TURNS, remix, chance, levels, troubles, looks, PLACES, WORDS, NIGHTS, FIRST, deal, brief, outlook, forecast, verdict, weather, water, place, clock };
+window.Passages = { WHENS, daylit, partOf, GW, roam, fixed, OUT, ODDLY, DAYS, DIALS, KINDS, MOON, TURNS, remix, chance, levels, troubles, looks, PLACES, WORDS, NIGHTS, FIRST, deal, brief, outlook, forecast, verdict, weather, water, place, clock };
 })();

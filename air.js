@@ -47,14 +47,14 @@ void main(){
   float d=length(p); q=k; vec3 b=transpose(uRot)*(p-uOrg); bool house=uIn>.5&&abs(b.x)<1.03&&b.y>-3.22&&b.y<-1.04&&b.z<3.05; vec3 c=p; float px=2.*uTan.y/uRes.y*d;
   if(uSnow>.5){ float s=(.008+.010*a.w); al=min(1.,s/px*.8); s=max(s,px*.9); c+=(uR*k.x+uU*k.y)*s; }
   else { float w=.0016+.0012*a.w; al=min(1.,w/px*1.2)*.60; w=max(w,px*.80); c+=normalize(cross(v,p))*k.x*w+v*.013*k.y; }
-  al*=smoothstep(.45,1.3,d)*(1.-smoothstep(uSnow>.5?4.4:7.5,uSnow>.5?6.:9.8,d)); vc=vec3(.20,.25,.30)*(.22+.78*uLit)*(uSnow>.5?1.25:.8)+lantern(p,-p/d)*(uSnow>.5?.8:.5);
+  al*=smoothstep(.45,1.3,d)*(1.-smoothstep(uSnow>.5?4.4:7.5,uSnow>.5?6.:9.8,d)); vc=vec3(.20,.25,.30)*(.22+.78*uLit+1.6*uDay)*(uSnow>.5?1.25:.8)+lantern(p,-p/d)*(uSnow>.5?.8:.5);
   gl_Position=proj(c); if(house||p.z+uShift.z<0.||dot(p,uF)<.1) gl_Position=vec4(9,9,9,1); }`;
 const FALL_FS = `
 in vec2 q; in vec3 vc; in float al; uniform float uSnow; out vec4 o; void main(){ float r=dot(q,q); float a=uSnow>.5?smoothstep(1.,.25,r):(1.-q.y*q.y)*(1.-q.x*q.x); o=KEEP(vc*a*al,0.); }`;
 const SPRAY_VS = LANT + `
 in vec2 k; in vec4 a, b; uniform float uIn; uniform vec3 uHullAt, uOrg; uniform mat3 uRot; out vec2 q; out vec3 vc; out float al, mist, seed;
 void main(){ vec3 p=a.xyz+uHullAt; float d=length(p); q=k; mist=a.w>.075?1.:0.; seed=b.y; al=b.x>0.?smoothstep(0.,.5,b.x)*(mist>.5?.13:.90):0.; vec3 h=transpose(uRot)*(p-uOrg); float side=clamp(1.-abs(h.y-3.4)*.6,0.,1.);
-  vc=vec3(.42,.48,.52)*(.16+.84*uLit)*.55+lantern(p,-p/d)*.6+side*(h.x<0.?vec3(.5,.10,.07):vec3(.07,.42,.20))*.16; float px=2.*uTan.y/uRes.y*d, s=max(a.w*(mist>.5?2.3:.20),px*.8); bool house=uIn>.5&&abs(h.x)<1.03&&h.y>-3.22&&h.y<-1.04&&h.z<3.05;
+  vc=vec3(.42,.48,.52)*(.16+.84*uLit+1.9*uDay)*.55+lantern(p,-p/d)*.6+side*(h.x<0.?vec3(.5,.10,.07):vec3(.07,.42,.20))*.16; float px=2.*uTan.y/uRes.y*d, s=max(a.w*(mist>.5?2.3:.20),px*.8); bool house=uIn>.5&&abs(h.x)<1.03&&h.y>-3.22&&h.y<-1.04&&h.z<3.05;
   gl_Position=proj(p+(uR*k.x+uU*k.y)*s); if(al<=0.||house||dot(p,uF)<.15) gl_Position=vec4(9,9,9,1); }`;
 const SPRAY_FS = `
 in vec2 q; in vec3 vc; in float al, mist, seed; out vec4 o; void main(){ float r=length(q); if(r>1.) discard; float n=mist>.5?smoothstep(.30,.85,vn(q*2.6+seed*90.)*.6+vn(q*6.+seed*40.)*.4+.25*(1.-r)):1., f=(1.-r)*(mist>.5?1.-r:1.)*n; o=KEEP(vc*al*f*1.5,al*f*.4); }`;
