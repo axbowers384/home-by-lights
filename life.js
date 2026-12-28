@@ -98,6 +98,13 @@ function scene(o) {
     Crew.update({ T, t, moored: fast, open: !o.dockIn, calm: o.calm }); Crew.draw({ frame: fast && frameOf(Q), ride, t, calm: o.calm, mo }, onDeck, onLand);
     if (!fast && !asleep) for (const id of new Set([T.at, G.to])) { const D = dock(id); if (Math.hypot(D.E[0] - bx, D.E[1] - by) < 400) Crew.waiting(id, { frame: frameOf(D), t, calm: o.calm }, onLand); }
   }
+  /* --- things left about on the docks, always the same ones in the same places --- */
+  for (const P of PLACES) {
+    const Q = dock(P.id); if (Math.hypot(Q.E[0] - bx, Q.E[1] - by) > 380) continue; const f = frameOf(Q), s = P.id.length * 7 + P.id.charCodeAt(1), h = n => hash(s, n, 57), put = (k, x, y, a, z = 0) => onLand(k, 0, mul4(f, mat(x, y, z, a))), y = P.id === 'far' ? 13.6 : 7.5;
+    if (h(1) > .5) { put('barrel', .78, y + .2, h(2) * 6); put('barrel', .74, y + 1.02, h(3) * 6); } else { put('longcrate', .84, y + .3, .06); put('crate', .80, y + .25, .18 + .3 * h(3), .43); }
+    put('docklamp', .72, y - .55, h(4), 0); lights.push({ p: apply(f, [.72, y - .55, .17]), c: [1, .60, .24], k: .5 + (o.calm ? 0 : .04 * Math.sin(t * 8 + s)), r: .5, soft: 14, dry: 1 });
+    put('creelbasket', -.88, y + 1.9 + h(5), h(6) * 3); if (h(7) > .45) put('creelbasket', -.86, y + 1.88 + h(5), h(6) * 5, .13); put('pail', .92, y + 1.9, h(8) * 6); if (h(9) > .4) put('crate', .82, y + 2.7, .2 * h(3)); if (h(10) > .5) put('cans', .86, y + 3.6, 1.4); if (Q.len > 20) put('barrel', -.76, y + 5, h(3) * 5);
+  }
   /* --- whoever's meeting you, with a lantern --- */
   for (const P of PLACES) {
     const D = dock(P.id), d = Math.hypot(D.E[0] - bx, D.E[1] - by); if (d > 1500) continue; const nobody = !window.Talk.there(P.id); const f = frameOf(D), wedding = P.id === 'far' && T && (T.vows || T.wed === T.night);
@@ -118,6 +125,8 @@ function scene(o) {
   if (gear.cat) { const m = o.house ? mul4(mat(-0.53, -1.375, HOUSE.dash, 0.12), [0.84, 0, 0, 0, 0, 0.84, 0, 0, 0, 0, 0.84, 0, 0, 0, 0, 1]) : mat(-0.12, 2.2, 1.21, -0.2); living('shipcat', m, { t, seed: 77, still: o.calm }, onDeck); }
   if (gear.bulbs) { onDeck('bulbs', 0, mat(0, 0, 0)); }
   if (gear.spot) onDeck('spot', 0, mul4(o.house ? mat(0, HOUSE.front + 0.1, HOUSE.roof + 0.035) : mat(0, 3.62, 1.42), tilt(0, 0, -clamp(turn(G.heading, o.az), -75, 75) * D2R)));
+  onDeck('ring', 0, mul4(mat(.62, 1.72, .4), tilt(.22, .3, 0))); onDeck('pail', 0, mat(-.5, .05, .04, .6));
+  if (o.house) { const z = HOUSE.dash + .002; onDeck('glasses', 0, mat(.785, -1.37, z, .35)); if (!gear.cat) { onDeck('notebook', 0, mat(-.62, -1.375, z, .16)); onDeck('brasslamp', 0, mat(-.845, -1.36, z, .5)); } }
   if (o.house) { onDeck('house', 0, mat(0, 0, 0)); const P = parts('house'); onDeck('house', 1, tilt(-clamp(mo.pit, -.07, .07), -clamp(mo.rol, -.07, .07), hd - card(G.heading, dt, mo.rol, o.calm) * D2R, P[1].at)); onDeck('house', 2, tilt((1 - G.throttle) * 0.55, 0, 0, P[2].at)); onDeck('house', 3, tilt(0, -steer * 0.05 + (o.calm ? 0 : drift(t * 0.7, 5) * 0.12), 0, P[3].at)); onDeck('house', 4, mat(0, 0, 0)); onDeck('house', 5, mat(0, 0, 0)); }
   if (T && T.done.flour) { const [hx, hy] = homely('biscuit'), d = Math.hypot(hx - bx, hy - by); if (d < 9000) for (let i = 0; i < 7; i++) { const a = i * 2.4, x = hx + Math.cos(a) * 26, y = hy + Math.sin(a) * 26; lights.push({ p: [x, y, Math.max(3, elevAt(x / M, y / M) * TALL) + 3], c: T.done.batch && i % 2 ? BULB[i % 4].map(v => v * .5) : [1, .62, .26], k: 0.28, r: 0.9, soft: 25, dry: 1 }); } }
   /* --- the lifeboat, moored off Port Merrin once she's been paid for --- */

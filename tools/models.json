@@ -1,0 +1,12 @@
+[{"name":"ring","from":"lifebuoy","tris":1800,"middle":1,"scale":0.8},
+{"name":"crate","from":"wooden_crate_01","tris":1100,"scale":0.8},
+{"name":"longcrate","from":"wooden_crate_02","tris":1000,"scale":0.9},
+{"name":"creelbasket","from":"wicker_basket_01","tris":2600,"scale":1.3},
+{"name":"barrel","from":"wooden_barrels_01","only":["barrel01"],"tris":1100},
+{"name":"pail","from":"wooden_bucket_01","tris":1100,"scale":0.62},
+{"name":"jerrycan","from":"metal_jerrycan","tris":1500,"scale":0.95},
+{"name":"glasses","from":"vintage_binocular","tris":2600},
+{"name":"docklamp","from":"wooden_lantern_01","tris":2200,"scale":0.8},
+{"name":"case","from":"vintage_suitcase","only":["suitcase_01"],"tris":1500,"scale":0.9},
+{"name":"notebook","from":"binder_notebook","only":["notebook_closed"],"tris":700,"scale":1.0},
+{"name":"brasslamp","from":"Lantern_01","tris":2400,"scale":1.0}]

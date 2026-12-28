@@ -172,13 +172,14 @@ in vec3 vp, vn_, vc, vt, vl, vo; in float vh; in vec4 vs_; out vec4 o; uniform f
 ${window.Props.CARD_GLSL}${MAT.GLSL}${MAT.ROOM_GLSL}
 vec3 env(vec3 r,float l){ r.z=abs(r.z); return textureLod(uEnv,r.xy/(1.+r.z)*.5+.5,l).rgb; }
 /* tilt the surface by a height map h, in metres, without needing to know how it was laid on */
-vec3 bumpN(vec3 n,float h,float k){ vec3 a=dFdx(vp), b=dFdy(vp), r1=cross(b,n), r2=cross(n,a); float det=dot(a,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*k; g*=min(1.,1.2*abs(det)/max(length(g),1e-12)); return normalize(abs(det)*n-g); }
+vec3 bumpN(vec3 n,float h,float k){ vec3 a=dFdx(vp), b=dFdy(vp), r1=cross(b,n), r2=cross(n,a); float det=dot(a,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*k; g*=min(1.,1.2*abs(det)/max(length(g),1e-12)); g=abs(det)*n-g; float gl=dot(g,g); return gl>1e-24?g*inversesqrt(gl):n; }
 /* how a surface shines, from how rough the photograph says it is: 0 is glass, 1 is chalk */
 void shine(float r,out float sp,out float gl,out float lodr){ r=clamp(r,.05,1.); sp=mix(1.25,.07,smoothstep(.12,.92,r)); gl=exp2(mix(9.,2.6,r)); lodr=.6+4.6*r; }
 void main(){
   bool pic=uMats>.5; vec3 px=dFdx(vp), py=dFdy(vp); vec2 ux=dFdx(vt.xy), uy=dFdy(vt.xy); float metal=0.;
   if(uBoat<.5&&vh<-1.) discard; int m=int(vt.z+.5); if(m==5&&vt.z<5.39&&uHours>21.+4.2*((vt.z-5.)/.8+.5)) m=6; vec3 n=normalize(vn_), v=-normalize(vp); float dist=length(vp); if(dot(n,v)<0.) n=-n; vec2 u=vt.xy; vec3 col=vc, em=vec3(0); float gl=22., sp=.10, near=exp(-dist/160.), lodr=4., soft=0., sheen=0., shy=1.; vec3 n0=n;
-  if(m==0&&pic){ vec2 q=u/1.3; vec3 t=shot(7.,q,ux/1.3,uy/1.3); col*=mix(vec3(1.),grey(t,0.),.75); float s=fb3(vec2(u.x*1.7,u.y*.35)); col*=.86+.22*s; float r=lean(7.,q,ux/1.3,uy/1.3,px,py,.8*near,n); shine(r*.9,sp,gl,lodr); sp*=.8; }
+  if(m>=40){ float L=float(m-40); vec4 t=textureGrad(uModC,vec3(u,L),ux,uy); col=t.rgb*vc; metal=clamp((t.a-.5)*2.,0.,1.); shine(leanM(L,u,ux,uy,px,py,1.,n),sp,gl,lodr); }
+  else if(m==0&&pic){ vec2 q=u/1.3; vec3 t=shot(7.,q,ux/1.3,uy/1.3); col*=mix(vec3(1.),grey(t,0.),.75); float s=fb3(vec2(u.x*1.7,u.y*.35)); col*=.86+.22*s; float r=lean(7.,q,ux/1.3,uy/1.3,px,py,.8*near,n); shine(r*.9,sp,gl,lodr); sp*=.8; }
   else if(m==0){ float s=fb3(vec2(u.x*1.7,u.y*.35))*.6+vn(u*7.)*.4*near; col*=.80+.34*s; col=mix(col,col*vec3(.62,.52,.40),smoothstep(.62,.80,fb3(vec2(u.x*2.3,u.y*.22)))*.45*(1.-uBoat)); sp=.16; gl=50.; }
   else if(m==1||m==8||m==27){ float w=m==1?.16:m==27?.40:.115, k=u.y/w, pl=floor(k), f=fract(k), ph=h21(vec2(pl+floor(vc.r*97.),3.+floor(u.x/2.7+h21(vec2(pl,9.))))), y=f*w, fw=length(fwidth(u))+1e-6, fine_=smoothstep(.0024,.0008,fw), mid=smoothstep(.0085,.0022,fw);
     if(pic){ /* the grain is a photograph, moved along for every board so that no two match. Weathered softwood out on the docks, varnish aboard */
@@ -219,7 +220,7 @@ void main(){
   else if(m==4&&pic){ const float Z=.62; vec2 q=u/Z+vo.xy*.01; vec3 t=shot(5.,q,ux/Z,uy/Z); float r=lean(5.,q,ux/Z,uy/Z,px,py,.55,n), lum=dot(vc,vec3(.333)), old_=smoothstep(.45,.75,r); metal=mix(.95,.35,old_); col*=mix(vec3(1.),grey(t,.5),.55); col=mix(col,vec3(.085,.040,.018),old_*.55*step(lum,.2)); shine(lum>.2?r*.42:r*.85,sp,gl,lodr); }
   else if(m==4){ sp=.9; gl=60.; col*=.6+.7*vn(u*30.); }
   else if(m==5){ vec2 g=u; float fr=step(.07,g.x)*step(g.x,.93)*step(.05,g.y)*step(g.y,.95), bar=smoothstep(.018,.034,abs(g.x-.5))*smoothstep(.016,.030,abs(fract(g.y*2.)-.5)*.5+(.0)); bar=smoothstep(.018,.034,abs(g.x-.5))*smoothstep(.014,.026,abs(g.y-.5)); float cu=smoothstep(.30,.44,abs(g.x-.5)), room=.62+.5*vn(g*vec2(5.,4.)+vc.xy*9.)-.35*smoothstep(.55,1.,g.y)*vn(g*9.); em=vc*fr*bar*room*mix(1.,.55,cu)*1.05*(1.-.97*uSunny)*(1.-.4*uDay); if(uSunny>.01){ em+=uSunny*fr*bar*env(reflect(-v,n),2.)*.22; } col=vec3(.45)*(1.-fr*bar); }
-  else if(m==6||m==14){ float fz=pow(1.-max(dot(n,v),0.),3.); if(m==14&&fz<.25) discard; em=env(reflect(-v,n),1.)*(.10+.9*fz); col=vc*.3; sp=1.; gl=300.; }
+  else if(m==6||m==14){ float fz=pow(1.-clamp(dot(n,v),0.,1.),3.); if(m==14&&fz<.25) discard; em=env(reflect(-v,n),1.)*(.10+.9*fz); col=vc*.3; sp=1.; gl=300.; }
   else if(m==7&&pic){ /* laid rope: three strands wound round each other, and the yarns in each */
     float a=u.x*38.+u.y*56., h=abs(sin(a*1.5708)), y=.5+.5*sin((u.x*2.1-u.y*1.3)*900.), fw=length(ux)+length(uy), k1=smoothstep(.022,.006,fw), k2=smoothstep(.0024,.0008,fw); col*=mix(.80,.34+.72*sqrt(h),k1)*(1.-.22*y*k2)*(.82+.36*vn(u*vec2(9.,30.))); n=bumpN(n,.0042*sqrt(h)*k1+.0003*y*k2,near); sp=.05; gl=7.; }
   else if(m==7){ float s=sin((u.x*150.+u.y*90.)); col*=.72+.4*s*near; sp=.03; }
@@ -252,8 +253,8 @@ void main(){
     /* how far off is whatever's in the way? The further, the softer the edge */
     for(int i=0;i<4;i++){ float a=float(i)*2.4, r=sqrt((float(i)+.5)/4.)*.0075; vec2 k=vec2(cos(a),sin(a))*r; k=vec2(k.x*cs.x-k.y*cs.y,k.x*cs.y+k.y*cs.x); bk+=1.-texture(uSMap,vec3(q.xy+k,q.z-.020)); bn+=1.; }
     float wide=mix(.0011,.0058,bk/bn); for(int i=0;i<8;i++){ float a=float(i)*2.39996, r=sqrt((float(i)+.5)/8.)*wide; vec2 k=vec2(cos(a),sin(a))*r; k=vec2(k.x*cs.x-k.y*cs.y,k.x*cs.y+k.y*cs.x); s+=texture(uSMap,vec3(q.xy+k,q.z-.0022-wide*.18)); } s/=8.; } sh=s; sh*=texture(uShade,mapUV(uCam.xy)).r; if(inn<.5&&(m<19||m==23||m==25)) col=mix(col,vec3(.74,.79,.85),uFrost*smoothstep(.72,.96,n.z)*smoothstep(.42,.66,fb3(vl.xy*2.6)+.25*uFrost)*.9); }
-  vec3 hv=normalize(v+uMoon); float l=max((dot(n,uMoon)+soft)/(1.+soft),0.)*sh, fr=pow(1.-max(dot(n,v),0.),5.); vec3 F0=mix(vec3(.04),min(col*1.7,vec3(.95)),metal), F=F0+(1.-F0)*fr, tint=mix(vec3(1.),min(F0*2.2,vec3(1.)),metal); col*=1.-.80*metal; vec3 room=vec3(1.,.28,0.), rl=transpose(uRot)*n; bool lit3=uLit3>.5&&inn>.5; if(lit3) room=roomAt(vl,rl);
-  float rim=pow(1.-max(dot(n,v),0.),3.);
+  vec3 hv=normalize(v+uMoon); float l=max((dot(n,uMoon)+soft)/(1.+soft),0.)*sh, fr=pow(1.-clamp(dot(n,v),0.,1.),5.); vec3 F0=mix(vec3(.04),min(col*1.7,vec3(.95)),metal), F=F0+(1.-F0)*fr, tint=mix(vec3(1.),min(F0*2.2,vec3(1.)),metal); col*=1.-.80*metal; vec3 room=vec3(1.,.28,0.), rl=transpose(uRot)*n; bool lit3=uLit3>.5&&inn>.5; if(lit3) room=roomAt(vl,rl);
+  float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
   vec3 c=col*(uLit*uKC*vec3(.86,.93,1.)*l*.62+ambient(n)*mix(1.,room.g,inn)+beams(vp,n)*1.4*(1.-inn)+lantern(vp,n)*shy*(1.-inn)+(uBoat>.5?vec3(0):village(vp,n)*.8));
   c+=tint*uLit*uKC*vec3(1.,.96,.88)*sh*sp*pow(max(dot(n,hv),0.),gl)*(.35+gl*.012)*.35+env(reflect(-v,n),lodr)*F*sp*1.3*(1.-.85*inn);
   if(sheen>0.) c+=(col*.7+vec3(.035))*sheen*rim*(uLit*uKC*vec3(.86,.93,1.)*(.25+.75*sh)*(.35+.65*max(dot(-v,uMoon),0.))*.55+ambient(n)*1.5)*(1.-.8*inn);
@@ -293,7 +294,7 @@ void main(){
   float gust=.55+.9*vn(wp*.0075+uTime*.018)*(.6+.8*vn(wp*.031-uTime*.03)), calm=mix(.25,1.,smoothstep(0.,6.,vb));
   vec4 a=layA(uS0,vq*uInv.x+uOf[0],uFr.x), b=layA(uS1,vq*uInv.y+uOf[1],uFr.y), c3=layA(uS2,vq*uInv.z+uOf[2],uFr.z); vec3 k=vec3(1.,.95,.85*gust)*uSea*calm;
   vec2 S=a.xy*k.x+b.xy*k.y+c3.xy*k.z; float V=.0011+.5*(max(a.z-dot(a.xy,a.xy),0.)*k.x*k.x+max(b.z-dot(b.xy,b.xy),0.)*k.y*k.y+max(c3.z-dot(c3.xy,c3.xy),0.)*k.z*k.z)+.0040*gust*gust*smoothstep(8.,120.,t);
-  vec3 view=-d, n=normalize(vec3(-S,1.)); float gv=max(-d.z,.012), cv=max(dot(n,view),.02);
+  vec3 view=-d, n=normalize(vec3(-S,1.)); float gv=max(-d.z,.012), cv=clamp(dot(n,view),.02,1.);
   float F=.02+.98*pow(1.-cv,5.)/(1.+20.*V); vec3 r=reflect(d,n); r.z=abs(r.z)+.03+V*1.5; r=normalize(r);
   vec3 sky=env(r,clamp(2.+log2(1.+V*160.),0.,6.));
   /* hills, houses and windows in the water: look up the mirrored picture where each facet would send you */
@@ -307,8 +308,8 @@ void main(){
   float sh=texture(uShade,mapUV(wp)).r, moonF=max(dot(vd,normalize(uMoon.xy+1e-5)),0.);
   vec3 body=mix(vec3(.0005,.0030,.0050),vec3(.0045,.0110,.0110),exp(-max(vb,0.)*.45))*(.35+.65*uLit)+uLit*sh*uKC*vec3(.004,.020,.022)*pow(moonF,3.)*clamp(vz*.9+.12,0.,1.)*(1.-F)+(uSunny+.35*uDay)*mix(vec3(.004,.026,.036),vec3(.030,.085,.080),exp(-max(vb,0.)*.30))*(.6+.4*sh);
   vec3 c=mix(body,mir*.92,clamp(F,0.,1.));
-  { vec3 h=normalize(uMoon+view); vec2 s=-h.xy/h.z-S; float D=exp(-dot(s,s)/(2.*V))/(TAU*V), fh=.02+.98*pow(1.-max(dot(h,view),0.),5.); c+=uLit*sh*uKC*vec3(1.,.93,.82)*min(fh*D/(4.*gv+.08),60.)*.040; }
-  for(int i=0;i<uN;i++){ vec3 L=uLP[i]-vp; float q=length(L), tot=length(uLP[i]); L/=q; if(t>tot*1.02) continue; vec3 h=normalize(L+view); vec2 s=-h.xy/h.z-S; float D=exp(-dot(s,s)/(2.*V))/(TAU*V), fh=.02+.98*pow(1.-max(dot(h,view),0.),5.); c+=uLC[i]*min(fh*D/(4.*gv+.05),60.)*.026*min(tot*tot/(q*q+400.),9.); }
+  { vec3 h=normalize(uMoon+view); vec2 s=-h.xy/h.z-S; float D=exp(-dot(s,s)/(2.*V))/(TAU*V), fh=.02+.98*pow(1.-clamp(dot(h,view),0.,1.),5.); c+=uLit*sh*uKC*vec3(1.,.93,.82)*min(fh*D/(4.*gv+.08),60.)*.040; }
+  for(int i=0;i<uN;i++){ vec3 L=uLP[i]-vp; float q=length(L), tot=length(uLP[i]); L/=q; if(t>tot*1.02) continue; vec3 h=normalize(L+view); vec2 s=-h.xy/h.z-S; float D=exp(-dot(s,s)/(2.*V))/(TAU*V), fh=.02+.98*pow(1.-clamp(dot(h,view),0.,1.),5.); c+=uLC[i]*min(fh*D/(4.*gv+.05),60.)*.026*min(tot*tot/(q*q+400.),9.); }
   /* foam: breaking crests, surf along the shore, and your own wake */
   float lace=fb3(wp*1.15+vec2(uTime*.10,-uTime*.07)+S*1.4), fine_=vn(wp*7.+S*3.), foam=smoothstep(.50,.80,(a.w*1.35+b.w*.75)*uSea*gust+.10)*smoothstep(.38,.62,lace)*.85*exp(-t/900.);
   float edge=vb+vz*.8, surf=smoothstep(2.7,.1,edge)*smoothstep(.42,.82,.5+.5*sin(edge*1.9+uTime*.75+vn(wp*.05)*7.)*.8+lace*.45-.25)+smoothstep(.75,.05,edge)*.8; foam=max(foam,clamp(surf,0.,1.)*smoothstep(.30,.60,lace+.12)*.9);
@@ -442,7 +443,8 @@ function create(canvas, sky, water) {
   /* a close-up model goes to the graphics card a part at a time, one a frame, and the simple one stands in until it's all there: sending a whole person at once makes the picture stick */
   const meshes = new Map(), whole = new Set(); let allNow = false, room = 1;
   const upload = (id, w) => { const d = w.data, [vs, ix] = w.weld || weld(d), q = { ...vao(P.solid, [[vs, SOLID]], ix), n: d.length / 12, solid: w.solid || d.length / 12 }; meshes.set(id, q); return q; };
-  const mesh = (k, i) => {
+  let NONE = null; const mesh = (k, i) => {
+    const real = mats.shapes && mats.shapes[k]; if (real) { if (i) return NONE; if (!real.q) real.q = { ...vao(P.solid, [[real.vs, SOLID]], real.ix), n: real.ix.length }; return real.q; }
     const id = k + ':' + i; if (whole.has(k)) return meshes.get(id); const c = window.Props.closeUp(k, allNow);
     if (c) { const free = allNow || !window.Props.hasClose(k); let left = 0; c.forEach((w, j) => { if (meshes.has(k + ':' + j)) return; if (free || room-- > 0) upload(k + ':' + j, w); else left++; }); if (!left) { whole.add(k); return meshes.get(id); } }
     return meshes.get('~' + id) || upload('~' + id, window.Props.parts(k)[i]);
@@ -490,7 +492,7 @@ function create(canvas, sky, water) {
   const bind = (name, target, t) => { if (!(name in unitOf)) unitOf[name] = units++; gl.activeTexture(gl.TEXTURE0 + unitOf[name]); gl.bindTexture(target, t); };
   function put(u, o) { for (const k in o) { const q = u[k]; if (!q) continue; const [l, t] = q, v = o[k]; switch (t) { case gl.FLOAT: v.length === undefined ? gl.uniform1f(l, v) : gl.uniform1fv(l, v); break; case gl.INT: v.length === undefined ? gl.uniform1i(l, v) : gl.uniform1iv(l, v); break; case gl.FLOAT_VEC2: gl.uniform2fv(l, v); break; case gl.FLOAT_VEC3: gl.uniform3fv(l, v); break; case gl.FLOAT_VEC4: gl.uniform4fv(l, v); break; case gl.FLOAT_MAT3: gl.uniformMatrix3fv(l, false, v); break; case gl.FLOAT_MAT4: gl.uniformMatrix4fv(l, false, v); break; } } }
   const SAMPLERS = new Set([gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_3D]); for (const k in P) { gl.useProgram(P[k].p); for (const n in P[k].u) if (SAMPLERS.has(P[k].u[n][1])) { if (!(n in unitOf)) unitOf[n] = units++; gl.uniform1i(P[k].u[n][0], unitOf[n]); } }
-  const mats = MAT.load(gl, aniso);
+  const mats = MAT.load(gl, aniso); NONE = { ...vao(P.solid, [[new Float32Array(36), SOLID]], new Uint32Array(3)), n: 3 };
   const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1], I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nz = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   let shot = null, frame = 0, cast = null;
   /* where the drawn sea is at a spot, a and b metres east and north of you: the same sums as WATER_VS, between the same corners. (The waves are drawn more coarsely further off, so working from the real ones would leave things above or below the water you see.)
@@ -556,7 +558,7 @@ function create(canvas, sky, water) {
     /* only the squares of the chart you're facing, joined up where they follow on */
     const spread = Math.atan(Math.hypot(th, tv)) + Math.abs(pt) * 1.2 + 0.1, around = pt < -0.6 || spread > 1.5, inSight = p => { const a = p.x - cam[0], b = p.y - cam[1], d = Math.hypot(a, b); if (around || d < p.r * 1.5) return true; let o = Math.abs(Math.atan2(a, b) - az) % (2 * Math.PI); if (o > Math.PI) o = 2 * Math.PI - o; return o < spread + Math.asin(p.r / d); }, seen = (parts, draw) => { let from = 0, n = 0; for (const p of parts) { const on = inSight(p); if (on && from + n === p.from) n += p.n; else if (on) { if (n) draw(from, n); from = p.from; n = p.n; } } if (n) draw(from, n); };
     const scenery = flip => {
-      bind('uShade', gl.TEXTURE_2D, shade); bind('uEnv', gl.TEXTURE_2D, dome.t); bind('uSMap', gl.TEXTURE_2D, smap); bind('uGrain', gl.TEXTURE_2D, grainT); bind('uRock', gl.TEXTURE_2D, rockT); bind('uCard', gl.TEXTURE_2D, cardT); bind('uMatC', gl.TEXTURE_2D_ARRAY, mats.colour); bind('uMatN', gl.TEXTURE_2D_ARRAY, mats.detail); bind('uRoom', gl.TEXTURE_3D, mats.room);
+      bind('uShade', gl.TEXTURE_2D, shade); bind('uEnv', gl.TEXTURE_2D, dome.t); bind('uSMap', gl.TEXTURE_2D, smap); bind('uGrain', gl.TEXTURE_2D, grainT); bind('uRock', gl.TEXTURE_2D, rockT); bind('uCard', gl.TEXTURE_2D, cardT); bind('uMatC', gl.TEXTURE_2D_ARRAY, mats.colour); bind('uMatN', gl.TEXTURE_2D_ARRAY, mats.detail); bind('uModC', gl.TEXTURE_2D_ARRAY, mats.modelC); bind('uModN', gl.TEXTURE_2D_ARRAY, mats.modelN); bind('uRoom', gl.TEXTURE_3D, mats.room);
       use(P.land, { uFlip: flip, uCut: cut, uNCut: cuts.length, uBase: 1 }); gl.bindVertexArray(land.v); seen(land.parts, (f, n) => gl.drawElements(gl.TRIANGLES, n * 3, gl.UNSIGNED_INT, f * 12)); put(P.land.u, { uBase: 0 }); for (const q of cuts) { if (!inSight({ x: q.x * M, y: q.y * M, r: q.r * M * 1.42 + 20 })) continue; gl.bindVertexArray(q.mesh.v); gl.drawElements(gl.TRIANGLES, flip > 0 && Math.max(Math.abs(q.x - s.x), Math.abs(q.y - s.y)) - q.r < 0.6 ? q.mesh.n : q.mesh.bare, gl.UNSIGNED_INT, 0); }
       use(P.solid, { uFlip: flip, uRot: I3, uOrg: [-cam[0], -cam[1], -cam[2]], uSM: I4, uBoat: 0, uLamp: [0, 0, 0] }); gl.bindVertexArray(things.v); seen(things.parts, (f, n) => gl.drawArrays(gl.TRIANGLES, f * 3, n * 3));
       for (const L of LIGHTS) if (L.buoy) { const [a, b, z, sx, sy] = spots[L.id]; if (Math.hypot(a, b) > 6000) continue; const U = nz([-sx * 0.8, -sy * 0.8, 1]), X = nz(cr([0, 1, 0], U)), Y = cr(U, X); put(P.solid.u, { uRot: [...X, ...Y, ...U], uOrg: [a, b, z - eye] }); gl.bindVertexArray(floats[L.id].v); gl.drawArrays(gl.TRIANGLES, 0, floats[L.id].n); }

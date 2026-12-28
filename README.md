@@ -80,6 +80,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `sound.js` | Sea, wind, rain, hull, engine, foghorn and harbour bells |
 | `fine.js`, `water.js`, `models.js` | The full-detail picture |
 | `materials.js`, `materials/`, `light/` | Photographs of wood, stone, slate, metal, rock and snow for the full-detail picture, and the wheelhouse's light, worked out ahead of time. If they can't be loaded, the game draws its own patterns |
+| `models/` | Real models for the full-detail picture: barrels, crates, lanterns, a lifebuoy, binoculars and so on. `tools/pack-models.mjs` and then `tools/pack-models.py` make this folder from the originals listed in `tools/models.json`. The light picture, and anything not loaded yet, uses the plainer ones drawn in `props.js` |
 | `tools/` | Scripts that made the two folders above. The game doesn't need them |
 | `props.js` | Models of everything that moves: cargo, people, animals, ships and the wheelhouse |
 | `figures.js` | Close-up models of the people and the animals, for the full-detail picture |
@@ -110,6 +111,7 @@ Place names are in `world.js` (`LIGHTS` and `PLACES`), on the chart in `chart.js
 - **Piano music and carols:** Satie, Debussy, Fauré, Brahms, Mendelssohn Op. 30 No. 6, Joplin and the carols, from scores in the Mutopia Project (mutopiaproject.org) that their engravers gave to the public domain. Mendelssohn's Op. 19 No. 6 was engraved by Ryan Prince, CC BY 4.0, and converted to notes here.
 - **Fiddle tunes:** from *Ryan's Mammoth Collection* (Boston, 1883), with a piano part added.
 - **Photographed surfaces:** from Poly Haven (polyhaven.com), CC0. The file names in `materials/` are the names they have there.
+- **Real models:** also from Poly Haven, CC0, made lighter for the game. `tools/models.json` lists the names they have there.
 - **Fonts:** Old Standard TT, Sofia Sans Semi Condensed and Kalam (SIL Open Font License), loaded from Google Fonts.
 
 The islands, people and lights are invented. Don't navigate by them.
