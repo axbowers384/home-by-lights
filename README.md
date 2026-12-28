@@ -79,6 +79,8 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `radio.js`, `songs.js`, `chant.js` | The radio, the notes it plays, and what's sung on the Chapel station |
 | `sound.js` | Sea, wind, rain, hull, engine, foghorn and harbour bells |
 | `fine.js`, `water.js`, `models.js` | The full-detail picture |
+| `materials.js`, `materials/`, `light/` | Photographs of wood, stone, slate, metal, rock and snow for the full-detail picture, and the wheelhouse's light, worked out ahead of time. If they can't be loaded, the game draws its own patterns |
+| `tools/` | Scripts that made the two folders above. The game doesn't need them |
 | `props.js` | Models of everything that moves: cargo, people, animals, ships and the wheelhouse |
 | `figures.js` | Close-up models of the people and the animals, for the full-detail picture |
 | `life.js` | Where those things are: the other boats and their lights, your deck, the landings |
@@ -102,6 +104,7 @@ Place names are in `world.js` (`LIGHTS` and `PLACES`), on the chart in `chart.js
 - **Star positions:** from Olaf Frohn's d3-celestial data (BSD 3-Clause). The licence is in `sky.js`.
 - **Piano music and carols:** Satie, Debussy, Fauré, Brahms, Mendelssohn Op. 30 No. 6, Joplin and the carols, from scores in the Mutopia Project (mutopiaproject.org) that their engravers gave to the public domain. Mendelssohn's Op. 19 No. 6 was engraved by Ryan Prince, CC BY 4.0, and converted to notes here.
 - **Fiddle tunes:** from *Ryan's Mammoth Collection* (Boston, 1883), with a piano part added.
+- **Photographed surfaces:** from Poly Haven (polyhaven.com), CC0. The file names in `materials/` are the names they have there.
 - **Fonts:** Old Standard TT, Sofia Sans Semi Condensed and Kalam (SIL Open Font License), loaded from Google Fonts.
 
 The islands, people and lights are invented. Don't navigate by them.
