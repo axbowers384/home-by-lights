@@ -3,13 +3,13 @@
    Directions are (east, north, up); distances in the shaders are metres from the camera. */
 (function () {
 'use strict';
-const { W, H, STEP, NX, NY, M, D2R, E, LIGHTS, PLACES, elevAt, fineAt, fbm, dock, hash } = window.World, { mul, unit, eqMatrix, moonDir, sunDir, moonLight, daylight } = window.Sea, { HELM, TALL } = window.Models, AIR = window.Air.GLSL, KEEP = '\n#define KEEP(c,a) vec4(c,a)\n';
+const { W, H, STEP, NX, NY, M, D2R, E, LIGHTS, PLACES, elevAt, fineAt, fbm, dock, hash } = window.World, { mul, unit, eqMatrix, moonDir, sunDir, moonLight, daylight } = window.Sea, { HELM, TALL } = window.Models, AIR = window.Air.GLSL, MAT = window.Materials, KEEP = '\n#define KEEP(c,a) vec4(c,a)\n';
 const SEA = 0.6;                                               // overall height of the waves
 const COLOUR = { W: [1, .86, .62], R: [1, .055, .025], G: [.04, 1, .42] };
 
 /* ================= shaders ================= */
 const COMMON = `#version 300 es
-precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow;
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow; precision mediump sampler3D;
 #define PI 3.14159265
 #define TAU 6.2831853
 uniform vec3 uF, uR, uU, uCam, uMoon, uSun; uniform vec2 uTan, uRes; uniform float uTime, uVis, uDusk, uDay, uLit, uAur, uFrost;
@@ -127,7 +127,7 @@ float crack=0.;
 float rock(vec2 u){ vec2 w=u+.030*vec2(fb(u,5.),fb(u+.4,5.)); vec2 a=split(w,5.), b=split(w+.013*a.x,13.), c=split(w+.007*b.x,34.); crack=smoothstep(.0,.10,a.y)*(.35+.65*smoothstep(.0,.13,b.y))*(.55+.45*smoothstep(0.,.2,c.y)); return a.x*.50+b.x*.24+c.x*.10+fb(u,24.)*.16-.10*(1.-crack); }
 void main(){ vec2 u=v*.5+.5; float e=1./${GRAIN}.; if(uStage<.5){ float h=land(u); vec2 g=vec2(land(u+vec2(e,0)),land(u+vec2(0,e)))-h; o=vec4(h,clamp(g/e/18.+.5,0.,1.),fb(u+.17,5.)); } else { float gx=rock(u+vec2(e,0)), gy=rock(u+vec2(0,e)), h=rock(u); o=vec4(h*.75+.12,clamp((vec2(gx,gy)-h)/e/44.+.5,0.,1.),crack); } }`;
 const LAND_FS = COMMON + LIGHT + `
-in vec3 vp, vn_, vw; in float vh; out vec4 o; uniform vec4 uCut[8]; uniform int uNCut; uniform float uBase; uniform sampler2D uGrain, uRock;
+in vec3 vp, vn_, vw; in float vh; out vec4 o; uniform vec4 uCut[8]; uniform int uNCut; uniform float uBase; uniform sampler2D uGrain, uRock;${MAT.GLSL}
 void main(){
   if(vh<-.6) discard; if(uBase>.5) for(int i=0;i<uNCut;i++) if(all(lessThan(abs(vw.xy-uCut[i].xy),uCut[i].zz))) discard;
   float d=length(vp), near=exp(-d/420.); vec2 w=vw.xy; vec3 n0=normalize(vn_); float h=vw.z;
@@ -145,16 +145,16 @@ void main(){
       if(m.x>0.){ vec4 X=textureGrad(uRock,p.yz,dx.yz,dy.yz); H+=wt*m.x*X.r; K+=wt*m.x*X.a; G.yz+=am*m.x*(X.gb-.5); }
       if(m.y>0.){ vec4 Y=textureGrad(uRock,p.xz+.4,dx.xz,dy.xz); H+=wt*m.y*Y.r; K+=wt*m.y*Y.a; G.xz+=am*m.y*(Y.gb-.5); }
       if(m.z>0.){ vec4 Z=textureGrad(uRock,p.xy+.7,dx.xy,dy.xy); H+=wt*m.z*Z.r; K+=wt*m.z*Z.a; G.xy+=am*m.z*(Z.gb-.5); } }
-    H/=W; K/=W; G-=n1*dot(G,n1); vec3 nr=normalize(n1-G*1.15); n=normalize(mix(n,nr,rs)); cav=mix(1.,(.30+.70*K)*(.45+1.1*H),rs);
-    float bed=.5+.5*sin(q.z*.55+(w.x*.021+w.y*.013)+b.r*5.); vec3 r0=mix(vec3(.052,.053,.058),vec3(.150,.140,.124),clamp(H*1.1+bed*.35-.25,0.,1.)); r0=mix(r0,vec3(.150,.135,.075),smoothstep(.56,.72,e.a)*smoothstep(.5,.65,c.a)*.55*near); col=r0; }
-  vec3 grass=mix(vec3(.040,.045,.022),vec3(.105,.088,.044),smoothstep(.35,.65,c.a)), heath=mix(vec3(.040,.030,.024),vec3(.062,.040,.034),e.a); grass=mix(grass,heath,smoothstep(.46,.60,b.a+(c.r-.5)*.2)); grass*=.55+.9*mix(.5,e.r,.35+.65*near);
-  vec3 shingle=mix(vec3(.070,.067,.062),vec3(.165,.155,.138),mix(.5,e.r,near))*(.7+.6*c.a); vec3 soil=mix(grass,shingle,shore); col=mix(soil,col*cav,rs);
+    H/=W; K/=W; vec3 ph=vec3(1.); if(uMats>.5){ ph=vec3(0.); for(int i=0;i<2;i++){ if(i==1&&near<.10) continue; float L=i==0?19.:4.3, wt=near<.10?1.:i==0?.55:.45; vec3 p=vw/L, dx=gx/L, dy=gy/L; vec3 t=vec3(0.); if(m.x>0.) t+=m.x*shot(6.,p.yz,dx.yz,dy.yz); if(m.y>0.) t+=m.y*shot(6.,p.xz+.4,dx.xz,dy.xz); if(m.z>0.) t+=m.z*shot(6.,p.xy+.7,dx.xy,dy.xy); ph+=wt*t; } ph=grey(ph,.35)*1.05; } G-=n1*dot(G,n1); vec3 nr=normalize(n1-G*1.15); n=normalize(mix(n,nr,rs)); cav=mix(1.,(.30+.70*K)*(.45+1.1*H),rs);
+    float bed=.5+.5*sin(q.z*.55+(w.x*.021+w.y*.013)+b.r*5.); vec3 r0=mix(vec3(.052,.053,.058),vec3(.150,.140,.124),clamp(H*1.1+bed*.35-.25,0.,1.)); r0=mix(r0,vec3(.150,.135,.075),smoothstep(.56,.72,e.a)*smoothstep(.5,.65,c.a)*.55*near); col=r0*ph; }
+  vec3 grass=mix(vec3(.040,.045,.022),vec3(.105,.088,.044),smoothstep(.35,.65,c.a)), heath=mix(vec3(.040,.030,.024),vec3(.062,.040,.034),e.a); grass=mix(grass,heath,smoothstep(.46,.60,b.a+(c.r-.5)*.2)); grass*=.55+.9*mix(.5,e.r,.35+.65*near); if(uMats>.5){ grass*=mix(vec3(1.),grey(shot(8.,w/13.,gx.xy/13.,gy.xy/13.)*.5+shot(8.,w.yx/3.7,gx.yx/3.7,gy.yx/3.7)*.5,.5),.9); }
+  vec3 shingle=mix(vec3(.070,.067,.062),vec3(.165,.155,.138),mix(.5,e.r,near))*(.7+.6*c.a); if(uMats>.5) shingle*=grey(shot(9.,w/2.6,gx.xy/2.6,gy.xy/2.6),.6); vec3 soil=mix(grass,shingle,shore); col=mix(soil,col*cav,rs);
   /* where the tide has been: black weed, then a pale band, then the splash line */
   float tide=h+(c.a-.5)*1.1+(e.r-.5)*.5, wet=1.-smoothstep(1.0,1.9,tide); col=mix(col,col*1.35+.012,smoothstep(1.6,2.1,tide)*smoothstep(3.0,2.3,tide)*rs); col=mix(col,mix(col*.42,vec3(.020,.021,.010),smoothstep(.42,.60,e.a+.12)*.8),wet);
   /* snow lies in the hollows and on ledges, and blows off the ridges and the steep */
   float up=smoothstep(95.,200.,h+130.*(a.a-.5)+60.*(b.a-.5)), fall=max(up*1.15,uFrost*smoothstep(1.9,5.5,h+(c.a-.5)*3.)*1.45), lie=n.z*.35+n1.z*.65;
   float deep=fall+(.42-a.r)*.60*low+(.36-b.r)*.95+(.45-c.r)*.42+(.45-e.r)*.26*near-smoothstep(.10,.42,1.-lie)*1.55-rs*.22; float snow=smoothstep(.14,.40,deep)*step(.001,fall), thick=smoothstep(.40,.95,deep);
-  n=normalize(mix(n,normalize(mix(n1,n,.38)),snow*thick)); cav=mix(cav,1.,snow*.7); col=mix(col,vec3(.46,.512,.58)*(.86+.18*c.a),snow*(.80+.20*thick));
+  n=normalize(mix(n,normalize(mix(n1,n,.38)),snow*thick)); cav=mix(cav,1.,snow*.7); col=mix(col,vec3(.46,.512,.58)*(.86+.18*c.a)*(uMats>.5?mix(vec3(1.),grey(shot(10.,w/3.3,gx.xy/3.3,gy.xy/3.3),0.),near):vec3(1.)),snow*(.80+.20*thick));
   float sh=texture(uShade,mapUV(w)).r, l=max(dot(n,uMoon),0.)*sh, open_=mix(1.,.55+.75*clamp(b.r*.5+c.r*.5,0.,1.),.8); vec3 v=-vp/d, hv=normalize(v+uMoon);
   vec3 c0=col*(uLit*vec3(.86,.93,1.)*l*.66+ambient(n)*(1.05+1.5*(1.-uLit))*open_*mix(cav,1.,.4)+beams(vp,n)*1.4+lantern(vp,n)+village(vp,n)*(.75+.5*c.r));
   c0+=uLit*vec3(.8,.9,1.)*sh*(wet*.07*pow(max(dot(n,hv),0.),40.)+snow*.07*pow(max(dot(n,hv),0.),24.)+snow*near*.5*step(.985,h21(floor(w*7.)))*pow(max(dot(n,hv),0.),6.));
@@ -166,13 +166,25 @@ in vec3 p, n, c, t; uniform mat3 uRot; uniform vec3 uOrg; uniform float uFlip; u
 void main(){ vec3 l=(uL*vec4(p,1.)).xyz, q=uRot*l+uOrg; vl=l; vo=p; vn_=uRot*(mat3(uL)*n); vc=c; vt=t; vs_=uSM*vec4(l,1.); float d=length(q.xy); vh=q.z+uCam.z-drop(d); vp=vec3(q.xy,vh-uCam.z); q.z=uFlip*vh-uCam.z; gl_Position=proj(q); }`;
 const SOLID_FS = COMMON + LIGHT + `
 in vec3 vp, vn_, vc, vt, vl, vo; in float vh; in vec4 vs_; out vec4 o; uniform float uHours, uIn; uniform vec3 uLampP, uDial; uniform float uFlip, uOn[${LIGHTS.length}]; uniform vec3 uHue[${LIGHTS.length}], uLamp; uniform float uBoat; uniform sampler2DShadow uSMap; uniform sampler2D uEnv; uniform mat3 uRot; uniform vec4 uSide; uniform sampler2D uGrain, uRock;
-${window.Props.CARD_GLSL}vec3 env(vec3 r,float l){ r.z=abs(r.z); return textureLod(uEnv,r.xy/(1.+r.z)*.5+.5,l).rgb; }
+${window.Props.CARD_GLSL}${MAT.GLSL}${MAT.ROOM_GLSL}
+vec3 env(vec3 r,float l){ r.z=abs(r.z); return textureLod(uEnv,r.xy/(1.+r.z)*.5+.5,l).rgb; }
 /* tilt the surface by a height map h, in metres, without needing to know how it was laid on */
 vec3 bumpN(vec3 n,float h,float k){ vec3 a=dFdx(vp), b=dFdy(vp), r1=cross(b,n), r2=cross(n,a); float det=dot(a,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*k; g*=min(1.,1.2*abs(det)/max(length(g),1e-12)); return normalize(abs(det)*n-g); }
+/* how a surface shines, from how rough the photograph says it is: 0 is glass, 1 is chalk */
+void shine(float r,out float sp,out float gl,out float lodr){ r=clamp(r,.05,1.); sp=mix(1.25,.07,smoothstep(.12,.92,r)); gl=exp2(mix(9.,2.6,r)); lodr=.6+4.6*r; }
 void main(){
+  bool pic=uMats>.5; vec3 px=dFdx(vp), py=dFdy(vp); vec2 ux=dFdx(vt.xy), uy=dFdy(vt.xy); float metal=0.;
   if(uBoat<.5&&vh<-1.) discard; int m=int(vt.z+.5); if(m==5&&vt.z<5.39&&uHours>21.+4.2*((vt.z-5.)/.8+.5)) m=6; vec3 n=normalize(vn_), v=-normalize(vp); float dist=length(vp); if(dot(n,v)<0.) n=-n; vec2 u=vt.xy; vec3 col=vc, em=vec3(0); float gl=22., sp=.10, near=exp(-dist/160.), lodr=4., soft=0., sheen=0., shy=1.; vec3 n0=n;
-  if(m==0){ float s=fb3(vec2(u.x*1.7,u.y*.35))*.6+vn(u*7.)*.4*near; col*=.80+.34*s; col=mix(col,col*vec3(.62,.52,.40),smoothstep(.62,.80,fb3(vec2(u.x*2.3,u.y*.22)))*.45*(1.-uBoat)); sp=.16; gl=50.; }
+  if(m==0&&pic){ vec2 q=u/1.3; vec3 t=shot(7.,q,ux/1.3,uy/1.3); col*=mix(vec3(1.),grey(t,0.),.75); float s=fb3(vec2(u.x*1.7,u.y*.35)); col*=.86+.22*s; float r=lean(7.,q,ux/1.3,uy/1.3,px,py,.8*near,n); shine(r*.9,sp,gl,lodr); sp*=.8; }
+  else if(m==0){ float s=fb3(vec2(u.x*1.7,u.y*.35))*.6+vn(u*7.)*.4*near; col*=.80+.34*s; col=mix(col,col*vec3(.62,.52,.40),smoothstep(.62,.80,fb3(vec2(u.x*2.3,u.y*.22)))*.45*(1.-uBoat)); sp=.16; gl=50.; }
   else if(m==1||m==8||m==27){ float w=m==1?.16:m==27?.40:.115, k=u.y/w, pl=floor(k), f=fract(k), ph=h21(vec2(pl+floor(vc.r*97.),3.+floor(u.x/2.7+h21(vec2(pl,9.))))), y=f*w, fw=length(fwidth(u))+1e-6, fine_=smoothstep(.0024,.0008,fw), mid=smoothstep(.0085,.0022,fw);
+    if(pic){ /* the grain is a photograph, moved along for every board so that no two match. Weathered softwood out on the docks, varnish aboard */
+      bool raw=m==1; float L=raw?1.:0., Z=raw?1.25:.80, side=min(f,1.-f)*w, seam=1.-smoothstep(.0008,.0034+fw,side); vec2 q=(raw?u.yx:u)/Z+vec2(ph*7.3,fract(ph*13.7)*3.), gx=(raw?ux.yx:ux)/Z, gy=(raw?uy.yx:uy)/Z; vec3 t=shot(L,q,gx,gy);
+      if(raw) col=mix(col,vec3(dot(col,vec3(.36))),.55)*.86; col*=(.74+.50*ph)*mix(vec3(1.),grey(t,raw?.6:.85),raw?1.15:1.05); float r=lean(L,q,gx,gy,px,py,raw?1.25:.9,n);
+      float worn=smoothstep(.50,.78,fb3(u*vec2(1.7,6.)+ph*9.)); r=raw?.55+.45*r:mix(.30+.36*r,.80,worn*.7); col=mix(col,vec3(dot(col,vec3(.36)))*1.15,worn*(raw?.25:.35)); shine(r,sp,gl,lodr);
+      col*=mix(1.,.12,seam*clamp(near*1.6,0.,1.)); n=bumpN(n,-.0024*(1.-smoothstep(.0,.0060,side))*mid,near);
+      if(raw){ vec2 nq=vec2((fract(u.x/.42)-.5)*.42,(abs(f-.5)-.30)*w); float nr=length(nq); col=mix(col,vec3(.055,.038,.028),smoothstep(.0052,.0036,nr)*near); col*=1.-.45*smoothstep(.030,.004,length(nq*vec2(.35,1.)))*near; } }
+    else {
     /* a board sawn from a log: rings cut on the slant, fibres, pores, and now and then a knot */
     float cx=w*(.5+1.1*(ph-.5)), wob=vn(vec2(u.x*1.3+ph*40.,pl*7.)), R=sqrt(sq(y-cx)+sq(.010+.050*wob))+.0035*vn(vec2(u.x*5.+ph*11.,y*70.)); vec2 kq=vec2((fract(u.x/1.1+ph*7.)-.5)*1.1,y-w*(.25+.5*fract(ph*13.))); float kr=length(kq*vec2(.55,1.)), kn=step(.60,fract(ph*29.+floor(u.x/1.1+ph*7.)*.37)); R=mix(R,kr*.8,kn*smoothstep(.040,.010,kr));
     float ring=.5+.5*sin(R*(430.+380.*wob)+ph*20.); ring=mix(.5,ring*ring,mid); float fib=vn(vec2(u.x*9.+ph*9.,y*620.)), pore=smoothstep(.74,.86,vn(vec2(u.x*11.+ph*5.,y*1050.)))*fine_, broad=vn(vec2(u.x*.9+ph*31.,y*16.+ph*17.));
@@ -180,7 +192,9 @@ void main(){
     float gap=min(f,1.-f)*w, seam=1.-smoothstep(.0010,.0040+fw,gap); col*=mix(1.,.22,seam*clamp(near*1.6,0.,1.)); float ht=(-.00005*ring-.00012*fib*fine_-.00010*pore)*mid-.0022*(1.-smoothstep(.0,.0065,gap))*mid;
     if(m==1){ float nr=length(vec2((fract(u.x/.42)-.5)*.42,(abs(f-.5)-.30)*w)); col=mix(col,vec3(.10,.07,.05),smoothstep(.0050,.0030,nr)*near*.8); col*=1.-.35*smoothstep(.022,.004,nr)*near; }
     float worn=smoothstep(.50,.74,fb3(u*vec2(2.2,9.)+ph*9.)); if(m!=1){ col=mix(col,mix(col*1.10,vec3(dot(col,vec3(.33)))*1.15,.45),worn*.55); sp=.62*(1.-.6*worn)*(1.-.5*pore); gl=mix(95.,24.,worn); lodr=mix(2.6,4.2,worn); } else { col=mix(col,vec3(dot(col,vec3(.33))),.22+.25*worn); sp=.10; gl=14.; }
-    n=bumpN(n,ht,near); }
+    n=bumpN(n,ht,near); } }
+  else if((m==2||m==12)&&pic){ float Z=m==2?2.3:2.0, L=m==2?2.:6.; vec2 q=u/Z+(m==12?vc.xy*9.:vec2(0.)); vec3 t=shot(L,q,ux/Z,uy/Z); float big=vn(u*.33+3.); col*=grey(t,.55)*(.72+.5*big); float r=lean(L,q,ux/Z,uy/Z,px,py,1.35,n); shine(r+.12,sp,gl,lodr);
+    if(uBoat<.5){ float tide=vh+(vn(u*2.1)-.5)*.9, wd=1.-smoothstep(1.0,1.7,tide); col=mix(col,mix(col*.40,vec3(.018,.023,.009),smoothstep(.30,.62,fb3(u*3.))),wd); shine(mix(r+.12,.22,wd),sp,gl,lodr); } }
   else if(m==2||m==12){ float far_=exp(-dist/300.); vec2 q=u; float joint=1., k=.5;
     if(m==2){ /* courses of uneven height, stones of uneven length, and here and there two courses in one */
       float y=u.y/.40+.35*vn(vec2(u.x*.35,floor(u.y/3.2)*7.)), r=floor(y), len=.62+.75*h21(vec2(r,3.)), x=u.x/len+h21(vec2(r,1.))*9., i=floor(x); float wob=(vn(u*5.)-.5)*.10; vec2 f=vec2(fract(x)*len,fract(y)*.40), ed=min(f,vec2(len,.40)-f)+wob*.25; joint=smoothstep(.004,.032,min(ed.x,ed.y)); k=h21(vec2(i,r)); q=u+vec2(k*7.,r*.37); }
@@ -189,18 +203,22 @@ void main(){
     col*=mix(1.,(.55+.75*k)*mix(.38,1.,joint)*(.55+.80*t1.r),far_)*(.72+.5*t2.a); col=mix(col,col*vec3(1.12,.98,.80),fract(k*17.)*.6*far_); n=normalize(n+far_*(.16*T+.55*vec3(t1.g-.5,t1.b-.5,t2.g-.5))); sp=.07;
     /* weed and wet up to the tide mark, on anything standing in the sea */
     if(uBoat<.5){ float tide=vh+(t2.a-.5)*.9, wd=1.-smoothstep(1.0,1.7,tide); col=mix(col,mix(col*.45,vec3(.020,.024,.010),smoothstep(.35,.6,t2.r)),wd); sp+=wd*.4; gl=mix(gl,60.,wd); } }
+  else if(m==30&&pic){ const float Z=3.1; vec2 q=u/Z+vc.xy*5.; vec3 t=shot(3.,q,ux/Z,uy/Z); float foot=u.y-3.; col*=mix(vec3(1.),grey(t,.6),.85)*(.80+.3*fb3(vec2(u.x*1.6,u.y*.10))); col=mix(col,vec3(.075,.085,.050),.75*exp(-max(foot,0.)*1.7)*smoothstep(.25,.7,fb3(u*1.7)+.15)); float r=lean(3.,q,ux/Z,uy/Z,px,py,1.5,n); shine(r+.1,sp,gl,lodr); }
   else if(m==30){ /* limewash over rubble: lumpy, streaked below the eaves, green and damp at the foot, worn through in patches */
     float far_=exp(-dist/300.); vec4 t1=texture(uRock,u/3.1), t2=texture(uGrain,u/4.3), t3=texture(uGrain,vec2(u.x*1.6,u.y*.10)+.2); float foot=u.y-3., bare=smoothstep(.60,.74,t2.a+.14*exp(-foot*1.4)+.06*t1.r);
     col*=.70+.34*t2.a+.12*t3.a; col*=mix(1.,.62+.45*t3.r,.55); col=mix(col,vec3(.20,.18,.155)*(.4+.9*t1.r),bare*.85); col=mix(col,vec3(.085,.095,.060),.72*exp(-max(foot,0.)*2.1)*smoothstep(.2,.7,t2.r+.25)); n=normalize(n+far_*(.30+.4*bare)*vec3(t1.g-.5,t1.b-.5,t2.g-.5)); sp=.04; }
-  else if(m==3){ float r=u.y/.24, q=u.x/.30+.5*mod(floor(r),2.), k=h21(vec2(floor(q),floor(r))), far_=exp(-dist/180.); col*=mix(1.,(.62+.8*k)*mix(.45,1.,smoothstep(.0,.16,fract(r)))*mix(.6,1.,smoothstep(0.,.07,min(fract(q),1.-fract(q)))),far_); n=normalize(n+far_*.10*vec3(k-.5,fract(k*5.)-.5,0.)); sp=.34; gl=34.;
+  else if(m==3){ if(pic){ const float Z=3.0; vec2 Q=u/Z+vc.yz*7.; col*=grey(shot(4.,Q,ux/Z,uy/Z),.4)*1.05; float R=lean(4.,Q,ux/Z,uy/Z,px,py,1.4,n); shine(R*.62,sp,gl,lodr); } else { float r=u.y/.24, q=u.x/.30+.5*mod(floor(r),2.), k=h21(vec2(floor(q),floor(r))), far_=exp(-dist/180.); col*=mix(1.,(.62+.8*k)*mix(.45,1.,smoothstep(.0,.16,fract(r)))*mix(.6,1.,smoothstep(0.,.07,min(fract(q),1.-fract(q)))),far_); n=normalize(n+far_*.10*vec3(k-.5,fract(k*5.)-.5,0.)); sp=.34; gl=34.; }
     /* snow on the roof: thick at the eaves, thin near the ridge, sliding off in patches, with an uneven edge */
     vec4 t1=texture(uGrain,u/9.+vc.xy), t2=texture(uGrain,u/2.3); float dp=uFrost*1.5+(.46-t1.r)*.75+(t1.a-.5)*1.1+(.45-t2.r)*.22-u.y*.035, sn=smoothstep(.12,.34,dp)*step(.02,uFrost); col=mix(col,vec3(.47,.522,.59)*(.88+.18*t1.a),sn); n=normalize(mix(n,n0,sn)-sn*.10*vec3(t1.gb-.5,0.)); sp*=1.-.9*sn; }
   else if(m==33){ /* a buoy: chalky old paint with rust run down it, weed and wet where the water laps, .2 up from its own zero */
     float a=atan(vo.y,vo.x), run=vn(vec2(a*11.,vo.z*.7))*vn(vec2(a*31.,vo.z*1.3)), h=vo.z-.2+(vn(vec2(a*9.,uTime*.55))-.5)*.10+(vn(vec2(a*26.,3.))-.5)*.05; col*=.74+.34*fb3(vec2(a*3.,vo.z*2.6)); col=mix(col,vec3(.10,.045,.02),smoothstep(.34,.62,run)*.45*near);
     float wd=1.-smoothstep(.03,.12,h), weed=1.-smoothstep(-.03,.05,h+(vn(vec2(a*40.,vo.z*9.))-.5)*.10); col*=mix(1.,.42,wd); col=mix(col,vec3(.016,.022,.010),weed*.85); sp=mix(.14,1.3,wd); gl=mix(26.,140.,wd); lodr=mix(4.,2.,wd); shy=.38; }
+  else if(m==4&&pic){ const float Z=.62; vec2 q=u/Z+vo.xy*.01; vec3 t=shot(5.,q,ux/Z,uy/Z); float r=lean(5.,q,ux/Z,uy/Z,px,py,.55,n), lum=dot(vc,vec3(.333)), old_=smoothstep(.45,.75,r); metal=mix(.95,.35,old_); col*=mix(vec3(1.),grey(t,.5),.55); col=mix(col,vec3(.085,.040,.018),old_*.55*step(lum,.2)); shine(lum>.2?r*.42:r*.85,sp,gl,lodr); }
   else if(m==4){ sp=.9; gl=60.; col*=.6+.7*vn(u*30.); }
   else if(m==5){ vec2 g=u; float fr=step(.07,g.x)*step(g.x,.93)*step(.05,g.y)*step(g.y,.95), bar=smoothstep(.018,.034,abs(g.x-.5))*smoothstep(.016,.030,abs(fract(g.y*2.)-.5)*.5+(.0)); bar=smoothstep(.018,.034,abs(g.x-.5))*smoothstep(.014,.026,abs(g.y-.5)); float cu=smoothstep(.30,.44,abs(g.x-.5)), room=.62+.5*vn(g*vec2(5.,4.)+vc.xy*9.)-.35*smoothstep(.55,1.,g.y)*vn(g*9.); em=vc*fr*bar*room*mix(1.,.55,cu)*1.05; col=vec3(.45)*(1.-fr*bar); }
   else if(m==6||m==14){ float fz=pow(1.-max(dot(n,v),0.),3.); if(m==14&&fz<.25) discard; em=env(reflect(-v,n),1.)*(.10+.9*fz); col=vc*.3; sp=1.; gl=300.; }
+  else if(m==7&&pic){ /* laid rope: three strands wound round each other, and the yarns in each */
+    float a=u.x*38.+u.y*56., h=abs(sin(a*1.5708)), y=.5+.5*sin((u.x*2.1-u.y*1.3)*900.), fw=length(ux)+length(uy), k1=smoothstep(.022,.006,fw), k2=smoothstep(.0024,.0008,fw); col*=mix(.80,.34+.72*sqrt(h),k1)*(1.-.22*y*k2)*(.82+.36*vn(u*vec2(9.,30.))); n=bumpN(n,.0042*sqrt(h)*k1+.0003*y*k2,near); sp=.05; gl=7.; }
   else if(m==7){ float s=sin((u.x*150.+u.y*90.)); col*=.72+.4*s*near; sp=.03; }
   else if(m==9){ int i=int(vc.r+.5); float ring=.65+.35*sin(vl.z*46.); em=uHue[i]*uOn[i]*(9.*ring+4.)+env(reflect(-v,n),2.)*.35; col=vec3(.02); }
   else if(m==10){ em=vc*1.25; col=vec3(0); }
@@ -231,14 +249,15 @@ void main(){
     /* how far off is whatever's in the way? The further, the softer the edge */
     for(int i=0;i<4;i++){ float a=float(i)*2.4, r=sqrt((float(i)+.5)/4.)*.0075; vec2 k=vec2(cos(a),sin(a))*r; k=vec2(k.x*cs.x-k.y*cs.y,k.x*cs.y+k.y*cs.x); bk+=1.-texture(uSMap,vec3(q.xy+k,q.z-.020)); bn+=1.; }
     float wide=mix(.0011,.0058,bk/bn); for(int i=0;i<8;i++){ float a=float(i)*2.39996, r=sqrt((float(i)+.5)/8.)*wide; vec2 k=vec2(cos(a),sin(a))*r; k=vec2(k.x*cs.x-k.y*cs.y,k.x*cs.y+k.y*cs.x); s+=texture(uSMap,vec3(q.xy+k,q.z-.0022-wide*.18)); } s/=8.; } sh=s; sh*=texture(uShade,mapUV(uCam.xy)).r; if(inn<.5&&(m<19||m==23||m==25)) col=mix(col,vec3(.74,.79,.85),uFrost*smoothstep(.72,.96,n.z)*smoothstep(.42,.66,fb3(vl.xy*2.6)+.25*uFrost)*.9); }
-  vec3 hv=normalize(v+uMoon); float l=max((dot(n,uMoon)+soft)/(1.+soft),0.)*sh, F=.04+.96*pow(1.-max(dot(n,v),0.),5.);
+  vec3 hv=normalize(v+uMoon); float l=max((dot(n,uMoon)+soft)/(1.+soft),0.)*sh, fr=pow(1.-max(dot(n,v),0.),5.); vec3 F0=mix(vec3(.04),min(col*1.7,vec3(.95)),metal), F=F0+(1.-F0)*fr, tint=mix(vec3(1.),min(F0*2.2,vec3(1.)),metal); col*=1.-.80*metal; vec3 room=vec3(1.,.28,0.), rl=transpose(uRot)*n; bool lit3=uLit3>.5&&inn>.5; if(lit3) room=roomAt(vl,rl);
   float rim=pow(1.-max(dot(n,v),0.),3.);
-  vec3 c=col*(uLit*vec3(.86,.93,1.)*l*.62+ambient(n)*(1.-.72*inn)+beams(vp,n)*1.4*(1.-inn)+lantern(vp,n)*shy*(1.-inn)+(uBoat>.5?vec3(0):village(vp,n)*.8));
-  c+=uLit*vec3(1.,.96,.88)*sh*sp*pow(max(dot(n,hv),0.),gl)*(.35+gl*.012)*.35+env(reflect(-v,n),lodr)*F*sp*1.3*(1.-.85*inn);
+  vec3 c=col*(uLit*vec3(.86,.93,1.)*l*.62+ambient(n)*mix(1.,room.g,inn)+beams(vp,n)*1.4*(1.-inn)+lantern(vp,n)*shy*(1.-inn)+(uBoat>.5?vec3(0):village(vp,n)*.8));
+  c+=tint*uLit*vec3(1.,.96,.88)*sh*sp*pow(max(dot(n,hv),0.),gl)*(.35+gl*.012)*.35+env(reflect(-v,n),lodr)*F*sp*1.3*(1.-.85*inn);
   if(sheen>0.) c+=(col*.7+vec3(.035))*sheen*rim*(uLit*vec3(.86,.93,1.)*(.25+.75*sh)*(.35+.65*max(dot(-v,uMoon),0.))*.55+ambient(n)*1.5)*(1.-.8*inn);
   if(uBoat>.5){
     /* the chart lamp, low down and aft, and the sidelights */
-    vec3 L=uLampP-vl; float q=dot(L,L); vec3 ln=normalize(L)*transpose(uRot), rn=n; vec3 Lw=uRot*normalize(L); float wl=max(dot(rn,Lw),0.); c+=col*uLamp*wl*.62/(q+.18)+uLamp*sp*pow(max(dot(rn,normalize(Lw+v)),0.),gl)*.5/(q+.4);
+    vec3 L=uLampP-vl; float q=dot(L,L); vec3 ln=normalize(L)*transpose(uRot), rn=n; vec3 Lw=uRot*normalize(L); float wl=max(dot(rn,Lw),0.); c+=col*uLamp*wl*.62*room.r/(q+.18)+tint*uLamp*sp*room.r*pow(max(dot(rn,normalize(Lw+v)),0.),gl)*(.35+gl*.006)*.5/(q+.4);
+    if(lit3){ c+=col*uLamp*room.b*.40; /* what shiny things see of the lit room round them */ vec3 rr=transpose(uRot)*reflect(-v,n), far3=roomAt(clamp(vl+rr*.55,vec3(-.88,-3.05,1.1),vec3(.88,-1.30,2.92)),vec3(0.)); c+=F*sp*uLamp*vec3(.62,.40,.24)*(far3.b*.9+far3.r*.10); }
     for(int i=0;i<2;i++){ float s=i==0?-1.:1.; vec3 S=vec3(s*uSide.x,uSide.y,uSide.z)-vl; float r=dot(S,S); c+=col*(i==0?vec3(1.,.05,.02):vec3(.02,.9,.32))*uSide.w*(.25+.75*max(dot(rn,uRot*normalize(S)),0.))*.050/(r+.035)*step(-.12,s*vl.x)*(1.-inn); if(wetb>.02) c+=(i==0?vec3(1.,.05,.02):vec3(.02,.9,.32))*uSide.w*wetb*pow(max(dot(rn,normalize(uRot*normalize(S)+v)),0.),60.)*.10/(r+.12)*(1.-inn); }
     { vec3 R=vec3(.545,-1.47,2.15)-vl; float r=dot(R,R); c+=col*vec3(1.,.55,.18)*uDial.y*inn*.010/(r+.012); }
   }
@@ -467,7 +486,8 @@ function create(canvas, sky, water) {
   const unitOf = {}; let units = 0;
   const bind = (name, target, t) => { if (!(name in unitOf)) unitOf[name] = units++; gl.activeTexture(gl.TEXTURE0 + unitOf[name]); gl.bindTexture(target, t); };
   function put(u, o) { for (const k in o) { const q = u[k]; if (!q) continue; const [l, t] = q, v = o[k]; switch (t) { case gl.FLOAT: v.length === undefined ? gl.uniform1f(l, v) : gl.uniform1fv(l, v); break; case gl.INT: v.length === undefined ? gl.uniform1i(l, v) : gl.uniform1iv(l, v); break; case gl.FLOAT_VEC2: gl.uniform2fv(l, v); break; case gl.FLOAT_VEC3: gl.uniform3fv(l, v); break; case gl.FLOAT_VEC4: gl.uniform4fv(l, v); break; case gl.FLOAT_MAT3: gl.uniformMatrix3fv(l, false, v); break; case gl.FLOAT_MAT4: gl.uniformMatrix4fv(l, false, v); break; } } }
-  const SAMPLERS = new Set([gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW]); for (const k in P) { gl.useProgram(P[k].p); for (const n in P[k].u) if (SAMPLERS.has(P[k].u[n][1])) { if (!(n in unitOf)) unitOf[n] = units++; gl.uniform1i(P[k].u[n][0], unitOf[n]); } }
+  const SAMPLERS = new Set([gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_3D]); for (const k in P) { gl.useProgram(P[k].p); for (const n in P[k].u) if (SAMPLERS.has(P[k].u[n][1])) { if (!(n in unitOf)) unitOf[n] = units++; gl.uniform1i(P[k].u[n][0], unitOf[n]); } }
+  const mats = MAT.load(gl, aniso);
   const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1], I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nz = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   let shot = null, frame = 0, cast = null;
   /* where the drawn sea is at a spot, a and b metres east and north of you: the same sums as WATER_VS, between the same corners. (The waves are drawn more coarsely further off, so working from the real ones would leave things above or below the water you see.)
@@ -514,7 +534,7 @@ function create(canvas, sky, water) {
     if (!shot && Math.random() < s.dt / 55 && s.vis > 0.7) { shot = { o: unit(217 + (Math.random() - 0.5) * 150, 75 - Math.random() * 60), r: unit(217, 75), t: 0, l: 0.5 + Math.random() * 0.5 }; }
     if (shot) { shot.t += s.dt / shot.l; for (let i = 0; i < 16; i++) { const f = shot.t * 0.32 - i * 0.0085; if (f < 0) break; const d = mul(EQ, shot.o.map((a, j) => a + (a - shot.r[j]) * f)); if (d[2] > 0) lamp(d.map(k => k * 50000), 9 * zoom, [.8, .92, 1], 1.5 * (1 - i / 16) * Math.sin(Math.min(1, shot.t) * Math.PI), 30); } if (shot.t > 1) shot = null; }
 
-    const wd = [0.0026, 0.0028], over = s.over === undefined ? t : s.over, cover = s.cover === undefined ? 0.5 : s.cover, all = { uF: Fw, uR: Rt, uU: Up, uTan: [th, tv], uRes: [w, h], uTime: t % 3600, uVis: s.vis, uDusk: dusk, uDay: day, uLit: lit, uAur: s.aurora || 0, uFrost: s.frost || 0, uMoon: moon, uSun: sun, uCam: cam, uVeil: Math.max(0, Math.min(1, ((s.dull || 0) - 0.1) / 0.6)), uCloud: [cover, 0.26, wd[0] * (over % 90000) + 3.1, wd[1] * (over % 90000) + 1.7], uGP: mul(EQ, unit(192.86, 27.13)), uGC: mul(EQ, unit(266.4, -28.94)), uPole: mul(EQ, [0, 0, 1]), uBP: bp, uBA: ba, uBC: bc, uGlow: glow, uOn: on, uHue: hue, uPx: px, uFlip: 1, uDome: 0, uHours: s.hours, uL: I4, uLan: lan, uSpP: s.spot ? [...aboard(s.spot.at), 2.6] : [0, 0, 0, 0], uSpD: [Math.sin(spA) * 0.9997, Math.cos(spA) * 0.9997, -0.022], uIn: s.house ? 1 : 0, uLampP: s.house ? [0, -1.82, 2.74] : [0.05, -1.55, 1.12], uDial: s.dial || [0, 0, 0] };
+    const wd = [0.0026, 0.0028], over = s.over === undefined ? t : s.over, cover = s.cover === undefined ? 0.5 : s.cover, all = { uMats: mats.ready, uLit3: mats.lit, uF: Fw, uR: Rt, uU: Up, uTan: [th, tv], uRes: [w, h], uTime: t % 3600, uVis: s.vis, uDusk: dusk, uDay: day, uLit: lit, uAur: s.aurora || 0, uFrost: s.frost || 0, uMoon: moon, uSun: sun, uCam: cam, uVeil: Math.max(0, Math.min(1, ((s.dull || 0) - 0.1) / 0.6)), uCloud: [cover, 0.26, wd[0] * (over % 90000) + 3.1, wd[1] * (over % 90000) + 1.7], uGP: mul(EQ, unit(192.86, 27.13)), uGC: mul(EQ, unit(266.4, -28.94)), uPole: mul(EQ, [0, 0, 1]), uBP: bp, uBA: ba, uBC: bc, uGlow: glow, uOn: on, uHue: hue, uPx: px, uFlip: 1, uDome: 0, uHours: s.hours, uL: I4, uLan: lan, uSpP: s.spot ? [...aboard(s.spot.at), 2.6] : [0, 0, 0, 0], uSpD: [Math.sin(spA) * 0.9997, Math.cos(spA) * 0.9997, -0.022], uIn: s.house ? 1 : 0, uLampP: s.house ? [0, -1.82, 2.74] : [0.05, -1.55, 1.12], uDial: s.dial || [0, 0, 0] };
     const use = (p, more) => { gl.useProgram(p.p); put(p.u, all); if (more) put(p.u, more); };
 
     /* the dome of the sky, small, for the water and the brass to reflect */
@@ -532,7 +552,7 @@ function create(canvas, sky, water) {
     /* only the squares of the chart you're facing, joined up where they follow on */
     const spread = Math.atan(Math.hypot(th, tv)) + Math.abs(pt) * 1.2 + 0.1, around = pt < -0.6 || spread > 1.5, inSight = p => { const a = p.x - cam[0], b = p.y - cam[1], d = Math.hypot(a, b); if (around || d < p.r * 1.5) return true; let o = Math.abs(Math.atan2(a, b) - az) % (2 * Math.PI); if (o > Math.PI) o = 2 * Math.PI - o; return o < spread + Math.asin(p.r / d); }, seen = (parts, draw) => { let from = 0, n = 0; for (const p of parts) { const on = inSight(p); if (on && from + n === p.from) n += p.n; else if (on) { if (n) draw(from, n); from = p.from; n = p.n; } } if (n) draw(from, n); };
     const scenery = flip => {
-      bind('uShade', gl.TEXTURE_2D, shade); bind('uEnv', gl.TEXTURE_2D, dome.t); bind('uSMap', gl.TEXTURE_2D, smap); bind('uGrain', gl.TEXTURE_2D, grainT); bind('uRock', gl.TEXTURE_2D, rockT); bind('uCard', gl.TEXTURE_2D, cardT);
+      bind('uShade', gl.TEXTURE_2D, shade); bind('uEnv', gl.TEXTURE_2D, dome.t); bind('uSMap', gl.TEXTURE_2D, smap); bind('uGrain', gl.TEXTURE_2D, grainT); bind('uRock', gl.TEXTURE_2D, rockT); bind('uCard', gl.TEXTURE_2D, cardT); bind('uMatC', gl.TEXTURE_2D_ARRAY, mats.colour); bind('uMatN', gl.TEXTURE_2D_ARRAY, mats.detail); bind('uRoom', gl.TEXTURE_3D, mats.room);
       use(P.land, { uFlip: flip, uCut: cut, uNCut: cuts.length, uBase: 1 }); gl.bindVertexArray(land.v); seen(land.parts, (f, n) => gl.drawElements(gl.TRIANGLES, n * 3, gl.UNSIGNED_INT, f * 12)); put(P.land.u, { uBase: 0 }); for (const q of cuts) { if (!inSight({ x: q.x * M, y: q.y * M, r: q.r * M * 1.42 + 20 })) continue; gl.bindVertexArray(q.mesh.v); gl.drawElements(gl.TRIANGLES, flip > 0 && Math.max(Math.abs(q.x - s.x), Math.abs(q.y - s.y)) - q.r < 0.6 ? q.mesh.n : q.mesh.bare, gl.UNSIGNED_INT, 0); }
       use(P.solid, { uFlip: flip, uRot: I3, uOrg: [-cam[0], -cam[1], -cam[2]], uSM: I4, uBoat: 0, uLamp: [0, 0, 0] }); gl.bindVertexArray(things.v); seen(things.parts, (f, n) => gl.drawArrays(gl.TRIANGLES, f * 3, n * 3));
       for (const L of LIGHTS) if (L.buoy) { const [a, b, z, sx, sy] = spots[L.id]; if (Math.hypot(a, b) > 6000) continue; const U = nz([-sx * 0.8, -sy * 0.8, 1]), X = nz(cr([0, 1, 0], U)), Y = cr(U, X); put(P.solid.u, { uRot: [...X, ...Y, ...U], uOrg: [a, b, z - eye] }); gl.bindVertexArray(floats[L.id].v); gl.drawArrays(gl.TRIANGLES, 0, floats[L.id].n); }
