@@ -21,7 +21,7 @@ let az = 55, pitch = 3, lock = null, glass = false, fov = 62, lamp = 'white', ad
 let flashes = 0, wasOn = false, guide = null;                  // flashes counted from the light in the sight; what the pilot is pointing at
 let bound = P.place('enough'), sky = window.Sky.nights[0], wx = { vis: 1, snow: 0, f: 0 };   // tonight's harbour, sky and weather
 const samples = []; const K = LIGHTS.map(() => ({ k: 0, d: 99 }));
-let blown = [0, 0, 0, 1], over = 0;                              // how far the wind has carried the rain, how long it's been falling and how fast; the same for the clouds, in seconds of an ordinary wind
+let blown = [0, 0, 0, 1], over = Math.random() * 40000;                              // how far the wind has carried the rain, how long it's been falling and how fast; the same for the clouds, in seconds of an ordinary wind
 let baked = null, wetness = 0, shelter = 1, glide = null, metShip = '', metAt = -99;      // the waves, once they're worked out; how wet the windows are; how sheltered it is; coming alongside; the last ship to sound her horn
 let danger = null, turnFirst = null, touchedAt = -99, held = 0;      // land ahead; turn before going on; when you last touched something; a steering button or key held down
 let sea = null, chart = null, pace = 0, last = 0, now = 0, frame = 0, quality = 1, slow = 0;
