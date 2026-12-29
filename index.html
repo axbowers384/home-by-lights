@@ -87,7 +87,7 @@
       <h2 id="homeHead"></h2>
       <p id="homeText"></p>
       <ul id="homeAims" class="aims" hidden></ul>
-      <button id="bNextSet" class="solid" hidden>Next challenge</button> <button id="bRetry" hidden>Try it again</button> <button id="bTalk" class="solid" hidden>Talk</button> <button id="bOut" hidden>Set off again</button> <button id="bTide" hidden>Wait for low water</button> <button id="bBook2" hidden>Logbook</button> <button id="bTruth" class="solid">Compare my track</button> <button id="bEnd" hidden>Finish exploring</button>
+      <button id="bNextSet" class="solid" hidden>Next challenge</button> <button id="bRetry" hidden>Try it again</button> <button id="bTalk" class="solid" hidden>Talk</button> <button id="bOut" hidden>Set off again</button> <button id="bRoam" hidden>Explore from here</button> <button id="bTide" hidden>Wait for low water</button> <button id="bBook2" hidden>Logbook</button> <button id="bTruth" class="solid">Compare my track</button> <button id="bEnd" hidden>Finish exploring</button>
     </div>
     <section id="talk" aria-labelledby="talkName" hidden><h2 id="talkName"></h2><p id="talkJob"></p><div id="talkText" aria-live="polite"></div><p id="talkNote" hidden>It’s in your logbook.</p><div id="talkAsks"></div></section>
     <section id="tale" aria-labelledby="taleName" hidden><h2 id="taleName" tabindex="-1"></h2><p id="taleWhen"></p><div id="taleText" aria-live="polite"></div><p id="taleNote" hidden></p><div id="taleGo"></div></section>
@@ -100,7 +100,7 @@
   </section>
 
   <section id="band" aria-label="Helm">
-    <div id="goal"><p><b id="goalWhat"></b> <span id="goalHow"></span></p><div><button id="bNudge" hidden>Steer for the way in</button><button id="bFace" class="solid" hidden>Turn into it</button><button id="bCall" hidden>Go to them</button><button id="bPot" title="K" hidden>Drop a creel</button><button id="bEbb" hidden>Wait for low water</button><button id="bDesk" title="C">Look at chart</button><button id="bSwap">Change stop</button><button id="bPorts" hidden>Landings</button><button id="bSwift" aria-pressed="false" title="T">Time: normal</button><button id="bPlot" title="P">Plot course</button><button id="bAuto" aria-pressed="false" title="A">Autopilot</button></div></div>
+    <div id="goal"><p><b id="goalWhat"></b> <span id="goalHow"></span></p><div><button id="bTie" class="solid" hidden>Tie up here</button><button id="bNudge" hidden>Steer for the way in</button><button id="bFace" class="solid" hidden>Turn into it</button><button id="bCall" hidden>Go to them</button><button id="bPot" title="K" hidden>Drop a creel</button><button id="bEbb" hidden>Wait for low water</button><button id="bDesk" title="C">Look at chart</button><button id="bSwap">Change stop</button><button id="bPorts" hidden>Landings</button><button id="bSwift" aria-pressed="false" title="T">Time: normal</button><button id="bPlot" title="P">Plot course</button><button id="bAuto" aria-pressed="false" title="A">Autopilot</button></div></div>
     <div id="advice"><p id="hint" aria-live="polite"></p><button id="bAshore">Skip the lesson</button></div>
     <div id="strip"><canvas id="tape" aria-hidden="true"></canvas><span id="inSight"></span></div>
     <div id="helm">
@@ -152,7 +152,7 @@
   <p><b>Autopilot</b> takes you all the way. In Wheelhouse and Boat only, the controls fade when you leave the mouse alone, and come back when you move it.</p>
   <p><b>Plot course</b> steers round the land from where you think you are. The tide pushes you off it, so you’ll need to check your position on the way. In Deliveries, finding your own way earns an extra £5, and more each time you do it running, up to £10.</p>
   <h3>Coming into harbour</h3>
-  <p>Each harbour has a channel marked by small lights, red on the left and green on the right as you go in. Each harbour also has its own bell, which gets louder as you come in and sounds from the side the harbour is on. When you’re close, a marker on the view shows the way in. Once there’s clear water to the landing, the marker moves to it and stays there. If land is in the way, it shows the way round first. Press <b>Steer for the way in</b>, or steer for the marker yourself. You’ll tie up when you reach the landing. On the chart, the channel is the dashed pink line.</p>
+  <p>Each harbour has a channel marked by small lights, red on the left and green on the right as you go in. Each harbour also has its own bell, which gets louder as you come in and sounds from the side the harbour is on. When you’re close, a marker on the view shows the way in. Once there’s clear water to the landing, the marker moves to it and stays there. If land is in the way, it shows the way round first. Press <b>Steer for the way in</b>, or steer for the marker yourself. You’ll tie up when you reach the landing. On a single trip or a challenge you can stop at another harbour on the way: go right up to its landing and press <b>Tie up here</b>. On the chart, the channel is the dashed pink line.</p>
   <p>The compass in the wheelhouse shows the way the boat is pointing: read the letter or number at the white mark. The directions are the same as on the chart, where north is at the top.</p>
   <p>If you’re heading for land, arrows show which way to turn. If you don’t turn, the boat stops before it hits anything.</p>
   <h3>Finding your position</h3>
