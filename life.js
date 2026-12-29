@@ -66,7 +66,7 @@ function living(kind, base, o, push) {
   if (kind === 'sheep') body = mul4(base, tilt(-(o.pit || 0) * 0.4, -(o.rol || 0) * 0.5, still ? 0 : drift(t * 0.12, n) * 0.35 * live));
   P.forEach((p, i) => {
     let m = body; if (!still) {
-      if (p.name === 'head') { const yaw = o.look !== undefined ? clamp(o.look, -1.2, 1.2) + drift(t * 0.3, n + 2) * 0.12 : drift(t * 0.32, n + 2) * (kind === 'palm' ? 0.05 : 0.95), nod = kind === 'palm' ? drift(t * 0.9, n) * 0.06 : drift(t * 0.5, n + 5) * (kind === 'goose' ? 0.45 : 0.14); m = mul4(body, tilt(nod * (0.3 + 0.7 * live), 0, yaw * (0.3 + 0.7 * live), p.at)); }
+      if (p.name === 'head') { const yaw = o.look !== undefined ? clamp(o.look, -1.2, 1.2) + drift(t * 0.3, n + 2) * 0.12 : drift(t * 0.32, n + 2) * (kind === 'palm' ? 0.05 : 0.95), nod = kind === 'palm' ? drift(t * 0.9, n) * 0.06 : drift(t * 0.5, n + 5) * (kind === 'goose' ? 0.45 : 0.14); m = mul4(body, tilt(nod * (0.3 + 0.7 * live) + (o.talk && !o.still ? 0.035 * Math.sin(t * 5.1) * Math.sin(t * 1.9) + 0.02 * Math.sin(t * 8.3) : 0), 0, yaw * (0.3 + 0.7 * live), p.at)); }
       if (p.name === 'tail') m = mul4(body, tilt(0, 0, drift(t * 0.8, n) * 0.5, p.at));
       if ((p.name === 'armR' || p.name === 'extra') && o.wave) m = mul4(body, tilt(Math.sin(t * 2.2) * 0.07 * o.wave, Math.sin(t * 1.7) * 0.10 * o.wave, 0, P.find(q => q.name === 'armR').at));
     }
@@ -108,7 +108,7 @@ function scene(o) {
   /* --- whoever's meeting you, with a lantern --- */
   for (const P of PLACES) {
     const D = dock(P.id), d = Math.hypot(D.E[0] - bx, D.E[1] - by); if (d > 1500) continue; const nobody = !window.Talk.there(P.id); const f = frameOf(D), wedding = P.id === 'far' && T && (T.vows || T.wed === T.night);
-    if (!nobody && (!asleep || (moored && G.to === P.id && G.hours < 24.6))) { const at = [0.55, 4.9], w = apply(f, [at[0], at[1], 0]), helm = apply(boatM, [0, -2.2, 0]), look = Math.atan2(-(helm[0] - w[0]), helm[1] - w[1]), base = mat(w[0], w[1], w[2], look), wave = d < 160 ? 1.6 : 1; living(GREET[P.id], base, { t, seed: P.id.length * 13, look: 0, wave, still: o.calm }, onLand); const p = apply(base, GREET[P.id] === 'augusta' ? [0.3, 0.32, 1.3] : [0.30 + Math.sin(t * 1.7) * 0.05 * wave, 0.32, 1.35]); if (GREET[P.id] !== 'augusta') lights.push({ p, c: [1, .62, .24], k: 1, r: 2.2, soft: 60 }); if (!lantern || d < lantern.d) lantern = { p, d, k: 1 }; }
+    if (!nobody && (!asleep || (moored && G.to === P.id && G.hours < 24.6))) { const at = [0.55, 4.9], w = apply(f, [at[0], at[1], 0]), helm = apply(boatM, [0, -2.2, 0]), look = Math.atan2(-(helm[0] - w[0]), helm[1] - w[1]), base = mat(w[0], w[1], w[2], look), wave = d < 160 ? 1.6 : 1; living(GREET[P.id], base, { t, seed: P.id.length * 13, look: 0, wave, still: o.calm, talk: moored && window.Voice.speaking }, onLand); const p = apply(base, GREET[P.id] === 'augusta' ? [0.3, 0.32, 1.3] : [0.30 + Math.sin(t * 1.7) * 0.05 * wave, 0.32, 1.35]); if (GREET[P.id] !== 'augusta') lights.push({ p, c: [1, .62, .24], k: 1, r: 2.2, soft: 60 }); if (!lantern || d < lantern.d) lantern = { p, d, k: 1 }; }
     if (wedding) {
       if (!wedString) { const pts = []; for (let i = 0; i <= 6; i++) pts.push([i % 2 ? -1.1 : 1.1, i * 5.2, 2.75 + (i % 2) * 0.1]); wedString = string(pts, 0.42); window.Props.KINDS.wedlights = () => [{ name: 'body', data: wedString.data, at: [0, 0, 0] }]; }
       onLand('wedlights', 0, f); if (d < 900) for (const b of wedString.bulbs) lights.push({ p: apply(f, b), c: BULB[b[3]], k: 0.16, r: 0.7, soft: 30, dry: 1 });
