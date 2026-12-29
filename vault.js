@@ -71,12 +71,22 @@ function create(gl, o) {
       if (!patch) now = { to: s.to.slice(), full: s.full, drift: s.drift.slice() }; const M = maps[2], [x, y] = order[patch], B = maps[1];
       gl.bindFramebuffer(gl.FRAMEBUFFER, M.f); gl.viewport(0, 0, SIZE, SIZE); gl.enable(gl.SCISSOR_TEST); gl.scissor(x * PATCH, y * PATCH, PATCH, PATCH); gl.useProgram(cloudP.p); o.bind('uPuff', V3, puff); o.bind('uOld', gl.TEXTURE_2D, B.t);
       o.put(cloudP.u, { uTo: now.to, uFull: now.full, uDrift: now.drift, uSince: [now.drift[0] - B.drift[0], now.drift[1] - B.drift[1]], uSize: SIZE, uSeed: spin * 0.618034 % 1, uKeep: passes ? 0.6 : 0 }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);
-      if (++patch >= order.length) { patch = 0; passes++; spin++; M.drift = now.drift; kept = now; shown = 1; maps.push(maps.shift()); }
+      if (++patch >= order.length) { patch = 0; passes++; spin++; M.drift = now.drift; kept = now; shown = 1; maps.push(maps.shift()); ask(M); }
     }
+  }
+  /* how much cloud is in front of the sun or moon. The answer comes back from the graphics card a little later, so nothing has to stop and wait for it */
+  const mail = gl.createBuffer(); let posted = null, hidden = 0; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, mail); gl.bufferData(gl.PIXEL_PACK_BUFFER, 16 * 9, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  function ask(M) {
+    if (posted || kept.to[2] < 0.02) return; const [x, y, z] = kept.to, px = v => Math.max(1, Math.min(SIZE - 2, Math.floor((v / (1 + z) * 0.5 + 0.5) * SIZE))) - 1;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, M.f); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, mail); gl.readPixels(px(x), px(y), 3, 3, gl.RGBA, gl.FLOAT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); posted = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  }
+  function hide() {
+    if (posted) { const k = gl.clientWaitSync(posted, 0, 0); if (k === gl.ALREADY_SIGNALED || k === gl.CONDITION_SATISFIED) { const a = new Float32Array(36); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, mail); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, a); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); let n = 0; for (let i = 3; i < 36; i += 4) n += a[i]; hidden = Math.max(0, Math.min(1, n / 9)) || 0; } else if (k === gl.WAIT_FAILED) { hidden = 0; } else return hidden; gl.deleteSync(posted); posted = null; }
+    return hidden;
   }
   /* maps: [the one before, the latest, the one being drawn] */
   function look(drift) { const [A, B] = maps, one = passes < 2, k = one ? 1 : patch / order.length; o.bind('uPuff', V3, puff); o.bind('uVaultA', gl.TEXTURE_2D, one ? B.t : A.t); o.bind('uVaultB', gl.TEXTURE_2D, B.t); const D = one ? B : A; return { uVaultD: [drift[0] - D.drift[0], drift[1] - D.drift[1], drift[0] - B.drift[0], drift[1] - B.drift[1]], uVaultK: k, uVaultOn: shown }; }
-  return { step, look, get passes() { return passes; }, SIZE };
+  return { step, look, hide: () => (window.Vault.hidden = hide()), get passes() { return passes; }, SIZE };
 }
 window.Vault = { create, LOOK, VS, PUFF_FS, CLOUD_FS };
 })();
