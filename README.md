@@ -83,7 +83,8 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `models/` | Real models for the full-detail picture: barrels, crates, lanterns, a lifebuoy, binoculars and so on. `tools/pack-models.mjs` and then `tools/pack-models.py` make this folder from the originals listed in `tools/models.json`. The light picture, and anything not loaded yet, uses the plainer ones drawn in `props.js` |
 | `tools/` | Scripts that made the two folders above. The game doesn't need them |
 | `props.js` | Models of everything that moves: cargo, people, animals, ships and the wheelhouse |
-| `figures.js` | Close-up models of the people and the animals, for the full-detail picture |
+| `people.js` | The people, close up, for the full-detail picture. It takes the bodies, faces, coats and boots in `models/people.*`, and gives each person their own face, build, hair and clothes. `tools/people/` made those files, in Blender |
+| `figures.js` | Close-up models of the animals, and plainer people for when `people.js` can't load its files |
 | `life.js` | Where those things are: the other boats and their lights, your deck, the landings |
 | `crew.js` | Loading and unloading: the dockhands who carry the cargo, and passengers walking on and off |
 | `finds.js` | Exploring: what there is to find, the clues to it, the tide going up and down, and the logbook |
@@ -111,7 +112,8 @@ Place names are in `world.js` (`LIGHTS` and `PLACES`), on the chart in `chart.js
 - **Piano music and carols:** Satie, Debussy, Fauré, Brahms, Mendelssohn Op. 30 No. 6, Joplin and the carols, from scores in the Mutopia Project (mutopiaproject.org) that their engravers gave to the public domain. Mendelssohn's Op. 19 No. 6 was engraved by Ryan Prince, CC BY 4.0, and converted to notes here.
 - **Fiddle tunes:** from *Ryan's Mammoth Collection* (Boston, 1883), with a piano part added.
 - **Photographed surfaces:** from Poly Haven (polyhaven.com), CC0. The file names in `materials/` are the names they have there.
-- **Real models:** also from Poly Haven, CC0, made lighter for the game. `tools/models.json` lists the names they have there.
+- **Real models:** also from Poly Haven, CC0, made lighter for the game. `tools/models.json` lists the names they have there. The rubber boots are Poly Haven's too.
+- **People:** built on the Human Base Meshes by Blender Studio (studio.blender.org), CC0, changed a good deal: posed, dressed and given faces of their own.
 - **Fonts:** Old Standard TT, Sofia Sans Semi Condensed and Kalam (SIL Open Font License), loaded from Google Fonts.
 
 The islands, people and lights are invented. Don't navigate by them.
