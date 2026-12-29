@@ -228,7 +228,7 @@ void blanket(vec2 p,float thick,inout vec3 col,inout vec3 n,vec3 n0,inout float 
 }
 void main(){
   bool pic=uMats>.5; vec3 px=dFdx(vp), py=dFdy(vp); vec2 ux=dFdx(vt.xy), uy=dFdy(vt.xy); float metal=0.;
-  if(uBoat<.5&&vh<-1.) discard; int m=int(vt.z+.5); if(m==5&&vt.z<5.39&&uHours>21.+4.2*((vt.z-5.)/.8+.5)) m=6; vec3 n=normalize(vn_), v=-normalize(vp); float dist=length(vp); if(dot(n,v)<0.) n=-n; vec2 u=vt.xy; vec3 col=vc, em=vec3(0); float gl=22., sp=.10, near=exp(-dist/160.), lodr=4., soft=0., sheen=0., shy=1.; vec3 n0=n;
+  if(uBoat<.5&&vh<-1.) discard; int m=int(vt.z+.5); float awake=m==5&&vt.z<5.39&&uHours>21.+4.2*((vt.z-5.)/.8+.5)?0.:1.; vec3 n=normalize(vn_), v=-normalize(vp); float dist=length(vp); if(dot(n,v)<0.) n=-n; vec2 u=vt.xy; vec3 col=vc, em=vec3(0); float gl=22., sp=.10, near=exp(-dist/160.), lodr=4., soft=0., sheen=0., shy=1.; vec3 n0=n;
   if(m>=100){ float L=float(m-100); vec4 t=textureGrad(uModC,vec3(u,L),ux,uy); col=t.rgb*vc; metal=clamp((t.a-.5)*2.,0.,1.); shine(leanM(L,u,ux,uy,px,py,1.,n),sp,gl,lodr); if(!(dot(n,n)<1.5)) n=n0; float in_=min(1.,max(vc.r,max(vc.g,vc.b))*1.7); sp*=in_*in_; /* nothing gleams at the bottom of a crack */ }
   else if(m==0&&pic){ vec2 q=u/1.3; vec3 t=shot(7.,q,ux/1.3,uy/1.3); col*=mix(vec3(1.),grey(t,0.),.75); float s=fb3(vec2(u.x*1.7,u.y*.35)); col*=.86+.22*s; float r=lean(7.,q,ux/1.3,uy/1.3,px,py,.8*near,n); shine(r*.9,sp,gl,lodr); sp*=.8; }
   else if(m==0){ float s=fb3(vec2(u.x*1.7,u.y*.35))*.6+vn(u*7.)*.4*near; col*=.80+.34*s; col=mix(col,col*vec3(.62,.52,.40),smoothstep(.62,.80,fb3(vec2(u.x*2.3,u.y*.22)))*.45*(1.-uBoat)); sp=.16; gl=50.; }
@@ -281,7 +281,13 @@ void main(){
     float t1=fb3(u*vec2(7.,5.)+3.), t2=fb3(vo.xy*31.+vo.z*23.), sc=vn(vo.xz*vec2(420.,900.)+vo.y*370.)*near, dull=smoothstep(.40,.72,t1*.6+t2*.4); metal=.96; col=mix(vec3(.62,.41,.17),vec3(.26,.15,.065),dull*.6)*(.96+.08*sc); shine(mix(.24,.50,dull)+.06*sc,sp,gl,lodr); }
   else if(m==4&&pic){ const float Z=.62; vec2 q=u/Z+vo.xy*.01; vec3 t=shot(5.,q,ux/Z,uy/Z); float r=lean(5.,q,ux/Z,uy/Z,px,py,.55,n), lum=dot(vc,vec3(.333)), old_=smoothstep(.45,.75,r); metal=mix(.95,.35,old_); col*=mix(vec3(1.),grey(t,.5),.55); col=mix(col,vec3(.085,.040,.018),old_*.55*step(lum,.2)); shine(lum>.2?r*.42:r*.85,sp,gl,lodr); }
   else if(m==4){ sp=.9; gl=60.; col*=.6+.7*vn(u*30.); }
-  else if(m==5){ vec2 g=u; float fr=step(.07,g.x)*step(g.x,.93)*step(.05,g.y)*step(g.y,.95), bar=smoothstep(.018,.034,abs(g.x-.5))*smoothstep(.016,.030,abs(fract(g.y*2.)-.5)*.5+(.0)); bar=smoothstep(.018,.034,abs(g.x-.5))*smoothstep(.014,.026,abs(g.y-.5)); float cu=smoothstep(.30,.44,abs(g.x-.5)), room=.62+.5*vn(g*vec2(5.,4.)+vc.xy*9.)-.35*smoothstep(.55,1.,g.y)*vn(g*9.); em=vc*fr*bar*room*mix(1.,.55,cu)*1.05*(1.-.97*uSunny)*(1.-.4*uDay); if(uSunny>.01){ em+=uSunny*fr*bar*env(reflect(-v,n),2.)*.22; } col=vec3(.45)*(1.-fr*bar); }
+  else if(m==5){ /* a sash window: a painted frame, four panes that don't sit quite flat, curtains, and a room behind that's lit in the evening and dim by day */
+    vec2 g=u; float fw=length(fwidth(g)), id=h21(floor(vo.xy*.7+vo.z*.3)+vc.xy*31.), fr=smoothstep(.07-fw,.07+fw,g.x)*smoothstep(.93+fw,.93-fw,g.x)*smoothstep(.05-fw,.05+fw,g.y)*smoothstep(.95+fw,.95-fw,g.y), bar=smoothstep(.016,.030+fw,abs(g.x-.5))*smoothstep(.014,.026+fw,abs(g.y-.5)), glass=fr*bar;
+    float drawn=mix(.44,.24,id), cu=smoothstep(drawn-.03,drawn+.01,abs(g.x-.5)+.035*vn(vec2(g.y*3.,id*90.))), fold_=.72+.28*sin(abs(g.x-.5)*(95.+40.*id)+vn(vec2(g.y*4.,g.x*6.))*2.), blind=fract(id*7.)>.62?smoothstep(.0,.012,g.y-mix(.60,.85,fract(id*19.))):0.; float room=.62+.5*vn(g*vec2(5.,4.)+vc.xy*9.)-.35*smoothstep(.55,1.,g.y)*vn(g*9.);
+    em=vc*glass*room*mix(1.,.55*fold_+.1,cu)*mix(1.,.72,blind)*1.05*(1.-.97*uSunny)*(1.-.4*uDay)*awake;
+    float day=max(uSunny*(1.-.35*uVeil),uDay*.30); vec3 in_=mix(vec3(.020,.019,.018)*(.5+vn(g*5.+id*9.)),vec3(.20,.185,.16)*fold_,cu); in_=mix(in_,vec3(.23,.21,.17),blind);
+    vec2 pn=floor(g*2.); vec3 rn=normalize(n+(vec3(h21(pn+id*7.),h21(pn+id*13.+3.),h21(pn+id*29.))-.5)*.035+.012*(vec3(vn(g*7.+id*5.),vn(g*6.+9.),0.)-.5)); float fz=pow(1.-clamp(dot(rn,v),0.,1.),4.);
+    em+=glass*(in_*day*1.1*(1.-fz)+env(reflect(-v,rn),1.)*(.055+.90*fz)); col=vec3(.42,.42,.40)*(.85+.25*vn(vo.xy*9.+vo.z*13.))*(1.-glass); n=normalize(n0); }
   else if(m==6||m==14){ float fz=pow(1.-clamp(dot(n,v),0.,1.),3.); if(m==14&&fz<.25) discard; em=env(reflect(-v,n),1.)*(.10+.9*fz); col=vc*.3; sp=1.; gl=300.; }
   else if(m==7&&pic){ /* laid rope: three strands wound round each other, and the yarns in each */
     float a=u.x*38.+u.y*56., h=abs(sin(a*1.5708)), y=.5+.5*sin((u.x*2.1-u.y*1.3)*900.), fw=length(ux)+length(uy), k1=smoothstep(.022,.006,fw), k2=smoothstep(.0024,.0008,fw); col*=mix(.80,.34+.72*sqrt(h),k1)*(1.-.22*y*k2)*(.82+.36*vn(u*vec2(9.,30.))); n=bumpN(n,.0042*sqrt(h)*k1+.0003*y*k2,near); sp=.05; gl=7.; }
@@ -520,7 +526,7 @@ function create(canvas, sky, water) {
   const TILE = 9;
   /* done a little at a time, a few thousandths of a second in each frame, long before you're near enough to see it */
   function* sow(q, z, m, pier) {
-    const side = q.r * 2 * M, x0 = (q.x - q.r) * M, y0 = (q.y - q.r) * M, cell = side / (m - 1), seed = Math.round(q.x * 131 + q.y * 877);
+    const side = q.r * 2 * M, x0 = (q.x - q.r) * M, y0 = (q.y - q.r) * M, homes = window.Models.plans.filter(p => Math.abs(p[0] - q.x * M) < q.r * M + 20 && Math.abs(p[1] - q.y * M) < q.r * M + 20), cell = side / (m - 1), seed = Math.round(q.x * 131 + q.y * 877);
     for (const [kind, gap] of [[0, 1.9], [1, 0.95]]) {
       const tiles = Array.from({ length: TILE * TILE }, () => []), n = Math.floor(side / gap), lo = kind ? -0.7 : 2, hi = kind ? 6 : 1e9;
       for (let j = 0; j < n; j++) { for (let i = 0; i < n; i++) {
@@ -528,6 +534,7 @@ function create(canvas, sky, water) {
         const a = (i + hash(i, j, seed)) * gap, b = (j + hash(j, i, seed + 5)) * gap, u = Math.min(m - 1.001, a / cell), v = Math.min(m - 1.001, b / cell), I = Math.floor(u), J = Math.floor(v), f = u - I, g = v - J, k = (J + 1) * (m + 2) + I + 1, A = z[k], B = z[k + 1], C = z[k + m + 3], D = z[k + m + 2]; if (A < lo || A > hi || Math.min(a, b, side - a, side - b) < 6) continue;
         const h = Math.abs(A - C) < Math.abs(B - D) ? (f > g ? A + (B - A) * f + (C - B) * g : A + (C - D) * f + (D - A) * g) : (f + g < 1 ? A + (B - A) * f + (D - A) * g : C + (D - C) * (1 - f) + (B - C) * (1 - g)), nx = -(B - A + C - D) / 2 / cell, ny = -(D - A + C - B) / 2 / cell, l = Math.hypot(nx, ny, 1); if (1 / l < (kind ? 0.7 : 0.76)) continue;
         if (pier) { const X = x0 + a - pier.E[0], Y = y0 + b - pier.E[1]; if (Math.abs(X * pier.rx + Y * pier.ry) < 5 && X * pier.dx + Y * pier.dy < 40) continue; }
+        if (homes.some(([X, Y, c, s, w, l]) => { const e = x0 + a - X, f = y0 + b - Y; return Math.abs(e * c + f * s) < w + 1 && Math.abs(f * c - e * s) < l + 1; })) continue;
         tiles[Math.min(TILE - 1, Math.floor(b / side * TILE)) * TILE + Math.min(TILE - 1, Math.floor(a / side * TILE))].push(x0 + a, y0 + b, h, nx / l, ny / l, 1 / l, hash(i, j, seed + 9), hash(i, j, seed + 13)); } yield; }
       for (let i = 0; i < tiles.length; i++) { const t = new Float32Array(tiles[i]), n = t.length / 8; tiles[i] = null; if (!n) continue;
         /* mixed up, so that a far tile can draw only the first part of its list */
