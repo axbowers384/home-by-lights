@@ -468,14 +468,22 @@ function create(canvas, sky, water) {
   /* one stone: the boulder shape, with no more corners than something this size needs */
   const STONE = (() => { const v = [], t = [], o = []; boulder(v, 0, t, 0, 0, 0, 1, 5); for (const i of t) o.push(v[i * 6], v[i * 6 + 1], v[i * 6 + 2], 0, 0, 0); return new Float32Array(o); })();
   const TILE = 9;
-  function sow(q, z, m, pier) {
-    const side = q.r * 2 * M, x0 = (q.x - q.r) * M, y0 = (q.y - q.r) * M, cell = side / (m - 1), tiles = [0, 1].map(() => Array.from({ length: TILE * TILE }, () => [])), seed = Math.round(q.x * 131 + q.y * 877);
-    for (const [kind, gap] of [[0, 1.9], [1, 0.95]]) for (let n = Math.floor(side / gap), j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = (i + hash(i, j, seed)) * gap, b = (j + hash(j, i, seed + 5)) * gap, u = Math.min(m - 1.001, a / cell), v = Math.min(m - 1.001, b / cell), I = Math.floor(u), J = Math.floor(v), f = u - I, g = v - J, k = (J + 1) * (m + 2) + I + 1, A = z[k], B = z[k + 1], C = z[k + m + 3], D = z[k + m + 2]; if ((kind ? A < -0.7 || A > 6 : A < 2) || Math.min(a, b, side - a, side - b) < 6) continue;
-      const h = Math.abs(A - C) < Math.abs(B - D) ? (f > g ? A + (B - A) * f + (C - B) * g : A + (C - D) * f + (D - A) * g) : (f + g < 1 ? A + (B - A) * f + (D - A) * g : C + (D - C) * (1 - f) + (B - C) * (1 - g)), nx = -(B - A + C - D) / 2 / cell, ny = -(D - A + C - B) / 2 / cell, l = Math.hypot(nx, ny, 1); if (1 / l < (kind ? 0.7 : 0.76)) continue;
-      if (pier) { const X = x0 + a - pier.E[0], Y = y0 + b - pier.E[1]; if (Math.abs(X * pier.rx + Y * pier.ry) < 5 && X * pier.dx + Y * pier.dy < 40) continue; }
-      tiles[kind][Math.min(TILE - 1, Math.floor(b / side * TILE)) * TILE + Math.min(TILE - 1, Math.floor(a / side * TILE))].push([x0 + a, y0 + b, h, nx / l, ny / l, 1 / l, hash(i, j, seed + 9), hash(i, j, seed + 13)]); }
-    /* mixed up, so that a far tile can draw only the first part of its list */
-    q.tufts = tiles.flatMap((T, kind) => T.map((t, i) => t.length && { kind, x: x0 + (i % TILE + 0.5) * side / TILE, y: y0 + (Math.floor(i / TILE) + 0.5) * side / TILE, r: side / TILE * 0.71, n: t.length, v: vao(P.tuft, [[kind ? STONE : TUFT, [['p', 3], ['w', 1], ['side', 2]]], [new Float32Array(t.sort((a, b) => a[7] - b[7]).flat()), [['at', 3, 1], ['up', 3, 1], ['r', 2, 1]]]]).v })).filter(Boolean);
+  /* done a little at a time, a few thousandths of a second in each frame, long before you're near enough to see it */
+  function* sow(q, z, m, pier) {
+    const side = q.r * 2 * M, x0 = (q.x - q.r) * M, y0 = (q.y - q.r) * M, cell = side / (m - 1), seed = Math.round(q.x * 131 + q.y * 877);
+    for (const [kind, gap] of [[0, 1.9], [1, 0.95]]) {
+      const tiles = Array.from({ length: TILE * TILE }, () => []), n = Math.floor(side / gap), lo = kind ? -0.7 : 2, hi = kind ? 6 : 1e9;
+      for (let j = 0; j < n; j++) { for (let i = 0; i < n; i++) {
+        { const k = (Math.floor(j * gap / cell) + 1) * (m + 2) + Math.floor(i * gap / cell) + 1, a = z[k], b = z[k + 1], c = z[k + m + 2], d = z[k + m + 3]; if (Math.max(a, b, c, d) < lo - 1 || Math.min(a, b, c, d) > hi + 1) continue; }
+        const a = (i + hash(i, j, seed)) * gap, b = (j + hash(j, i, seed + 5)) * gap, u = Math.min(m - 1.001, a / cell), v = Math.min(m - 1.001, b / cell), I = Math.floor(u), J = Math.floor(v), f = u - I, g = v - J, k = (J + 1) * (m + 2) + I + 1, A = z[k], B = z[k + 1], C = z[k + m + 3], D = z[k + m + 2]; if (A < lo || A > hi || Math.min(a, b, side - a, side - b) < 6) continue;
+        const h = Math.abs(A - C) < Math.abs(B - D) ? (f > g ? A + (B - A) * f + (C - B) * g : A + (C - D) * f + (D - A) * g) : (f + g < 1 ? A + (B - A) * f + (D - A) * g : C + (D - C) * (1 - f) + (B - C) * (1 - g)), nx = -(B - A + C - D) / 2 / cell, ny = -(D - A + C - B) / 2 / cell, l = Math.hypot(nx, ny, 1); if (1 / l < (kind ? 0.7 : 0.76)) continue;
+        if (pier) { const X = x0 + a - pier.E[0], Y = y0 + b - pier.E[1]; if (Math.abs(X * pier.rx + Y * pier.ry) < 5 && X * pier.dx + Y * pier.dy < 40) continue; }
+        tiles[Math.min(TILE - 1, Math.floor(b / side * TILE)) * TILE + Math.min(TILE - 1, Math.floor(a / side * TILE))].push(x0 + a, y0 + b, h, nx / l, ny / l, 1 / l, hash(i, j, seed + 9), hash(i, j, seed + 13)); } yield; }
+      for (let i = 0; i < tiles.length; i++) { const t = new Float32Array(tiles[i]), n = t.length / 8; tiles[i] = null; if (!n) continue;
+        /* mixed up, so that a far tile can draw only the first part of its list */
+        for (let a = n - 1; a > 0; a--) { const b = Math.floor(hash(a, i, seed + 17) * (a + 1)); for (let e = 0; e < 8; e++) { const v = t[a * 8 + e]; t[a * 8 + e] = t[b * 8 + e]; t[b * 8 + e] = v; } }
+        q.tufts.push({ kind, x: x0 + (i % TILE + 0.5) * side / TILE, y: y0 + (Math.floor(i / TILE) + 0.5) * side / TILE, r: side / TILE * 0.71, n, v: vao(P.tuft, [[kind ? STONE : TUFT, [['p', 3], ['w', 1], ['side', 2]]], [t, [['at', 3, 1], ['up', 3, 1], ['r', 2, 1]]]]).v }); yield; }
+    }
   }
   function plough(q) {
     const n = Math.round(q.r * 2 * M / q.d), m = n + 1, pos = new Float32Array(m * m * 6), z = new Float32Array((m + 2) * (m + 2)), at = (i, j) => { const x = q.x - q.r + i / n * q.r * 2, y = q.y - q.r + j / n * q.r * 2, e = Math.min(i, j, n - i, n - j) / 6, c = elevAt(x, y); if (e <= 0) return c; const f = fineAt(x, y); return e >= 1 ? f : c + (f - c) * e; };
@@ -487,7 +495,7 @@ function create(canvas, sky, water) {
     for (let j = 2; j < m - 2; j++) for (let i = 2; i < m - 2; i++) { const k = (j + 1) * (m + 2) + i + 1, h = z[k], id = j * m + i, slope = Math.hypot(z[k + 1] - z[k - 1], z[k + m + 2] - z[k - m - 2]) / (2 * q.d); if (h < -0.9 || h > 26) continue; const clump = fbm(i * 0.11, j * 0.11, 2, seed & 255) + 0.5, odds = h < 2.6 ? clump * 0.62 : slope > 0.22 ? clump * 0.07 : 0; if (count >= 380 || R(id, 1) > odds) continue;
       for (let c = 0; c < (h < 2.6 ? 1 + 2 * R(id, 9) : 1); c++) { const x = pos[id * 6] + (R(id, 2 + c * 20) - 0.5) * q.d, y = pos[id * 6 + 1] + (R(id, 3 + c * 20) - 0.5) * q.d; if (pier) { const a = (x - pier.E[0]) * pier.dx + (y - pier.E[1]) * pier.dy, b = (x - pier.E[0]) * pier.rx + (y - pier.E[1]) * pier.ry; if (Math.abs(b) < 11 && a > -30 && a < 60) continue; } const big = 0.45 + 2.3 * R(id, 4 + c * 20) ** 3 + (h > 2.6 ? 0.5 : 0), low = (u, v) => { const I = Math.max(0, Math.min(m, Math.floor((u - pos[0]) / q.d + 1))), J = Math.max(0, Math.min(m, Math.floor((v - pos[1]) / q.d + 1))), o = J * (m + 2) + I; return Math.min(z[o], z[o + 1], z[o + m + 2], z[o + m + 3]); };   /* sunk to the lowest ground under it, so that none hangs over a slope */
         boulder(more, (m * m) + more.length / 6, tri, x, y, Math.min(h, low(x, y), low(x - big * .6, y), low(x + big * .6, y), low(x, y - big * .6), low(x, y + big * .6)) + 0.1 * big, big, id * 3 + c); count++; } }
-    const all = new Float32Array(pos.length + more.length); all.set(pos); all.set(more, pos.length); q.mesh = { ...vao(P.land, [[all, PN]], new Uint32Array(tri)), n: tri.length, bare }; sow(q, z, m, pier);
+    const all = new Float32Array(pos.length + more.length); all.set(pos); all.set(more, pos.length); q.mesh = { ...vao(P.land, [[all, PN]], new Uint32Array(tri)), n: tri.length, bare }; q.tufts = []; q.sow = sow(q, z, m, pier);
   }
   const lampZ = L => L.buoy ? 4 : /pier/.test(L.id) ? 7.2 : L.ground * TALL + L.tower * 1.25, [built, builtParts] = (() => { const d = window.Models.world(lampZ); return bySquare(d.length / 36, t => [d[t * 36], d[t * 36 + 1]], d, 36, 60); })(); LIGHTS.forEach(L => { L.lampZ = lampZ(L); });
   const things = { ...vao(P.solid, [[built, SOLID]]), n: built.length / 12, parts: builtParts }, hull = window.Models.boat(), boat = { ...vao(P.solid, [[hull.data, SOLID]]), n: hull.data.length / 12 }, boatD = vao(P.depth, [[hull.data, [['p', 3], ['', 9]]]]), lid = { ...vao(P.lid, [[hull.lid, [['p', 3]]]]), n: hull.lid.length / 3 };
@@ -636,6 +644,7 @@ function create(canvas, sky, water) {
 
     /* close-up plots: make at most one a frame */
     const cuts = []; let made = s.all ? 99 : 1; for (const q of plots) { const d = Math.max(Math.abs(q.x - s.x), Math.abs(q.y - s.y)) - q.r; if (d < 1.5 && !q.mesh && made-- > 0) plough(q); if (q.mesh && d < 1.9 && cuts.length < 8) cuts.push(q); }
+    { const q = cuts.filter(q => q.sow).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y)), until = performance.now() + (s.all ? 1e9 : 4); while (q.length && performance.now() < until) if (q[0].sow.next().done) { q[0].sow = null; q.shift(); } }
     const cut = new Float32Array(32); cuts.forEach((q, i) => cut.set([q.x * M, q.y * M, q.r * M - 0.5, 0], i * 4));
     /* only the squares of the chart you're facing, joined up where they follow on */
     const spread = Math.atan(Math.hypot(th, tv)) + Math.abs(pt) * 1.2 + 0.1, around = pt < -0.6 || spread > 1.5, inSight = p => { const a = p.x - cam[0], b = p.y - cam[1], d = Math.hypot(a, b); if (around || d < p.r * 1.5) return true; let o = Math.abs(Math.atan2(a, b) - az) % (2 * Math.PI); if (o > Math.PI) o = 2 * Math.PI - o; return o < spread + Math.asin(p.r / d); }, seen = (parts, draw) => { let from = 0, n = 0; for (const p of parts) { const on = inSight(p); if (on && from + n === p.from) n += p.n; else if (on) { if (n) draw(from, n); from = p.from; n = p.n; } } if (n) draw(from, n); };
