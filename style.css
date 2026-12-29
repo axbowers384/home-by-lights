@@ -245,6 +245,13 @@ kbd { font: 14px var(--sans); border: 1px solid #a6a498; border-radius: 3px; pad
 #taleGo { display: grid; gap: 7px; } #taleGo button { min-height: 44px; padding: 8px 13px; text-align: left; white-space: normal; line-height: 1.3; } #taleGo .slight { min-height: 38px; color: #b9c6c8; border-color: rgba(233, 238, 236, .2); }
 @media (max-width: 860px) { #tale { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 26px); left: 50%; transform: translateX(-50%); max-height: 68%; padding: 16px 18px; } #taleText p { font-size: 18px; } #tale.leaf #taleText p { font-size: 18px; } }
 
+/* the small map, in Wheelhouse and Boat only (mini.js draws it, and game.js says when and how far down) */
+#mini { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 58px; width: 196px; height: 150px; min-height: 0; padding: 0; overflow: hidden; border-color: rgba(233, 238, 236, .3); border-radius: 4px; background: #0e2029; opacity: .9; transition: opacity .5s ease; } #mini:hover, #mini:focus-visible { opacity: 1; }
+#view #mini canvas { position: absolute; inset: 0; width: 100%; height: 100%; } :is(.wide, .house).idle #mini { opacity: .5; }
+#miniSays { position: absolute; left: 50px; right: 4px; bottom: 5px; font-size: 14px; line-height: 1.15; text-align: left; text-shadow: 0 0 4px #04090c, 0 0 2px #04090c; white-space: normal; } [data-lamp="red"] #mini { border-color: #6b2219; } [data-lamp="red"] #miniSays { color: #ff9a86; }
+@media (min-width: 861px) { #mini:not([hidden]) ~ #found.page { left: calc(max(12px, env(safe-area-inset-left)) + 208px); } }
+@media (max-width: 560px), (max-height: 500px) { #mini { width: 134px; height: 104px; } #miniSays { font-size: 12px; } #mini:not([hidden]) ~ #air { max-width: calc(100vw - 172px); } }
+
 /* settings */
 #ship:not(.title) :is(#bSettings, #bRecord) { display: none; }
 .title #bPhoto, .homeward #bPhoto, .truth #bPhoto { display: none; } @media (max-width: 860px) { #bPhoto { display: none; } }

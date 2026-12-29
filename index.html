@@ -37,6 +37,8 @@
       <button id="bHelp" title="?">Help</button>
     </div>
 
+    <button id="mini" title="N hides or shows it" aria-label="Small map. Open the chart" hidden><canvas></canvas><span id="miniSays">Position not marked yet</span></button>
+
     <section id="found" role="status" hidden><h2 id="foundName"></h2><p id="foundText"></p><div><span id="foundCount"></span><button id="bFound">Close</button></div></section>
 
     <p id="air" aria-live="polite" hidden></p>
@@ -143,6 +145,7 @@
   <p class="lead">Sail to the harbour in the pink ring on the chart. The line above the controls always says what to do next.</p>
   <h3>Three views</h3>
   <p><b>Wheelhouse</b> puts you at the wheel. Press <b>Look at chart</b> (or C) to see the chart and the list of lights on the table. Click the radio to change station. <b>Boat only</b> is the open boat with nothing in the way. <b>Chart</b> keeps the chart and list on screen all the time.</p>
+  <p>In Wheelhouse and Boat only there’s a <b>small map</b> in the corner, with north at the top. The arrow is the way the boat’s pointing, and the pale fan is the way you’re looking. It’s only a sketch. Like the pencil on the chart, it puts you where you think you are, and the soft patch round you spreads until you check your position. Click it to open the chart, or press N to hide it.</p>
   <h3>Weather</h3>
   <p>On a single trip, <b>Mix your own</b> sets the moon, cloud, haze, wind, sea, and rain or snow, in any combination, and <b>Randomize</b> picks a mix for you. You can also have it get worse, clear up or keep changing as you sail. Haze, rain and snow all cut how far you can see the lights. The more there is, the closer you’ll need to be.</p>
   <h3>Getting there</h3>
@@ -183,7 +186,7 @@
   <p>There are five music stations. On <b>Chapel</b> it’s night prayer from Kirk Holm, sung in Latin, with the words in English on the screen. The Beacon station is for navigation: turn the view until its tone fades out, and you’re facing Seal Rock. Press Take bearing to use it, even when you can’t see any lights.</p>
   <h3>Good to know</h3>
   <p>The clock runs 20 times faster while you’re moving. Press <b>Time</b> (or T) to let it run up to 55 times faster in open water. It slows down by itself near land, other boats and anything that needs you. On autopilot it’s fast to begin with. Night vision makes faint lights easier to see, but turns the chart red. Some nights a light is out or flashing differently, and that’s listed above the list of lights.</p>
-  <p class="keys"><kbd>←</kbd> <kbd>→</kbd> look · <kbd>Q</kbd> <kbd>E</kbd> steer · <kbd>A</kbd> autopilot · <kbd>P</kbd> plot course · <kbd>T</kbd> pass time faster · <kbd>V</kbd> change view · <kbd>C</kbd> look at chart · <kbd>B</kbd> boat only · <kbd>Space</kbd> bearing · <kbd>S</kbd> stop · <kbd>F</kbd> full speed · <kbd>G</kbd> binoculars · <kbd>L</kbd> night vision · <kbd>R</kbd> radio · <kbd>O</kbd> photo · <kbd>M</kbd> mute · <kbd>K</kbd> creel</p>
+  <p class="keys"><kbd>←</kbd> <kbd>→</kbd> look · <kbd>Q</kbd> <kbd>E</kbd> steer · <kbd>A</kbd> autopilot · <kbd>P</kbd> plot course · <kbd>T</kbd> pass time faster · <kbd>V</kbd> change view · <kbd>C</kbd> look at chart · <kbd>N</kbd> small map · <kbd>B</kbd> boat only · <kbd>Space</kbd> bearing · <kbd>S</kbd> stop · <kbd>F</kbd> full speed · <kbd>G</kbd> binoculars · <kbd>L</kbd> night vision · <kbd>R</kbd> radio · <kbd>O</kbd> photo · <kbd>M</kbd> mute · <kbd>K</kbd> creel</p>
   <p>On a quiet stretch you may get a page from <b>the pilot book</b>, an old book about the places you’re passing. Every page you’ve had is kept under Record, on the title screen.</p>
   <p><b>Photo</b> (or O) saves the view, without the controls, to your downloads. <b>Record</b>, on the title screen, has the miles you’ve sailed and the things you’ve done.</p>
   <p><b>Settings</b> has volumes, brightness, bigger writing, how fast the view turns and a way to turn off the swaying. You can name your boat there, and choose her colour. You can also save a copy of your progress there.</p>
@@ -223,6 +226,7 @@
   <p class="small">You’ll see them in Boat only, and when you’re tied up. In Deliveries you buy paint at a harbour instead.</p>
   <h3>Looking round</h3>
   <div class="set"><span>How fast the view turns</span><div><button data-set="look" data-to="0">Slower</button><button data-set="look" data-to="1">Usual</button><button data-set="look" data-to="2">Faster</button></div></div>
+  <div class="set"><span>Small map in the corner</span><div><button data-set="mini" data-to="1">Yes</button><button data-set="mini" data-to="0">No</button></div></div>
   <div class="set"><span>Centre on a light when you stop</span><div><button data-set="settle" data-to="1">Yes</button><button data-set="settle" data-to="0">No</button></div></div>
   <h3>What you meet at sea</h3>
   <div class="set"><span>People in trouble</span><div><button data-set="help" data-to="1">Yes</button><button data-set="help" data-to="0">No</button></div></div>
@@ -285,6 +289,7 @@
 <script src="folk.js"></script>
 <script src="fine.js"></script>
 <script src="chart.js"></script>
+<script src="mini.js"></script>
 <script src="sound.js"></script>
 <script src="route.js"></script>
 <script src="life.js"></script>

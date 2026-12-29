@@ -31,6 +31,8 @@ There are three views, on buttons at the top left (or press V):
 - **Boat only:** the open boat, with nothing in the way.
 - **Chart:** the chart and the list stay on screen.
 
+Wheelhouse and Boat only have a **small map** in the corner, with the shape of the land, the way you're pointing and the way you're looking. It puts you where you think you are, not where you really are, and until you've marked a position it doesn't put you anywhere. Click it to open the chart. N hides it.
+
 Every harbour has a channel marked by small lights, red on the left and green on the right as you go in. Close to a harbour, a marker shows the way in, and **Steer for the way in** follows it for you. If you head for land, the boat warns you and then stops short of it.
 
 ## Running it
@@ -70,6 +72,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `settings.js` | Settings, and saving a copy of your progress |
 | `world.js` | The islands, depths, lighthouses, harbours, the way in to each one, and tide |
 | `chart.js` | The printed chart and the pencil marks on it |
+| `mini.js` | The small map in the corner of Wheelhouse and Boat only |
 | `passages.js` | Single trips: destinations, the weather mixer and how weather changes on the way, faulty lights |
 | `quests.js` | Challenges: the thirteen trips, today's trip, their stars and the record of what you've won |
 | `story.js` | The stories: their twenty trips, everything said in them, and how far you've got |
@@ -108,7 +111,7 @@ It's midwinter at 58° north: the sun comes up at about nine, never gets higher 
 
 ## Changing a name
 
-Place names are in `world.js` (`LIGHTS` and `PLACES`), on the chart in `chart.js` (`NAMES`), and in the text of `passages.js`, `round.js`, `radio.js`, `game.js` and `index.html`. Change only the text. The short ids such as `enough` and `biscuit` are left over from earlier names, and the code and saved games depend on them.
+Place names are in `world.js` (`LIGHTS` and `PLACES`), on the chart in `chart.js` (`NAMES`), on the small map in `mini.js` (`NAMES`), and in the text of `passages.js`, `round.js`, `radio.js`, `game.js` and `index.html`. Change only the text. The short ids such as `enough` and `biscuit` are left over from earlier names, and the code and saved games depend on them.
 
 ## Credits and licences
 

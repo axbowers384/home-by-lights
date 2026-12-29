@@ -15,7 +15,7 @@ const metres = d => { const step = d > 120 ? 50 : 10; return `${Math.max(10, Mat
 const far = d => d < 0.095 ? `${Math.max(10, Math.round(d * 185.2) * 10)} metres` : `${d.toFixed(1)} miles`;
 
 /* ---------- state. G is plain data, so it can be put away and taken out again ---------- */
-const fresh = () => ({ phase: 'title', ...P.FIRST, x: 5.93, y: 5.2, heading: 57, want: 57, speed: 0, throttle: 0, dr: null, lines: [], fixes: [], account: [], track: [], course: null, legTo: 0, run: 0, bearings: 0, wrong: [], asked: 0, aground: 0, ghost: 0, done: false, named: {}, legs: 0, pilot: null, turned: 0, round: null, from: '', left: true, way: [], plotted: 0, auto: 0, helped: 0 });
+const fresh = () => ({ phase: 'title', ...P.FIRST, x: 5.93, y: 5.2, heading: 57, want: 57, speed: 0, throttle: 0, dr: null, lines: [], fixes: [], account: [], track: [], course: null, legTo: 0, run: 0, bearings: 0, wrong: [], asked: 0, aground: 0, ghost: 0, done: false, named: {}, legs: 0, pilot: null, turned: 0, round: null, from: '', left: true, way: [], plotted: 0, auto: 0, helped: 0, vague: 0 });
 let G = fresh();
 let az = 55, pitch = 3, lock = null, glass = false, fov = 62, lamp = 'white', adapt = 1, pending = null, seen = '', sightI = null, offX = 0, offY = 0, note = null, reveal = 0, marked = null, litRow = -1, tab = 'chart', arrivedAt = 0, mode = 'single', stirred = 0, dim = 1, swing = false, wasHead = 0;      // swing: the view's coming round to look ahead
 let flashes = 0, wasOn = false, guide = null;                  // flashes counted from the light in the sight; what the pilot is pointing at
@@ -195,7 +195,7 @@ function nameIt(i) {
 
 /* ---------- chart: marks and courses ---------- */
 function mark(x, y) {
-  const live = G.lines.filter(l => l.fade > 0.35); G.astray = 0; G.dr = [x, y]; G.fixes.push({ x, y, tx: G.x, ty: G.y, at: clock(G.hours), lines: G.bearings }); G.account.push(null, [x, y]); if (G.course && !G.plotted) { G.want = bearing(x, y, ...G.course); G.legTo = G.run + dist(x, y, ...G.course); }
+  const live = G.lines.filter(l => l.fade > 0.35); G.astray = G.vague = 0; G.dr = [x, y]; G.fixes.push({ x, y, tx: G.x, ty: G.y, at: clock(G.hours), lines: G.bearings }); G.account.push(null, [x, y]); if (G.course && !G.plotted) { G.want = bearing(x, y, ...G.course); G.legTo = G.run + dist(x, y, ...G.course); }
   live.forEach(l => { l.used = 1; }); window.Sound.pencil(); chart.touch(); note = null; if (G.course && G.plotted) plot(); hintNow();
 }
 function setLeg(p) { G.course = p; G.want = bearing(...G.dr, ...p); G.legTo = G.run + dist(...G.dr, ...p); }
@@ -393,7 +393,7 @@ addEventListener('keydown', e => {
   if (G.phase !== 'sail' || reading() || e.metaKey || e.ctrlKey || e.altKey) return; const t = e.target, btn = t.closest && t.closest('button'), k = e.key; if ((k === ' ' || k === 'Enter') && btn) return;
   let used = true;
   if (k === 'ArrowUp' && desk && !btn) setDesk(0); else if (/^Arrow(Left|Right)$/.test(k) || (/^Arrow(Up|Down)$/.test(k) && !btn)) { if (!e.repeat) pressKey(k); }
-  else if (k === ' ') takeBearing(); else if (k === 'g' || k === 'G') setGlass(!glass); else if (k === 'l' || k === 'L') setLamp(lamp === 'red' ? 'white' : 'red'); else if (k === 's' || k === 'S') { autopilot(false); engine(0); } else if (k === 'f' || k === 'F') engine(2); else if (k === 'b' || k === 'B') setView(wide ? (roomy.matches ? 'house' : 'panels') : 'wide', true); else if ((k === 'v' || k === 'V') && !G.pilot) { const o = roomy.matches ? ['house', 'wide', 'panels'] : ['wide', 'panels']; setView(o[(o.indexOf(house ? 'house' : wide ? 'wide' : 'panels') + 1) % o.length], true); } else if ((k === 'c' || k === 'C') && house) setDesk(!desk); else if (k === 'o' || k === 'O') shooting = true; else if (k === 'k' || k === 'K') creel(); else if (k === 'a' || k === 'A') $('bAuto').click(); else if (k === 'p' || k === 'P') plot(); else if ((k === 'h' || k === 'H') && gear().horn) hoot(); else if ((k === 't' || k === 'T') && !G.pilot) $('bSwift').click(); else if (k === 'm' || k === 'M') $('bSound').click(); else if (k === '?') help(); else if (k === 'Escape') { if (desk) setDesk(0); else if (wide) setWide(false, true); closePop(); if (pending) cancelNaming(); } else used = false;
+  else if (k === ' ') takeBearing(); else if (k === 'g' || k === 'G') setGlass(!glass); else if (k === 'l' || k === 'L') setLamp(lamp === 'red' ? 'white' : 'red'); else if (k === 's' || k === 'S') { autopilot(false); engine(0); } else if (k === 'f' || k === 'F') engine(2); else if (k === 'b' || k === 'B') setView(wide ? (roomy.matches ? 'house' : 'panels') : 'wide', true); else if ((k === 'v' || k === 'V') && !G.pilot) { const o = roomy.matches ? ['house', 'wide', 'panels'] : ['wide', 'panels']; setView(o[(o.indexOf(house ? 'house' : wide ? 'wide' : 'panels') + 1) % o.length], true); } else if ((k === 'c' || k === 'C') && house) setDesk(!desk); else if (k === 'o' || k === 'O') shooting = true; else if (k === 'n' || k === 'N') Prefs.set('mini', Prefs.v.mini ? 0 : 1); else if (k === 'k' || k === 'K') creel(); else if (k === 'a' || k === 'A') $('bAuto').click(); else if (k === 'p' || k === 'P') plot(); else if ((k === 'h' || k === 'H') && gear().horn) hoot(); else if ((k === 't' || k === 'T') && !G.pilot) $('bSwift').click(); else if (k === 'm' || k === 'M') $('bSound').click(); else if (k === '?') help(); else if (k === 'Escape') { if (desk) setDesk(0); else if (wide) setWide(false, true); closePop(); if (pending) cancelNaming(); } else used = false;
   if (used) e.preventDefault();
 });
 addEventListener('blur', () => { held = 0; stopKeys(); });
@@ -557,7 +557,7 @@ function tieUp(p) {
 let oddNow = null, foundUntil = 0;                              // the light that isn't in the list, if it's in the sight; when to put the card away
 function putOut() {
   const w = way(G.from), [x, y] = w.gate; if (G.track.length) G.hours += dist(...w.gate, ...w.end) / 8;
-  Object.assign(G, { phase: 'sail', done: false, to: G.from, left: false, near: null, close: '', seen: '', x, y, heading: w.out, want: w.out, speed: 0, auto: 0, inn: 0, spot: null, pick: '', led: 0, course: null, way: [], plotted: 0, lines: [], dr: [x, y] }); G.track.push([x, y]); G.account.push(null, [x, y]); Finds.setOut(G); Finds.watch(G, 1);
+  Object.assign(G, { phase: 'sail', done: false, to: G.from, left: false, near: null, close: '', seen: '', x, y, heading: w.out, want: w.out, speed: 0, auto: 0, inn: 0, spot: null, pick: '', led: 0, course: null, way: [], plotted: 0, lines: [], dr: [x, y], vague: 0 }); G.track.push([x, y]); G.account.push(null, [x, y]); Finds.setOut(G); Finds.watch(G, 1);
   setNight(G); if (sea && sea.fine) sea.warm(G.to); R.manifest(null); clearDeck(w.out); $('home').hidden = $('log').hidden = true; $('book').hidden = false; applyView(); goalNow();
   window.Sound.start(); window.Sound.fade(soundOn); requestAnimationFrame(() => { sizeTape(); chart.resize(); chart.fit(false, G.x, G.x); chart.look(G.x, G.y); hintNow(); });
 }
@@ -871,13 +871,13 @@ function sail(dt) {
   if (wx.snow > 0.1) G.fallen = Math.min(0.9, (G.fallen || 0) + dt * 0.02 * wx.snow);
   if ((room(nx, ny) < 9 && room(nx, ny) <= room(G.x, G.y)) || through(G.x, G.y, nx, ny) >= 0) { const q = shove(dt, nx, ny); slid = [q[0] - G.x, q[1] - G.y];[nx, ny] = q; }
   if (G.free) { const q = Finds.fend(G, nx, ny); if (q) { slid = [q[0] - G.x, q[1] - G.y]; [nx, ny] = q; G.speed = Math.min(G.speed, 1); if (G.throttle) { autopilot(false); engine(0); G.course = null; G.way = []; G.plotted = 0; window.Sound.bumpUp(); say('That’s as close as you can get. Turn away before you go on.', 6); } } }
-  G.x = nx; G.y = ny; if (G.dr) { G.dr = G.auto ? [nx, ny] : slid ? [G.dr[0] + slid[0], G.dr[1] + slid[1]] : [G.dr[0] + s * run + u * dh * tables, G.dr[1] + c * run + v * dh * tables]; const a = G.account[G.account.length - 1]; if (a && dist(...a, ...G.dr) > 0.06) G.account.push([...G.dr]); }
+  G.x = nx; G.y = ny; G.vague = G.auto ? 0 : (G.vague || 0) + 1.7 * (1 - tables) * dh; if (G.dr) { G.dr = G.auto ? [nx, ny] : slid ? [G.dr[0] + slid[0], G.dr[1] + slid[1]] : [G.dr[0] + s * run + u * dh * tables, G.dr[1] + c * run + v * dh * tables]; const a = G.account[G.account.length - 1]; if (a && dist(...a, ...G.dr) > 0.06) G.account.push([...G.dr]); }
   const p = G.track[G.track.length - 1]; if (dist(...p, G.x, G.y) > 0.03) G.track.push([G.x, G.y]);
   for (const l of G.lines) l.fade = Math.max(0, 1 - (G.run - l.run) / 1.5) * (l.used ? 0.5 : 1); G.lines = G.lines.filter(l => l.fade > 0.03);
   if (G.course && G.run >= G.legTo) { if (G.way.length) setLeg(G.way.shift()); else { const plotted = G.plotted; G.course = null; G.plotted = 0; G.legs = (G.legs || 0) + 1; engine(0); if (!G.pilot) say(plotted ? `You should be at ${where()} by now, but the tide has pushed you off course. Take bearings on two lights to see where you are, then plot again.` : 'You should be at your mark by now. Take bearings on two lights to check.', 14); } }
   const g = window.Chart.GHOST; if (!G.ghost && Math.hypot((G.x - g.x) / g.rx, (G.y - g.y) / g.ry) < 0.7) { G.ghost = 1; say('The chart shows an island here, but there isn’t one. “E.D.” means “existence doubtful”.', 10); }
   if (G.speed > 0) chart.touch();
-  if (frame % 10 === 0) { const e = entry(); if (e && e.inside && G.seen !== bound.id) { G.seen = bound.id; G.dr = [G.x, G.y]; G.account.push(null, [G.x, G.y]); G.course = null; G.way = []; G.plotted = 0; chart.touch(); } const near = e && (e.left < 0.5 ? 2 : e.left < 1.1 ? 1 : 0); if (near && !G.auto && !G.pilot && G.close !== bound.id + near) { G.close = bound.id + near; const w = way(bound.id), [cw, ch] = chart.size(), a = G.dr && dist(...G.dr, ...w.end) < 1.6 ? G.dr : w.gate, q = [w.gate, w.end, a], x0 = Math.min(...q.map(p => p[0])), x1 = Math.max(...q.map(p => p[0])), y0 = Math.min(...q.map(p => p[1])), y1 = Math.max(...q.map(p => p[1])); chart.look((x0 + x1) / 2, (y0 + y1) / 2, Math.min(330, (cw - 150) / (x1 - x0 + 0.01), (ch - 100) / (y1 - y0 + 0.01))); chart.touch(); } }
+  if (frame % 10 === 0) { const e = entry(); if (e && e.inside && G.seen !== bound.id) { G.seen = bound.id; G.vague = 0; G.dr = [G.x, G.y]; G.account.push(null, [G.x, G.y]); G.course = null; G.way = []; G.plotted = 0; chart.touch(); } const near = e && (e.left < 0.5 ? 2 : e.left < 1.1 ? 1 : 0); if (near && !G.auto && !G.pilot && G.close !== bound.id + near) { G.close = bound.id + near; const w = way(bound.id), [cw, ch] = chart.size(), a = G.dr && dist(...G.dr, ...w.end) < 1.6 ? G.dr : w.gate, q = [w.gate, w.end, a], x0 = Math.min(...q.map(p => p[0])), x1 = Math.max(...q.map(p => p[0])), y0 = Math.min(...q.map(p => p[1])), y1 = Math.max(...q.map(p => p[1])); chart.look((x0 + x1) / 2, (y0 + y1) / 2, Math.min(330, (cw - 150) / (x1 - x0 + 0.01), (ch - 100) / (y1 - y0 + 0.01))); chart.touch(); } }
   if (G.free) return roaming(dt);
   if (G.story) tales(); if (!G.round) { if (berthed(bound) && !(G.story && helping())) arrive(); return; }
   if (!G.left) { if (dist(G.x, G.y, ...way(G.from).end) > 0.2) G.left = true; }
@@ -891,9 +891,10 @@ function drawHud(q) {
 }
 /* where the buttons along the top leave room for the compass. On a very shallow view it goes along the bottom */
 let gapL = 325, gapR = 0; const gaps = () => { const v = $('view').getBoundingClientRect(), a = $('views').getBoundingClientRect(), b = $('bGlass').getBoundingClientRect(); gapL = a.width ? a.right - v.left + 24 : 24; gapR = b.width ? b.left - v.left - 24 : vw - 330; };
+const shallow = () => vh < (vw < 780 ? 205 : 150), crowded = () => vw < 780 || gapR < vw / 2 + 34;
 function instruments(c) {
   if (!gapR || frame % 30 === 0) gaps();
-  const s = spread(), X = a => vw / 2 + Math.tan(a * D2R) / s.h * vw / 2, hf = Math.atan(s.h) / D2R, low = vh < (vw < 780 ? 205 : 150), under = low || vw < 780 || gapR < vw / 2 + 34, top = low ? vh - 32 : under ? 58 : 14;
+  const s = spread(), X = a => vw / 2 + Math.tan(a * D2R) / s.h * vw / 2, hf = Math.atan(s.h) / D2R, low = shallow(), under = low || crowded(), top = low ? vh - 32 : under ? 58 : 14;
   if (fov < 40) { const r = Math.min(vh * 0.62, vw * 0.42), o = Math.min(r * 0.6, vw / 2 - r * 0.9); c.globalAlpha = Math.min(1, (40 - fov) / 20); c.fillStyle = 'rgba(2,5,8,.93)'; c.fillRect(0, 0, vw, vh); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out'; for (const k of [-1, 1]) { const e = c.createRadialGradient(vw / 2 + k * o, vh / 2, r * 0.93, vw / 2 + k * o, vh / 2, r); e.addColorStop(0, '#000'); e.addColorStop(1, 'transparent'); c.fillStyle = e; c.beginPath(); c.arc(vw / 2 + k * o, vh / 2, r, 0, 7); c.fill(); } c.globalCompositeOperation = 'source-over'; }
   /* compass card along the top */
   c.fillStyle = c.strokeStyle = '#e9eeec'; c.textAlign = 'center'; c.textBaseline = 'top'; const st = glass ? 1 : 5, big = glass ? 5 : 30;
@@ -911,6 +912,16 @@ function instruments(c) {
   const hy = vh / 2 + Math.tan(pitch * D2R) / s.v * vh / 2, y = pitch > 14 ? vh / 2 : Math.min(vh - 20, hy - 3), g = lock !== null ? 15 : 24; c.globalAlpha = lock !== null ? 0.95 : 0.55; c.lineWidth = 1.4; c.strokeStyle = '#e9eeec'; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(vw / 2 + k * (g - 6), y - 13); c.lineTo(vw / 2 + k * g, y - 13); c.lineTo(vw / 2 + k * g, y + 13); c.lineTo(vw / 2 + k * (g - 6), y + 13); c.stroke(); } c.globalAlpha = 1;
   if (dim * (1 - down) < 0.99) { c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${dim * (1 - down)})`; c.fillRect(0, 0, vw, vh); c.globalCompositeOperation = 'source-over'; }
 }
+/* the small map (mini.js), for the two views without a chart in them. It shows where you're bound only if the chart does too */
+const small = window.Mini.create($('mini').querySelector('canvas'));
+const boundFor = () => helping() ? G.story ? [G.call.x, G.call.y] : null : G.free ? G.spot || (G.pick || G.auto || G.plotted ? way(bound.id).end : null) : [bound.x, bound.y];
+function drawMini() {
+  const on = !!Prefs.v.mini && G.phase === 'sail' && (wide || house) && !desk && !glass && !G.pilot, m = $('mini'); if (m.hidden === on) { m.hidden = !on; drawMini.at = 0; } if (!on || (drawMini.at && frame % 3)) return;
+  if (!drawMini.at || frame % 30 === 0) { gaps(); const v = $('view').getBoundingClientRect(), t = $('tools').getBoundingClientRect(); m.style.top = Math.round(Math.max(t.bottom - v.top + 10, crowded() && !shallow() ? 104 : 0)) + 'px'; } drawMini.at = 1;
+  const from = (G.track[0] || [G.x])[0], a = chart.sheet(from), b = chart.sheet(bound.x); $('miniSays').hidden = !!G.dr;
+  small.draw({ dr: G.dr, vague: G.vague || 0, heading: G.heading, az, half: Math.atan(spread().h) / D2R, to: boundFor(), legs: [...(G.course ? [G.course] : []), ...G.way], span: a === b || G.free ? a : [0, W], red: lamp === 'red' });
+}
+$('mini').addEventListener('click', () => house ? setDesk(1) : setWide(false));
 /* on the view itself: where the way in is, and which way to turn from land. These don't fade with the rest */
 let marker = null, mk = null;
 function waymarks(c) {
@@ -1001,7 +1012,7 @@ function step(dt, draw = true) {
     scene: motion => (G.watch ? onGallery : z => z)(Life.scene({ G, T: G.round, gear: g, t, dt, motion, house: inside, day: P.daylit(G.hours), vis: wx.vis, az: cAz, calm, dockIn: glide ? BERTH - (now - glide.t) : 0 })), house: inside, steady: down, dial: [Rd.at / 100, Rd.on ? 1 : 0, 0], paint: G.round ? R.paint(G.round) : Prefs.hull(), named: Prefs.v.name, spot: beamOn ? { at: inside ? [0, -0.95, 3.24] : [0, 3.85, 1.68], az: G.heading + Math.max(-75, Math.min(75, turn(G.heading, cAz))) } : null, rain: rainy * (wx.thick || 1), snow: wx.snow * (wx.thick || 1), wind, wet: wetness, wipe: wx.rain > 0.05 || wetness > 0.3 ? t : -1 });
   if (shooting && sea) { shooting = false; photo(); }
   if (house && sea) pinTable();
-  drawHud(); if (G.phase === 'sail') drawTape();
+  drawHud(); drawMini(); if (G.phase === 'sail') drawTape();
   if (chart && (G.phase === 'sail' || G.phase === 'truth')) { if (G.phase === 'truth' && reveal < 1) { reveal = Math.min(1, reveal + dt / 3.4); chart.touch(); } if ((G.lines.length > 1 || (guide && guide.aim)) && G.phase === 'sail' && frame % 3 === 0) chart.touch(); chart.draw(G, { t: now, mark: marked || (G.phase === 'sail' && G.spot) || null, rules: G.free && G.phase === 'sail' ? Finds.lines().map(l => ({ ...l, name: LIGHTS[l.i].name })) : null, finds: G.free ? Finds.drawn() : null, lit: litRow >= 0 ? [litRow] : null, red: lamp === 'red' && G.phase === 'sail', aim: guide && guide.aim, bound: G.free ? null : [bound.x, bound.y], entry: G.phase === 'sail' && (!G.free || G.near) ? bound.id : '', rings: G.phase === 'sail' && !G.free ? G.round ? ringsNow : G.story ? [...(helping() ? [{ x: G.call.x, y: G.call.y, first: true, label: Story.leg(G.story).seek.label }] : []), { x: bound.x, y: bound.y, first: !helping(), label: bound.name }] : [{ x: bound.x, y: bound.y, first: true, label: `Arrive by ${clock(G.by)}` }] : null, reveal, fonts: fontsIn }); }
 }
 
