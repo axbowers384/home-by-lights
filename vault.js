@@ -1,5 +1,5 @@
 /* vault.js: the clouds, in full detail. They're solid heaps of vapour with a top, a flat bottom and holes, 1 to 2.6 km up, and light from the sun or moon has to find its way through them.
-   That's far too much work to do for every picture, so the whole sky is worked out a patch at a time, about once a second, on to a round map with straight up in the middle. fine.js looks the clouds up there and gives them the colours of the hour.
+   That's far too much work to do for every picture, so the whole sky is worked out a patch at a time, every few seconds, on to a round map with straight up in the middle. fine.js looks the clouds up there and gives them the colours of the hour.
    The map keeps, for every direction: r light that came straight through, g light that bounced about inside, b daylight from all round, a how much of the sky behind is hidden. */
 (function () {
 'use strict';
@@ -55,19 +55,19 @@ precision highp sampler3D; uniform sampler2D uVaultA, uVaultB; uniform sampler3D
 vec4 vault(vec3 d){ vec3 e=normalize(vec3(d.xy,max(d.z,.004))); return mix(textureLod(uVaultA,moved(e,uVaultD.xy),0.),textureLod(uVaultB,moved(e,uVaultD.zw),0.),uVaultK); }`;
 
 function create(gl, o) {
-  const small = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900, SIZE = window.VAULT || (small ? 1024 : 2048), PARTS = 8, PATCH = SIZE / PARTS;
+  const small = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900, SIZE = window.VAULT || (small ? 1024 : 2048), PARTS = 16, PATCH = SIZE / PARTS;
   const { puffP, cloudP } = o, v = gl.createVertexArray(), b = gl.createBuffer();
   gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); for (const q of [puffP, cloudP]) { const l = gl.getAttribLocation(q.p, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); } gl.bindVertexArray(null);
   const puff = gl.createTexture(), V3 = gl.TEXTURE_3D; gl.activeTexture(gl.TEXTURE15); gl.bindTexture(V3, puff); gl.texStorage3D(V3, 1, gl.RGBA8, N, N, N); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(V3, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(V3, k, gl.REPEAT); gl.bindTexture(V3, null);
   const puffF = gl.createFramebuffer(), maps = [0, 1, 2].map(() => ({ ...o.paper(SIZE, SIZE), drift: [0, 0] })); let slice = 0, patch = 0, passes = 0, now = null, kept = null, spin = 0, shown = 0;
-  const order = [...Array(PARTS * PARTS).keys()].map(i => [i % PARTS, i / PARTS | 0]).filter(([x, y]) => { const f = q => Math.max(0, Math.abs(q + 0.5 - PARTS / 2) - 0.5) / (PARTS / 2); return Math.hypot(f(x), f(y)) < 1; }).sort((a, b) => Math.hypot(a[0] - 3.5, a[1] - 3.5) - Math.hypot(b[0] - 3.5, b[1] - 3.5));
+  const order = [...Array(PARTS * PARTS).keys()].map(i => [i % PARTS, i / PARTS | 0]).filter(([x, y]) => { const f = q => Math.max(0, Math.abs(q + 0.5 - PARTS / 2) - 0.5) / (PARTS / 2); return Math.hypot(f(x), f(y)) < 1; }).sort((a, b) => Math.hypot(a[0] - 7.5, a[1] - 7.5) - Math.hypot(b[0] - 7.5, b[1] - 7.5));
   /* s: to (towards the sun or moon), full (0 to 1), drift (km), all (do the lot at once) */
   function step(s) {
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(v);
     if (slice < N) { gl.bindFramebuffer(gl.FRAMEBUFFER, puffF); gl.viewport(0, 0, N, N); gl.useProgram(puffP.p); for (let n = s.all ? N : 8; n-- && slice < N; slice++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, puff, 0, slice); o.put(puffP.u, { uZ: slice + 0.5 }); gl.drawArrays(gl.TRIANGLES, 0, 3); } if (slice < N) return; }
     /* a different sky altogether, such as a new trip: start again, and hurry */
     const jump = kept && (Math.abs(kept.full - s.full) > 0.12 || Math.hypot(kept.drift[0] - s.drift[0], kept.drift[1] - s.drift[1]) > 1.5 || kept.to[0] * s.to[0] + kept.to[1] * s.to[1] + kept.to[2] * s.to[2] < 0.97); if (jump) { patch = 0; passes = 0; now = kept = null; }
-    for (let n = passes < 2 ? s.all ? order.length * (2 - passes) - patch : 6 : 1; n--;) {
+    for (let n = passes < 2 ? s.all ? order.length * (2 - passes) - patch : 12 : 1; n--;) {
       if (!patch) now = { to: s.to.slice(), full: s.full, drift: s.drift.slice() }; const M = maps[2], [x, y] = order[patch], B = maps[1];
       gl.bindFramebuffer(gl.FRAMEBUFFER, M.f); gl.viewport(0, 0, SIZE, SIZE); gl.enable(gl.SCISSOR_TEST); gl.scissor(x * PATCH, y * PATCH, PATCH, PATCH); gl.useProgram(cloudP.p); o.bind('uPuff', V3, puff); o.bind('uOld', gl.TEXTURE_2D, B.t);
       o.put(cloudP.u, { uTo: now.to, uFull: now.full, uDrift: now.drift, uSince: [now.drift[0] - B.drift[0], now.drift[1] - B.drift[1]], uSize: SIZE, uSeed: spin * 0.618034 % 1, uKeep: passes ? 0.6 : 0 }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);

@@ -83,7 +83,7 @@ void main(){
     c=mix(c,cl.rgb,cl.a);
     /* the moon, with its own face the right way up */
     float R=.0083, cm=dot(d,uMoon), px=uTan.y*2./uRes.y;
-    if(uKC.r>1.5){ float a=acos(clamp(cm,-1.,1.)), S=.0052; c+=uKC*(5.*smoothstep(S+px,S-px,a)+.10*exp(-a*a*900.))*(1.-.985*cl.a)*(1.-uVeil)*smoothstep(-.012,.004,d.z); }
+    if(uKC.r>1.5){ float a=acos(clamp(cm,-1.,1.)), S=.0052; c+=uKC*(5.*smoothstep(S+px,S-px,a)+.10*exp(-a*a*900.))*pow(clamp(1.-1.05*cl.a,0.,1.),1.8)*(1.-uVeil)*smoothstep(-.012,.004,d.z); }
     else if(cm>.9985){
       vec3 up=normalize(uPole-uMoon*dot(uPole,uMoon)), ri=cross(uMoon,up); vec2 q=vec2(dot(d,ri),dot(d,up))/R; float r=length(q), disc=smoothstep(1.+px/R,1.-px/R,r);
       vec3 s=vec3(q,sqrt(max(1.-r*r,0.))); float sea=0.; vec2 wob=(vec2(fb(q*5.),fb(q*5.+9.))-.48)*.17;
@@ -92,7 +92,7 @@ void main(){
       float bright=exp(-dt*dt*900.)*.5+(.20*pow(vn(vec2(a*5.,1.)),2.)*exp(-dt*2.2)+.10*exp(-dt*9.))+exp(-pow(distance(s,co),2.)*420.)*.35;
       float face=(.80+.26*(fb(q*8.)-.45)+.10*(fb(q*21.)-.45))*(1.-.47*sea)+bright;
       vec3 ball=ri*q.x+up*q.y-uMoon*s.z; float day=smoothstep(-.05,.18,dot(ball,uSun)); 
-      c+=vec3(1.,.955,.88)*face*(day*mix(1.55,.40,smoothstep(.34,.12,uTan.y))+.008)*disc*(1.-.82*cl.a)*(1.-uVeil); }
+      c+=vec3(1.,.955,.88)*face*(day*mix(1.55,.40,smoothstep(.34,.12,uTan.y))+.008)*disc*clamp(1.-1.02*cl.a,0.,1.)*(1.-uVeil); }
     /* a ring of light in thin haze */
     float ring=acos(clamp(cm,-1.,1.))/D22; c+=uLit*uKC*vec3(.45,.42,.38)*.012*exp(-sq((ring-1.)*(ring<1.?26.:9.)))*clamp(1.4-uVis,0.,.7)*(1.-uVeil);
   } else c=mix(c,cl.rgb,cl.a);
