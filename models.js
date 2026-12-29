@@ -33,7 +33,7 @@ class Kit {
 /* ---------- lighthouses. lamp i is the light's place in the list, so the lens glows when it's lit ---------- */
 function lighthouse(k, L, x, y, z, lampZ) {
   const small = L.tower < 7, seg = small ? 14 : 28, H = lampZ - z, r0 = small ? 0.55 : Math.max(1.6, H * 0.098), r1 = r0 * (small ? 0.8 : 0.62), stone = L.id === 'aunts' || L.id === 'far';
-  const body = stone ? C.stone : L.col === 'R' && !L.lead ? [C.red[0] * 0.55, C.red[1] * 0.75, C.red[2] * 0.8] : L.id === 'spier' ? C.green : L.id === 'crumbs' ? C.yellow : C.white, m = stone ? 2 : small ? 0 : 0, face = Math.atan2(4 * M - y, 5.5 * M - x);
+  const body = stone ? C.stone : L.col === 'R' && !L.lead ? [C.red[0] * 0.55, C.red[1] * 0.75, C.red[2] * 0.8] : L.id === 'spier' ? C.green : L.id === 'crumbs' ? C.yellow : C.white, m = stone ? 2 : 34, face = Math.atan2(4 * M - y, 5.5 * M - x);
   const lantern = (cz, r) => {                                 // gallery, glass, lens, dome; cz is the middle of the lens
     const g = cz - r * 1.0, n = small ? 6 : 12;
     if (!small) { k.turn(x, y, [[r1, g - 1.0], [r1 * 1.04, g - 0.9], [r * 1.5, g - 0.25], [r * 1.66, g - 0.2], [r * 1.66, g], [0.02, g + 0.01]], seg, C.white, 0); for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, b = (i + 1) / 18 * TAU, P = (t, h) => [x + Math.cos(t) * r * 1.58, y + Math.sin(t) * r * 1.58, g + h]; k.rod(P(a, 0), P(a, 1.05), 0.03, C.iron, 4, 4); for (const h of [0.55, 1.05]) k.rod(P(a, h), P(b, h), 0.025, C.iron, 4, 4); } }
@@ -51,11 +51,14 @@ function lighthouse(k, L, x, y, z, lampZ) {
   const top = lampZ - (small ? 0.7 : 2.0), R = []; const n = L.band === 1 ? 3 : L.band === 2 ? 5 : 1, steps = 10;
   if (!small) k.turn(x, y, [[r0 * 1.28, z - 2], [r0 * 1.28, z + 0.7], [r0 * 1.12, z + 0.85]], seg, stone ? C.stone : C.lime, 2);
   for (let b = 0; b < n; b++) for (let i = 0; i <= steps; i++) { if (i === steps && b < n - 1) continue; const t = (b + i / steps) / n; R.push([r1 + (r0 - r1) * Math.pow(1 - t, 1.55), z + (top - z) * t, L.band && b % 2 ? (L.band === 1 ? C.black : C.red) : body, m]); }
-  R.push([r1 * 1.02, lampZ - (small ? 0.5 : 1.55)]); k.turn(x, y, R, seg, body, m);
+  R.push([r1 * 1.02, lampZ - (small ? 0.5 : 1.55)]); { const at = k.a.length; k.turn(x, y, R, seg, body, m); for (let i = at + 10; i < k.a.length; i += 12) k.a[i] -= z; }   /* measured up from the foot, for the damp and the courses of stone */
   if (L.lead) { const w = 0.5; k.quad([x + Math.cos(face) * r0 * 1.02 - Math.sin(face) * -w, y + Math.sin(face) * r0 * 1.02 + Math.cos(face) * -w, z + 0.5], [x + Math.cos(face) * r0 * 1.02 - Math.sin(face) * w, y + Math.sin(face) * r0 * 1.02 + Math.cos(face) * w, z + 0.5], [x + Math.cos(face) * r0 * 1.02 - Math.sin(face) * w, y + Math.sin(face) * r0 * 1.02 + Math.cos(face) * w, top], [x + Math.cos(face) * r0 * 1.02 - Math.sin(face) * -w, y + Math.sin(face) * r0 * 1.02 + Math.cos(face) * -w, top], C.red, 0); }
   if (!small) {
-    const spot = (t, a, w, h, mat, col) => { const rr = r1 + (r0 - r1) * Math.pow(1 - t, 1.55) + 0.06, zz = z + (top - z) * t, d = [Math.cos(a), Math.sin(a)], P = (s, u) => [x + d[0] * rr - d[1] * s, y + d[1] * rr + d[0] * s, zz + u]; k.quad(P(-w, 0), P(w, 0), P(w, h), P(-w, h), col, mat, [[0, 0], [1, 0], [1, 1], [0, 1]]); };
-    spot(0.02, face, 0.62, 2.3, 0, C.green); spot(0.36, face + 0.25, 0.3, 0.8, 5, [1, .6, .25]); spot(0.68, face - 0.3, 0.28, 0.75, 6, C.black);
+    /* door and windows set in dressed stone. Boxes here lie: in and out, side to side, up */
+    const trim = stone ? [C.stone[0] * 1.25, C.stone[1] * 1.22, C.stone[2] * 1.15] : C.white.map(v => v * 0.62), part = (a, t, h, o, side, up, q, col, mat) => { const rr = r1 + (r0 - r1) * Math.pow(1 - t, 1.55) + o; k.bev([x + Math.cos(a) * rr - Math.sin(a) * side, y + Math.sin(a) * rr + Math.cos(a) * side, z + (top - z) * t + up], q, col, mat, .02, a); };
+    const hole = (t, a, w, h, mat, col) => { for (const s of [-1, 1]) part(a, t, h, -0.04, s * (w + 0.09), h / 2, [0.20, 0.09, h / 2], trim, 2); part(a, t, h, -0.02, 0, h + 0.10, [0.22, w + 0.22, 0.10], trim, 2); part(a, t, h, 0.0, 0, -0.06, [0.24, w + 0.20, 0.06], trim, 2); part(a, t, h, -0.10, 0, h / 2, [0.17, w, h / 2], col, mat); };
+    hole(0.035, face, 0.52, 2.05, 1, [C.green[0] * 0.8, C.green[1] * 0.35, C.green[2] * 0.6]); for (let i = 0; i < 5; i++) part(face, 0.035, 0, 0.075, -0.42 + i * 0.21, 1.02, [0.015, 0.006, 1.0], [.02, .035, .028], 0); part(face, 0.035, 0, 0.09, 0.40, 0.98, [0.03, 0.03, 0.05], C.brass, 4); for (let i = 0; i < 3; i++) part(face, 0.035, 0, 0.35 + i * 0.32, 0, -0.22 - i * 0.2, [0.30, 0.95 + i * 0.12, 0.10], trim, 2);
+    for (const [t, a, lit] of [[0.36, face + 0.25, 1], [0.68, face - 0.3, 0]]) { hole(t, a, 0.27, 0.8, lit ? 5 : 6, lit ? [1, .6, .25] : C.black); part(a, t, 0, 0.075, 0, 0.40, [0.02, 0.018, 0.40], C.white, 0); part(a, t, 0, 0.075, 0, 0.42, [0.02, 0.27, 0.016], C.white, 0); }
     lantern(lampZ, Math.min(1.7, r1 * 1.02));
   } else lantern(lampZ, 0.42);
 }

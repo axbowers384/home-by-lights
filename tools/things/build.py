@@ -341,6 +341,41 @@ def barrel():
         out.append(T(mesh('head',v,f,uv,mat('weathered_planks',(c*1.7,c*1.3,c*.92))),14))
     bung=lathe([(.026,H_-.045),(.026,H_-.036),(.001,H_-.034)],mat('weathered_planks',(.8,.6,.42)),12); put(bung,.13,.02); out.append(T(bung,40)); return out
 @kind
+def cake():
+    """three tiers in royal icing: piped shells round every edge, swags on the sides, silk ribbon, sugar roses, and a couple on top"""
+    ic=mat(None,(0.708,0.679,0.609),35); ic2=mat(None,(0.789,0.766,0.708),35); rose=mat(None,(0.725,0.534,0.499),35); leaf=mat(None,(0.302,0.383,0.244),35); silk=mat('linen',(.80,.62,.56)); Q=random.Random(4); out=[]; S=[]
+    bd=lathe([(.001,0),(.298,0),(.302,.006),(.302,.019),(.297,.024),(.001,.024)],mat(None,(.52,.53,.55),4),48); out.append(T(bd,400))
+    def shell(r,z,n,s):
+        for i in range(n):
+            a=i/n*math.tau; e=lathe([(.0003,-1),(.9,-.45),(.75,.3),(.0003,1.2)],ic2,6); put(e,0,0,0,0,math.pi/2*.92,0,s); put(e,0,-r,z); put(e,turn=a); S.append(e)
+    def bloom(x,y,z,s,tilt=0,turn=0):
+        P=[]
+        for ring,(n,rr,h) in enumerate([(3,.18,1.0),(5,.42,.82),(6,.72,.50)]):
+            for i in range(n):
+                a=(i+.5*ring)/n*math.tau; v=[];f=[]
+                for u in range(5):
+                    for w in range(4): t=(u/4-.5)*1.9/(1+ring*.35); q=w/3; r_=rr*(.45+.55*q)+.12*q*q*ring*.6; v.append((math.cos(a+t)*r_,math.sin(a+t)*r_,h*q*(1-.35*(u/2-1)**2*q)-.05))
+                for u in range(4):
+                    for w in range(3): k_=u*4+w; f.append((k_,k_+4,k_+5,k_+1))
+                P.append(mesh('petal',v,f,[[(.1,.1),(.2,.1),(.2,.2),(.1,.2)]]*len(f),rose))
+        for a in(.4,2.6,4.5): v=[(.5*math.cos(a),.5*math.sin(a),0),(.95*math.cos(a-.3),.95*math.sin(a-.3),.05),(1.45*math.cos(a),1.45*math.sin(a),-.02),(.95*math.cos(a+.3),.95*math.sin(a+.3),.05)]; P.append(mesh('leaf',v,[(0,1,2,3)],[[(.1,.1),(.2,.1),(.2,.2),(.1,.2)]],leaf))
+        o=join(P); put(o,x,y,z,turn,tilt,0,s); return o
+    B=[]
+    for r,z,h in((.250,.024,.140),(.182,.164,.128),(.116,.292,.118)):
+        o=lathe([(.001,z)]+[(r+.0012*math.sin(q/9*math.pi),z+(h-.012)*q/9) for q in range(10)]+[(r-.004,z+h-.004),(r-.013,z+h),(r-.022,z+h),(r-.034,z+h),(r*.7,z+h),(r*.45,z+h),(r*.2,z+h),(.001,z+h)],ic,96); out.append(T(o,4400)); shell(r-.004,z+h+.001,round(r*400),.0098); shell(r+.003,z+.007,round(r*400),.0105)
+        rb=lathe([(r+.001,z+.020),(r+.0026,z+.022),(r+.0026,z+.036),(r+.001,z+.038)],silk,72); out.append(T(rb,560)); n=round(r*36)
+        for i in range(n):
+            a0=i/n*math.tau; a1=(i+1)/n*math.tau
+            for d in(0,.010): S.append(path([(math.cos(a0+(a1-a0)*j/9)*(r+.0025),math.sin(a0+(a1-a0)*j/9)*(r+.0025),z+h-.022-d-.034*(1-(2*j/9-1)**2)) for j in range(10)],.0021,ic2,5))
+            S.append(put(lathe([(.0003,-.004),(.004,-.002),(.0045,.001),(.0003,.005)],ic2,7),math.cos(a0)*(r+.003),math.sin(a0)*(r+.003),z+h-.024))
+    for a,r,z,s in((-1.3,.215,.176,.021),(-1.08,.222,.172,.016),(-1.52,.224,.172,.015),(1.9,.215,.176,.020),(2.15,.222,.172,.015),(-.5,.148,.302,.018),(-.26,.152,.299,.013),(2.7,.148,.302,.017),(-1.9,.078,.418,.015),(-1.5,.086,.416,.012)): B.append(bloom(math.cos(a)*r,math.sin(a)*r,z,s,0,Q.random()*6))
+    out.append(T(join(S),30000)); out.append(T(join(B),4200)); t=.41
+    skin=mat(None,(0.58,0.418,0.325),35); blk=mat(None,(0.029,0.029,0.0319),35); hair=mat(None,(0.0928,0.0522,0.029),35); wh=mat(None,(0.812,0.8,0.766),35)
+    def fig(x,prof,k,hz): o=[put(lathe(prof,k,14),x,0,t),put(lathe([(.0003,-.0075),(.0052,-.005),(.0066,0),(.005,.005),(.0003,.0078)],skin,12),x,0,t+hz),put(lathe([(.0066,0),(.0072,.003),(.0055,.0072),(.0003,.0092)],hair,12),x,.0012,t+hz)]; return o
+    F=fig(-.015,[(.0092,0),(.0092,.034),(.0115,.038),(.0125,.055),(.0118,.066),(.0045,.070),(.0035,.074)],blk,.081)+fig(.015,[(.024,0),(.0225,.006),(.013,.030),(.0078,.043),(.0095,.055),(.0085,.063),(.0038,.067),(.0032,.071)],wh,.078)
+    F.append(put(lathe([(.017,.006),(.0145,.040),(.0095,.066),(.0076,.082),(.0003,.0885)],wh,12),.015,.0045,t)); F.append(put(lathe([(.0025,0),(.0045,.012),(.003,.022)],wh,8),-.015,-.0092,t+.042)); F.append(put(lathe([(.0003,-.004),(.005,0),(.0003,.005)],rose,8),.013,-.0105,t+.043))
+    out.append(T(join(F),1500)); return out
+@kind
 def timber():
     """nine sawn boards, three by three, tied in two places so that they'll sit on a shoulder"""
     out=[]
