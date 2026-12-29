@@ -1,6 +1,6 @@
 """the things on the docks and aboard. python build.py <kind> [picture.png]   leaves raw/<kind>.json and .bin for pack.mjs"""
-import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__))); from kit import *; from sack import sack
-W=lambda s=1:(.38*s,.29*s,.19*s); OAK=(.23,.165,.10); BRASS=(.55,.38,.14); IRON=(.06,.065,.07); TW=(.42,.33,.2); PLUM=(.17,.05,.10)
+import sys; sys.path.insert(0,'/home/user/things'); from kit import *; from sack import sack
+OLD='/home/user/assets/'; W=lambda s=1:(.38*s,.29*s,.19*s); OAK=(.23,.165,.10); BRASS=(.55,.38,.14); IRON=(.06,.065,.07); TW=(.42,.33,.2); PLUM=(.17,.05,.10)
 def T(o,n,name=None): o['tris']=n; return o
 R=random.Random(7)
 def opencrate(w,d,h,k=None,gap=.012,seed=0):
@@ -407,7 +407,7 @@ def bell():
     for a in range(3): t=a/3*math.pi; out.append(T(path([(math.cos(t)*x,math.sin(t)*x,z) for x,z in ((-.075,.432),(-.074,.475),(-.045,.512),(0,.524),(.045,.512),(.074,.475),(.075,.432))],.013,k,9),110))
     out.append(T(path([(0,0,.40),(0,0,.16),(.004,0,.06)],[.012,.012,.014],mat(None,(.10,.09,.08),4),8),40)); out.append(T(put(lathe([(.001,-.04),(.03,-.03),(.042,0),(.03,.03),(.001,.04)],mat(None,(.10,.09,.08),4),14),.004,0,.045),150)); return out
 def beast(n,scale,color):
-    TEX[n]=ROCKET+f'Assets/Animals/{color[0]}/Textures/{color[1]}_color.tga'; bpy.ops.import_scene.fbx(filepath=ROCKET+f'Assets/Animals/{color[0]}/Export/{color[0]}.fbx'); bpy.context.view_layer.update(); o=[q for q in bpy.data.objects if q.type=='MESH'][0]; active(o); me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.transform(o.matrix_world); [bpy.data.objects.remove(q) for q in list(bpy.data.objects)]; o=link(bpy.data.objects.new(n,me)); me.materials.clear(); me.materials.append(mat(n)); [setattr(p,'material_index',0) for p in me.polygons]; put(o,turn=math.pi,s=scale)
+    TEX[n]=f'/home/user/microsoft/microsoft-rocketbox/Assets/Animals/{color[0]}/Textures/{color[1]}_color.tga'; bpy.ops.import_scene.fbx(filepath=f'/home/user/microsoft/microsoft-rocketbox/Assets/Animals/{color[0]}/Export/{color[0]}.fbx'); bpy.context.view_layer.update(); o=[q for q in bpy.data.objects if q.type=='MESH'][0]; active(o); me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.transform(o.matrix_world); [bpy.data.objects.remove(q) for q in list(bpy.data.objects)]; o=link(bpy.data.objects.new(n,me)); me.materials.clear(); me.materials.append(mat(n)); [setattr(p,'material_index',0) for p in me.polygons]; put(o,turn=math.pi,s=scale)
     active(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=.0005); bpy.ops.object.mode_set(mode='OBJECT'); q=o.modifiers.new('s','SUBSURF'); q.levels=1; bpy.ops.object.modifier_apply(modifier='s'); edge(o,75); lo,hi=box(o); put(o,z=-lo[2]); return o
 def cut(o,c,d,name,tris):
     """the body and the head of a beast, so that the head can turn. The neck goes on a little way inside the body, drawn in, so no gap shows"""
@@ -455,7 +455,12 @@ def out(name,parts,aoscale=1):
                 s=I[mi==q]
                 if not len(s) or k is None: continue
                 used,inv=np.unique(s,return_inverse=True); d=np.hstack([P[used],N[used],U[used],A[used,None]]).astype('<f4'); _,first,back=np.unique(np.round(d,5),axis=0,return_index=True,return_inverse=True); d=d[first]; J=back.reshape(-1)[inv.reshape(-1)].astype('<u4'); share=len(s)/nt; idx.append({'part':p,'layer':k['layer'],'m':k['m'],'tint':[round(x,4) for x in k['tint']],'v':len(d),'i':len(J),'tris':max(2,round(o.get('tris',500)*share)),'at':len(blob)}); blob+=d.tobytes()+J.tobytes(); tot+=min(len(s),idx[-1]['tris'])
-    F='raw/'; open(F+name+'.bin','wb').write(blob); json.dump({'pieces':idx,'tex':TEX},open(F+name+'.json','w')); a=np.vstack([pts(o) for o in objs]); print('OK',name,'tris',tot,'lo',a.min(0).round(2),'hi',a.max(0).round(2)); bpy.data.objects.remove(g); return a
+    F='/home/user/things/raw/'; open(F+name+'.bin','wb').write(blob); json.dump({'pieces':idx,'tex':TEX},open(F+name+'.json','w')); a=np.vstack([pts(o) for o in objs]); print('OK',name,'tris',tot,'lo',a.min(0).round(2),'hi',a.max(0).round(2)); bpy.data.objects.remove(g); return a
+def shore(n):
+    def f():   # a scanned boulder about its own middle, one across, for the stones along the shore
+        o=model(n); lo,hi=box(o); r=2/max(hi[0]-lo[0],hi[1]-lo[1]); put(o,-(lo[0]+hi[0])/2*r,-(lo[1]+hi[1])/2*r,-(lo[2]+(hi[2]-lo[2])*.42)*r,s=r); active(o); w=o.modifiers.new('w','WELD'); w.merge_threshold=.0004; bpy.ops.object.modifier_apply(modifier='w'); bpy.ops.object.shade_smooth(); q=o.modifiers.new('d','DECIMATE'); q.ratio=min(1,8000/len(o.data.polygons)); bpy.ops.object.modifier_apply(modifier='d'); return [T(o,900)]
+    return f
+for i,n in enumerate(('namaqualand_boulder_05','namaqualand_boulder_04','boulder_01')): K['shore'+'ABC'[i]]=shore(n)
 if __name__=='__main__':
     n=sys.argv[1]; wipe(); bpy.context.scene.world=None; p=K[n](); p=p if isinstance(p,dict) else {'body':p}
     a=out(n,p); 
