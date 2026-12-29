@@ -146,7 +146,7 @@ function scene(o) {
   window.Wild.scene(G, { t, calm: o.calm, day: o.day, mo, living, sit: (...a) => sit(mo.afloat, ...a), sound: window.Sound.call, pan: p => Math.sin(turn(o.az, bearing(G.x, G.y, p[0], p[1])) * D2R) * 0.8 }, onDeck, onLand, lights);
   const lit = window.Omens.dim(G); if (lit < 1) for (const l of lights) if (!l.boat && !l.kept) l.k *= lit;
   if (G.omen) window.Omens.scene(G, { t, calm: o.calm, az: o.az, house: o.house, mat, sound: window.Sound.call }, onLand, lights);
-  return { aboard, ashore, lights, floats, lantern, wake, soon: T ? window.Crew.soon(T) : G.story ? window.Story.soon(G) : [] };
+  return { aboard, ashore, lights, floats, lantern, wake, soon: [...T ? window.Crew.soon(T) : G.story ? window.Story.soon(G) : [], ...window.Wild ? window.Wild.soon(G) : []] };
 }
 window.Life = { cast, traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };
 })();

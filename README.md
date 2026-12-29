@@ -84,6 +84,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `tools/` | Scripts that made the two folders above. The game doesn't need them |
 | `props.js` | Models of everything that moves: cargo, people, animals, ships and the wheelhouse |
 | `people.js` | The people, close up, for the full-detail picture. It takes the bodies, faces, coats and boots in `models/people.*`, and gives each person their own face, build, hair and clothes. `tools/people/` made those files, in Blender |
+| `beasts.js` | Close-up models of the wild animals that come nearest to the boat |
 | `figures.js` | Close-up models of the animals, and plainer people for when `people.js` can't load its files |
 | `life.js` | Where those things are: the other boats and their lights, your deck, the landings |
 | `crew.js` | Loading and unloading: the dockhands who carry the cargo, and passengers walking on and off |
