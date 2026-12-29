@@ -353,6 +353,10 @@ void main(){
     float sh_=mix(.74,1.08,smoothstep(0.,.30,f))*(.93+.12*h21(vec2(id,9.)))*(1.-.30*smoothstep(.055,.0,abs(f-.42))), barbs=vn(vec2(X*900.+q*60.,q*24.)); sh_*=.95+.10*barbs;
     for(int i=0;i<4;i++){ float fi=float(i), wi=.024-.004*fi, b0=.44+.13*fi, fx=fract(u.x/wi+fi*.37), bb=b0+.035*sq(abs(fx-.5)*2.); if(q>bb) sh_=mix(.70,1.05,smoothstep(0.,.055,q-bb))*(.95+.10*h21(vec2(floor(u.x/wi+fi*.37),fi+20.))); }
     col*=.92*mix(.96,sh_,k); float thro=max(dot(-v,uMoon),0.); em=vc*uLit*uKC*(.05+.30*thro)*smoothstep(.55,.1,q)*uSunny*.8; sp=.05; gl=9.; sheen=.25; soft=.35; }
+  else if(m==38){ /* old tanned sailcloth: strips sewn together with a double seam, creases pulled from the corners, faded and salt-stained, and the sun coming through it. u: along the foot, and up from it */
+    float h=u.y*11.+u.x*.8, st=fract(h), fw=fwidth(h), seam=1.-smoothstep(.035,.05+fw,abs(st-.06)), strip=h21(vec2(floor(h),4.)); float cr=vn(vec2(atan(u.y+.02,u.x+.02)*16.,length(u)*2.2))*.6+vn(vec2(atan(u.y+.02,1.02-u.x)*18.,length(vec2(1.-u.x,u.y))*2.))*.6, puck=vn(vec2(u.x*46.,floor(h)))*exp(-sq((st-.06)/.16));
+    col*=(.80+.24*strip)*(.70+.55*fb3(u*vec2(5.,9.)+3.))*(1.-.42*seam)*(.84+.26*cr)*(.92+.2*puck); col=mix(col,vec3(.36,.27,.20),.30*smoothstep(.45,.8,fb3(u*vec2(3.,14.)+9.))); n=normalize(n+vec3(cr-.6,puck*.6,(cr-.6)*.5+seam*.15)*.34);
+    em=col*uLit*uKC*uSunny*(.10+.55*pow(max(dot(-v,uMoon),0.),2.))*(1.-.4*seam); sp=.03; gl=6.; sheen=.10; soft=.22; }
   else if(m==24){ sp=1.6; gl=260.; lodr=1.; }
   else if(m==18){ em=uLamp*7.; col=vec3(0); }
   else if(m==17){ /* a printed glass scale lit from behind by two small bulbs: three bands of marks, station names too small to read, and a needle with its shadow */
