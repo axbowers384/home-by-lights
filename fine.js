@@ -151,7 +151,7 @@ vec3 ambient(vec3 n){ return vec3(.0175,.0300,.0530)*(.40+.60*uLit)*(.55+.45*n.z
 vec3 air(vec3 c,vec3 p){ float d=length(p), f=1.-exp(-d/(uVis*13000.)); return mix(c,skyAt(normalize(vec3(p.xy,30.)))*.82,f); }`;
 
 const LAND_VS = COMMON + PROJ + `
-in vec3 p, n; uniform float uFlip; out vec3 vp, vn_, vw; out float vh;
+in vec3 p, n; uniform float uFlip; centroid out vec3 vp, vn_, vw; centroid out float vh;
 void main(){ vec3 q=p-uCam; vh=p.z-drop(length(q.xy)); q.z=uFlip*vh-uCam.z; vp=vec3(q.xy,vh-uCam.z); vw=p; vn_=n; gl_Position=proj(q); }`;
 /* two patterns painted once, when the picture starts, and then laid over every hill at several sizes: rough ground (uStage 0) and broken rock (1).
    red is how high each spot stands, green and blue which way it leans, alpha a second pattern: patches for the ground, cracks for the rock. Both join up edge to edge */
@@ -167,7 +167,8 @@ float crack=0.;
 float rock(vec2 u){ vec2 w=u+.030*vec2(fb(u,5.),fb(u+.4,5.)); vec2 a=split(w,5.), b=split(w+.013*a.x,13.), c=split(w+.007*b.x,34.); crack=smoothstep(.0,.10,a.y)*(.35+.65*smoothstep(.0,.13,b.y))*(.55+.45*smoothstep(0.,.2,c.y)); return a.x*.50+b.x*.24+c.x*.10+fb(u,24.)*.16-.10*(1.-crack); }
 void main(){ vec2 u=v*.5+.5; float e=1./${GRAIN}.; if(uStage<.5){ float h=land(u); vec2 g=vec2(land(u+vec2(e,0)),land(u+vec2(0,e)))-h; o=vec4(h,clamp(g/e/18.+.5,0.,1.),fb(u+.17,5.)); } else { float gx=rock(u+vec2(e,0)), gy=rock(u+vec2(0,e)), h=rock(u); o=vec4(h*.75+.12,clamp((vec2(gx,gy)-h)/e/44.+.5,0.,1.),crack); } }`;
 const LAND_FS = COMMON + LIGHT + `
-in vec3 vp, vn_, vw; in float vh; out vec4 o; uniform vec4 uCut[8]; uniform int uNCut; uniform float uBase; uniform sampler2D uGrain, uRock;${MAT.GLSL}${window.Shade.GLSL}
+/* centroid: worked out inside the hill, never past its edge, which put bright dots along the skyline */
+centroid in vec3 vp, vn_, vw; centroid in float vh; out vec4 o; uniform vec4 uCut[8]; uniform int uNCut; uniform float uBase; uniform sampler2D uGrain, uRock;${MAT.GLSL}${window.Shade.GLSL}
 /* a photograph laid over a whole hillside shows its repeats, so each patch of hill takes a different piece of it, and the patches melt into one another */
 vec2 pcA, pcB; float pcS;
 vec4 far4(vec2 p,vec2 dx,vec2 dy){ vec4 a=pcS<.99?textureGrad(uRock,p+pcA,dx,dy):vec4(0), b=pcS>.01?textureGrad(uRock,p+pcB,dx,dy):a; return pcS>.99?b:mix(a,b,pcS); }
@@ -195,7 +196,7 @@ void main(){
     H/=W; K/=W; vec3 ph=vec3(1.); if(uMats>.5){ ph=vec3(0.); for(int i=0;i<2;i++){ bool fr=near<.10; float L=i==0?(fr?150.:19.):(fr?43.:4.3), wt=i==0?(fr?.4+.4*c.r:.55):(fr?.6-.4*c.r:.45); vec3 p=vw/L+(i==1&&fr?vec3(.37,.61,.13):vec3(0.)), dx=gx/L, dy=gy/L; vec3 t=vec3(0.); float ly=fr&&i==0?11.:6.; if(fr){ if(m.x>0.) t+=m.x*farS(ly,p.yz,dx.yz,dy.yz); if(m.y>0.) t+=m.y*farS(ly,p.xz+.4,dx.xz,dy.xz); if(m.z>0.) t+=m.z*farS(ly,p.xy+.7,dx.xy,dy.xy); } else { if(m.x>0.) t+=m.x*shot(6.,p.yz,dx.yz,dy.yz); if(m.y>0.) t+=m.y*shot(6.,p.xz+.4,dx.xz,dy.xz); if(m.z>0.) t+=m.z*shot(6.,p.xy+.7,dx.xy,dy.xy); } ph+=wt*t; } ph=grey(ph,.35)*1.05; } G-=n1*dot(G,n1); vec3 nr=normalize(n1-G*1.15); n=normalize(mix(n,nr,rs)); cav=mix(1.,(.30+.70*K)*(.45+1.1*H),rs);
     float bed=.5+.5*sin(q.z*.55+(w.x*.021+w.y*.013)+b.r*5.); vec3 r0=mix(vec3(.052,.053,.058),vec3(.150,.140,.124),clamp(H*1.1+bed*.35-.25,0.,1.)); r0=mix(r0,vec3(.150,.135,.075),smoothstep(.56,.72,e.a)*smoothstep(.5,.65,c.a)*.55*near); col=r0*ph*mix(1.30,.56,gul*wall); }
   vec3 grass=mix(vec3(.040,.045,.022),vec3(.105,.088,.044),smoothstep(.35,.65,c.a)), heath=mix(vec3(.040,.030,.024),vec3(.062,.040,.034),e.a); grass=mix(grass,heath,smoothstep(.46,.60,b.a+(c.r-.5)*.2)); grass*=.55+.9*mix(.5,e.r,.35+.65*near); if(uMats>.5){ grass*=mix(vec3(1.),grey(shot(8.,w/13.,gx.xy/13.,gy.xy/13.)*.5+shot(8.,w.yx/3.7,gx.yx/3.7,gy.yx/3.7)*.5,.5),.9); }
-  vec3 shingle=mix(vec3(.070,.067,.062),vec3(.165,.155,.138),mix(.5,e.r,near))*(.7+.6*c.a); if(uMats>.5) shingle*=grey(shot(9.,w/2.6,gx.xy/2.6,gy.xy/2.6),.6); vec3 soil=mix(grass,shingle,shore); col=mix(soil,col*cav,rs);
+  vec3 shingle=mix(vec3(.070,.067,.062),vec3(.165,.155,.138),mix(.5,e.r,near))*(.7+.6*c.a); if(uMats>.5&&shore>.003){ /* stones of every size: from a way off it's the boulders that show, with dark gaps between them */ vec2 W=mat2(.8,.6,-.6,.8)*w; vec3 s1=shot(9.,w/2.6,gx.xy/2.6,gy.xy/2.6), s2=textureGrad(uMatC,vec3(W/9.5+.3,9.),mat2(.8,.6,-.6,.8)*gx.xy/9.5,mat2(.8,.6,-.6,.8)*gy.xy/9.5).rgb/MEAN[9]; s2=clamp(s2,0.,3.); float t=dot(s2,vec3(.3333)); s2=grey(s2,.5)*mix(.55,1.25,smoothstep(.45,1.15,t))*smoothstep(.10,.62,t); shingle*=mix(grey(s1,.6),s2*mix(vec3(1.),grey(s1,.6),.6),mix(.85,.45,near)); } vec3 soil=mix(grass,shingle,shore); col=mix(soil,col*cav,rs);
   /* where the tide has been: black weed, then a pale band, then the splash line */
   float tide=h+(c.a-.5)*1.1+(e.r-.5)*.5, wet=1.-smoothstep(1.0,1.9,tide); col=mix(col,col*1.35+.012,smoothstep(1.6,2.1,tide)*smoothstep(3.0,2.3,tide)*rs); col=mix(col,mix(col*.42,vec3(.020,.021,.010),smoothstep(.42,.60,e.a+.12)*.8),wet);
   /* snow lies in the hollows and on ledges, and blows off the ridges and the steep */
@@ -734,7 +735,7 @@ function create(canvas, sky, water) {
     /* close-up plots: make at most one a frame */
     const cuts = []; let made = s.all ? 99 : 1; for (const q of plots) { const d = Math.max(Math.abs(q.x - s.x), Math.abs(q.y - s.y)) - q.r; if (d < 1.5 && !q.mesh && made-- > 0) plough(q); if (q.mesh && d < 1.9 && cuts.length < 8) cuts.push(q); }
     { const q = cuts.filter(q => q.sow).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y)), until = performance.now() + (s.all ? 1e9 : 4); while (q.length && performance.now() < until) if (q[0].sow.next().done) { q[0].sow = null; q.shift(); } }
-    const cut = new Float32Array(32); cuts.forEach((q, i) => cut.set([q.x * M, q.y * M, q.r * M - 0.5, 0], i * 4));
+    const cut = new Float32Array(32); cuts.forEach((q, i) => cut.set([q.x * M, q.y * M, q.r * M - 6, 0], i * 4));   // the two overlap by a few metres, or the sky shows through the join as a row of bright dots
     /* only the squares of the chart you're facing, joined up where they follow on */
     const spread = Math.atan(Math.hypot(th, tv)) + Math.abs(pt) * 1.2 + 0.1, around = pt < -0.6 || spread > 1.5, inSight = p => { const a = p.x - cam[0], b = p.y - cam[1], d = Math.hypot(a, b); if (around || d < p.r * 1.5) return true; let o = Math.abs(Math.atan2(a, b) - az) % (2 * Math.PI); if (o > Math.PI) o = 2 * Math.PI - o; return o < spread + Math.asin(p.r / d); }, seen = (parts, draw) => { let from = 0, n = 0; for (const p of parts) { const on = inSight(p); if (on && from + n === p.from) n += p.n; else if (on) { if (n) draw(from, n); from = p.from; n = p.n; } } if (n) draw(from, n); };
     const scenery = flip => {
