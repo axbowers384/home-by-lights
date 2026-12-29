@@ -41,13 +41,13 @@ function figure(kind, p, push) {
   const ankle = p.feet.map(([x, y, z, a]) => [x, y + 0.13 * (1 - cos(a)) + foot[2] * sin(a), z + 0.13 * sin(a) + foot[2] * cos(a)]);
   const low = hz - 0.012 - max(p.drop || 0, p.sag || 0); let hip = 9; ankle.forEach((a, i) => { const x = a[0] - (i ? hx : -hx), y = a[1] + (p.back || 0), r = (l1 + l2) * 0.994; hip = min(hip, a[2] + sqrt(max(0.02, r * r - x * x - y * y))); }); hip = min(low, hip + (p.sag === undefined ? 0 : 0.045));
   const B = about([0, 0, hz], [0, -(p.back || 0), hip], -(p.lean || 0), p.sway || 0, p.twist || 0), arms = p.arms || [0, 0];
-  P.forEach((q, i) => {
+  const now = p.now || { legs: 1 }; if (p.grab) now.grab = p.grab.map(g => g && [...[0, 1, 2].map(i => { const d = [g[0] - B[12], g[1] - B[13], g[2] - B[14]]; return B[i * 4] * d[0] + B[i * 4 + 1] * d[1] + B[i * 4 + 2] * d[2]; }), g[3], g[4]]); window.Life.doing(now); P.forEach((q, i) => {
     const n = q.name; if (n === 'head') return push(kind, i, mul4(B, tilt((p.nod || 0) + (p.lean || 0) * 0.55, 0, p.yaw || 0, q.at))); if (n === 'armL' || n === 'armR') { const e = n === 'armL' ? 0 : 1; return push(kind, i, mul4(B, tilt(arms[e], 0, (e ? 1 : -1) * (p.squeeze || 0) * sin(arms[e]), q.at))); }
     if (n === 'body' || n === 'extra') return push(kind, i, B);
     const e = n.endsWith('R') ? 1 : 0, a = ankle[e]; if (n.startsWith('boot')) return push(kind, i, about(q.at, a, -p.feet[e][3]));
     const h = [e ? hx : -hx, -(p.back || 0), hip], y = a[1] - h[1], z = max(0.02, h[2] - a[2]), side = -atan2(a[0] - h[0], z), Z = hypot(z, a[0] - h[0]), d = clamp(hypot(y, Z), 0.12, l1 + l2 - 1e-4), t = atan2(y, Z) + acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)), T = about([h[0], 0, hz], h, t, side);
     if (n.startsWith('thigh')) return push(kind, i, T); const k = [T[0] * h[0] + T[4] * 0 + T[8] * (hz - l1) + T[12], T[1] * h[0] + T[9] * (hz - l1) + T[13], T[2] * h[0] + T[10] * (hz - l1) + T[14]]; push(kind, i, about([h[0], 0, hz - l1], k, atan2(a[1] - k[1], max(0.01, k[2] - a[2])), side));
-  });
+  }); window.Life.doing(null);
 }
 /* the feet at one moment of a stride. ph goes up by one for every two steps, A is half the length of the part of a step when the foot's on the ground */
 /* how far the hips have to come down for both feet to touch, so that what they're carrying comes down with them */
@@ -204,6 +204,8 @@ function draw(o, onDeck, onLand) {
     const pose = stance(h, t, calm, mo), e = h.load; if (e) { const { up, bend } = lift(h);
       const s = e.size, low = clamp((0.72 - (h.rest[2] - h.z) - s.h * 0.5) / 0.6, 0.2, 1.25) * bend; pose.lean = (pose.lean || 0) * (1 - bend) + 0.95 * low - 0.06 * up; pose.drop = 0.42 * low; pose.back = 0.22 * low; pose.nod = -0.12 * bend; const hold = ease(h.u / 0.36), px = e.pose[0] - h.x, py = e.pose[1] - h.y, c = cos(h.yaw), sn = sin(h.yaw), ahead = -px * sn + py * c, z = e.pose[2] - h.z, swingA = pose.arms;
       const flat = s.how === 'front' ? [ahead - s.d * 0.35, z + (s.across ? 0.48 : min(s.h * 0.3, 0.12))] : s.how === 'head' ? [ahead + 0.10 * up, z + 0.02] : s.how === 'shoulder' ? [ahead + 0.30 * up, z + 0.04] : [0.30, z + 0.95], a = reach(flat[0], flat[1] + pose.drop, pose.lean, 1); pose.squeeze = s.how === 'front' ? clamp((0.24 - s.w) / 0.45, -0.12, 0.4) * hold : 0;
+      /* and where each hand takes hold, for folk.js: x, y, z from the feet, how firmly, and which way the palm faces */
+      const wide = min(s.w + 0.015, 0.34), grab = s.how === 'front' ? [-1, 1].map(k => [k * wide, ahead - 0.03, z + clamp(s.h * 0.42, 0.05, 0.22), hold, s.w > 0.34 || s.h < 0.12 ? 'up' : 'in']) : s.how === 'shoulder' ? [[-0.30, ahead + 0.24, z - 0.045, hold, 'up'], up < 0.6 ? [0.2, ahead + 0.1, z, hold * (1 - ease(up / 0.6)), 'in'] : null] : s.how === 'head' ? [-1, 1].map(k => [k * 0.30, ahead + 0.05, z - 0.02, hold, 'up']) : null; if (grab) pose.grab = grab;
       const both = s.how === 'front' || s.how === 'head' || up < 0.6; pose.arms = [lerp(swingA[0], a, hold), both ? lerp(swingA[1], a, hold * (s.how === 'front' || s.how === 'head' ? 1 : 1 - ease(up / 0.6))) : swingA[1]]; }
     figure(h.kind, pose, pusher(mat(h.x + cos(h.yaw) * h.off, h.y + sin(h.yaw) * h.off, h.z, h.yaw), h.w));
   }
@@ -212,7 +214,7 @@ const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 /* walking, stepping over or standing about */
 function stance(w, t, calm, mo) {
   const go = clamp(w.v / 0.9), idle = calm ? 0 : 1 - go, n = w.seed, beat = cos(2 * PI * w.ph), l = w.legs[0], step = l && l.t === 'step' && l.from ? sin(PI * l.u) : 0, swingA = FULL[w.kind] ? 0 : 0.42 * go, bal = FULL[w.kind] ? 0 : 0.22 * step;
-  return { feet: w.feet(), sag: w.sag, lean: 0.05 * go + 0.10 * step + (mo.pit * 0.75 * w.w) + drift(t * 0.45, n) * 0.018 * idle, sway: -mo.rol * 0.75 * w.w + drift(t * 0.4 + 9, n) * 0.018 * idle + sin(2 * PI * w.ph) * 0.014 * go, twist: -beat * 0.05 * go, arms: [-beat * swingA + bal + 0.02, beat * swingA + bal + 0.02], nod: -0.03 * go - 0.12 * step + drift(t * 0.5, n + 5) * 0.12 * idle, yaw: drift(t * 0.32, n + 2) * lerp(0.18, 0.8, idle) + clamp(w.spin * 0.10, -0.3, 0.3) };
+  return { now: { legs: 1, go, seed: n, still: calm }, feet: w.feet(), sag: w.sag, lean: 0.05 * go + 0.10 * step + (mo.pit * 0.75 * w.w) + drift(t * 0.45, n) * 0.018 * idle, sway: -mo.rol * 0.75 * w.w + drift(t * 0.4 + 9, n) * 0.018 * idle + sin(2 * PI * w.ph) * 0.014 * go, twist: -beat * 0.05 * go, arms: [-beat * swingA + bal + 0.02, beat * swingA + bal + 0.02], nod: -0.03 * go - 0.12 * step + drift(t * 0.5, n + 5) * 0.12 * idle, yaw: drift(t * 0.32, n + 2) * lerp(0.18, 0.8, idle) + clamp(w.spin * 0.10, -0.3, 0.3) };
 }
 /* the two dockhands at a harbour you're coming in to, waiting */
 function waiting(id, o, onLand) { handsAt(id).forEach((k, i) => { const w = { kind: k, x: HOMES[i][0], y: HOMES[i][1], z: 0, yaw: PI * (0.62 + i * 0.16), v: 0, spin: 0, ph: 0, w: 0, seed: i * 17 + 3, legs: [], feet: () => [[-0.09, 0, 0, 0], [0.09, 0, 0, 0]] }; const b = mul4(o.frame, mat(w.x, w.y, 0, w.yaw)); figure(k, stance(w, o.t, o.calm, { pit: 0, rol: 0 }), (q, j, m) => onLand(q, j, mul4(b, m))); }); }
