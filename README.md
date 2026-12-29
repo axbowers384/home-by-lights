@@ -66,7 +66,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | --- | --- |
 | `index.html`, `style.css` | The page, its text and its layout |
 | `game.js` | The boat, bearings, steering, the autopilot, the lesson, arrivals |
-| `squall.js` | Squalls: the warning, the weather they bring, and what it costs to be caught |
+| `squall.js` | Squalls: the warning, where the storm is as it comes over you, the weather it brings, and what it costs to be caught. `squall()` in `fine.js` draws the cloud and the rain under it |
 | `pilot.js` | The pilot book: a page for each place you pass, shown on quiet stretches |
 | `record.js` | Your record: miles, and the marks you've won |
 | `settings.js` | Settings, and saving a copy of your progress |

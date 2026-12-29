@@ -24,8 +24,10 @@ function watch(G, dt, wx, busy, left) {
 }
 /* the weather with the squall in it. cover: how broken the cloud was. cold: it falls as snow */
 function weather(G, wx, cover, cold) {
-  const q = G.squall; if (!q) return wx; const k = ease(q.t, 9, HIT + 1) * (1 - ease(q.t, OVER, DONE)), dark = ease(q.t, 0, HIT) * (1 - ease(q.t, OVER, DONE)), o = { ...wx, vis: Math.max(0.24, wx.vis * (1 - 0.22 * dark - 0.42 * k)), rough: Math.min(1, wx.rough + 0.5 * k), cover: (wx.cover === undefined ? cover : wx.cover) * (1 - dark) + 0.06 * dark, dull: Math.max(wx.dull || 0, 0.65 * dark), thick: Math.max(wx.thick || 1, 1 + k), pelt: Math.max(wx.pelt || 1, 1 + 0.5 * k) };
+  const q = G.squall; if (!q) return wx; q.dull = wx.dull || 0; const k = ease(q.t, 9, HIT + 1) * (1 - ease(q.t, OVER, DONE)), dark = ease(q.t, 0, HIT) * (1 - ease(q.t, OVER, DONE)), o = { ...wx, vis: Math.max(0.24, wx.vis * (1 - 0.22 * dark - 0.42 * k)), rough: Math.min(1, wx.rough + 0.5 * k), cover: (wx.cover === undefined ? cover : wx.cover) * (1 - dark) + 0.06 * dark, dull: Math.max(wx.dull || 0, 0.65 * dark), thick: Math.max(wx.thick || 1, 1 + k), pelt: Math.max(wx.pelt || 1, 1 + 0.5 * k) };
   if (cold) o.snow = Math.max(wx.snow || 0, k); else o.rain = Math.max(wx.rain || 0, k); if (wx.swell !== undefined) o.swell = Math.min(3, wx.swell + 1.3 * k); if (wx.wind !== undefined) o.wind = Math.min(1.25, wx.wind + 0.75 * k); return o;
 }
-window.Squall = { HIT, watch, weather, start, off, near: G => !!(G.squall && G.squall.t < HIT + 9) };
+/* where it is, for the full detail picture: metres to its front edge, and from there to the back of it. It reaches you at HIT and has gone over by the time the wind drops. dull: how far the light has gone, which is not until it's nearly on you */
+function wall(G) { const q = G.squall; return q ? { from: q.from, d: 2900 * (1 - q.t / HIT), deep: 3700, dull: Math.max(q.dull || 0, 0.65 * ease(q.t, HIT - 6, HIT + 1.5) * (1 - ease(q.t, OVER, DONE))) } : null; }
+window.Squall = { wall, HIT, watch, weather, start, off, near: G => !!(G.squall && G.squall.t < HIT + 9) };
 })();
