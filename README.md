@@ -77,10 +77,10 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `creels.js` | Creels in Deliveries: where you can drop one, what's in it, and what it sells for |
 | `route.js` | Finds a safe way by water for the autopilot and Plot course |
 | `radio.js`, `songs.js`, `chant.js` | The radio, the notes it plays, and what's sung on the Chapel station |
-| `sound.js` | Sea, wind, rain, hull, engine, foghorn and harbour bells |
+| `sound.js`, `sounds/` | Sea, wind, rain, hull, engine, foghorn, harbour bells, birds and seals. The recordings in `sounds/` load after the first click and take over from sounds made in `sound.js`, which stay if they can't be had. `GAIN` sets how loud each one is |
 | `fine.js`, `water.js`, `models.js` | The full-detail picture |
 | `materials.js`, `materials/`, `light/` | Photographs of wood, stone, slate, metal, rock and snow for the full-detail picture, and the wheelhouse's light, worked out ahead of time. If they can't be loaded, the game draws its own patterns |
-| `models/` | Real models for the full-detail picture: barrels, crates, lanterns, a lifebuoy, binoculars and so on. `tools/pack-models.mjs` and then `tools/pack-models.py` make this folder from the originals listed in `tools/models.json`. The light picture, and anything not loaded yet, uses the plainer ones drawn in `props.js` |
+| `models/` | Real models for the full-detail picture: the cargo, the sheep and geese, barrels, crates, lanterns, a lifebuoy, binoculars and so on. `tools/things/` made this folder, in Blender. The light picture, and anything not loaded yet, uses the plainer ones drawn in `props.js` |
 | `tools/` | Scripts that made the two folders above. The game doesn't need them |
 | `props.js` | Models of everything that moves: cargo, people, animals, ships and the wheelhouse |
 | `folk.js`, `models/folk/` | The people, in full detail: photographed faces and clothes, and recorded movement. `WHO` says who plays whom, and what they wear. `tools/people/rocketbox/` made the files, in Blender |
@@ -115,9 +115,10 @@ Place names are in `world.js` (`LIGHTS` and `PLACES`), on the chart in `chart.js
 - **Piano music and carols:** Satie, Debussy, Fauré, Brahms, Mendelssohn Op. 30 No. 6, Joplin and the carols, from scores in the Mutopia Project (mutopiaproject.org) that their engravers gave to the public domain. Mendelssohn's Op. 19 No. 6 was engraved by Ryan Prince, CC BY 4.0, and converted to notes here.
 - **Fiddle tunes:** from *Ryan's Mammoth Collection* (Boston, 1883), with a piano part added.
 - **Photographed surfaces:** from Poly Haven (polyhaven.com), CC0. The file names in `materials/` are the names they have there.
-- **Real models:** also from Poly Haven, CC0, made lighter for the game. `tools/models.json` lists the names they have there. The rubber boots are Poly Haven's too.
+- **Real models:** also from Poly Haven, CC0, made lighter for the game, and some put together from several (`tools/things/build.py` has the names they have there). The sheep and the geese are from the Microsoft Rocketbox avatar library, copyright (c) 2020 Microsoft, MIT licence (`models/folk/LICENSE.txt`), smoothed and posed for the game.
 - **People:** from the Microsoft Rocketbox avatar library, copyright (c) 2020 Microsoft, MIT licence (`models/folk/LICENSE.txt`), with their recorded movements. Made smaller for the game, their clothes dyed, and given hats. The plainer people that stand in for them are built on the Human Base Meshes by Blender Studio (studio.blender.org), CC0, changed a good deal: posed, dressed and given faces of their own. Their skin is from the photographed skins that came with MakeHuman 1.1.1, each marked public domain (CC0), fitted to these heads in `models/faces/`. The wool is Poly Haven's; its creases are from a cloth simulation made for the game.
 - **Voices:** made by a computer with Kokoro (Kokoro-82M by hexgrad, Apache 2.0). They're its ready-made voices, with the pitch changed a little.
+- **Sounds:** recordings from Freesound (freesound.org), all CC0, cut into loops and single calls for the game: sea 243665, water along the hull 360631, wind 481139 and 117611, rain 56311 and 161705, engine 791977, gulls 538015 and 538016, geese 407490, seals 176282, creaking 438354, footsteps 881591. The numbers are Freesound's. The harbour bells, foghorns and everything stranger are made by the game.
 - **Fonts:** Old Standard TT, Sofia Sans Semi Condensed and Kalam (SIL Open Font License), loaded from Google Fonts.
 
 The islands, people and lights are invented. Don't navigate by them.
