@@ -19,11 +19,16 @@ function move(o) {
 }
 
 /* ---------- spray: thrown out from the bow, carried back over the boat. Metres from the middle of the boat, east, north and up ---------- */
-const MAX = 700, D = new Float32Array(MAX * 8), V = new Float32Array(MAX * 4); let at = 0, alive = 0, wet = 0;
+const MAX = 1500, D = new Float32Array(MAX * 8), V = new Float32Array(MAX * 4); let at = 0, alive = 0, wet = 0;
 function burst(k, h) {
   const n = Math.round(40 + 260 * k), sh = Math.sin(h), ch = Math.cos(h);
   for (let i = 0; i < n; i++) { const s = Math.random() < 0.5 ? -1 : 1, f = 3.0 + Math.random() * 1.5, r = s * (0.25 + (4.6 - f) * 0.42), out = s * (0.6 + 2.4 * Math.random()) * (0.5 + k), ahead = 0.4 + Math.random() * 1.6, size = 0.018 + 0.10 * Math.random() ** 3, up = (1.0 + 3.2 * Math.random()) * (0.4 + 0.7 * k) * (size > 0.06 ? 0.62 : 1), q = at * 8, v = at * 4; at = (at + 1) % MAX;
     D[q] = ch * r + sh * f; D[q + 1] = -sh * r + ch * f; D[q + 2] = 0.20 + ride.heave + Math.random() * 0.4; D[q + 3] = size; D[q + 4] = 1; D[q + 5] = Math.random(); V[v] = ch * out + sh * ahead; V[v + 1] = -sh * out + ch * ahead; V[v + 2] = up; V[v + 3] = 0.8 + Math.random() * 0.6; }
+}
+/* something goes into the water, or comes out of it: a ragged crown of drops, a few heavy ones thrown high and a puff of mist. x, y: metres from the middle of the boat; k: how big, in metres; n: how many */
+function plunge(x, y, k, n) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * TAU, mist = Math.random() < 0.10, high = Math.random() ** 2.2, out = k * (0.35 + 1.5 * Math.random()) * (1 - 0.55 * high), size = mist ? 0.08 + 0.05 * k * Math.random() : 0.012 + 0.045 * Math.random() ** 2.5, r = 0.22 * k * Math.sqrt(Math.random()), q = at * 8, v = at * 4; at = (at + 1) % MAX;
+    D[q] = x + Math.cos(a) * r; D[q + 1] = y + Math.sin(a) * r; D[q + 2] = 0.02; D[q + 3] = size; D[q + 4] = 1; D[q + 5] = Math.random(); V[v] = Math.cos(a) * out; V[v + 1] = Math.sin(a) * out; V[v + 2] = Math.sqrt(19.6 * k * (0.12 + 0.95 * high)) * (mist ? 0.45 : 1); V[v + 3] = 0.7 + Math.random() * 0.6; }
 }
 /* o: {dt, h (heading, radians), speed, wind: [east, north], rain} */
 function spray(o) {
@@ -67,13 +72,20 @@ float g1(vec2 p){ return h21(p+17.3); }
 void main(){
   vec2 u=vu.xy; float w=uWet, blade=0.;
   if(vu.z>.5&&vu.z<1.5&&uWipe>=0.){ vec2 c=u-vec2(.33,.735); float r=length(c), a=atan(c.x,-c.y), sw=.92*sin(uWipe*2.7), dir=cos(uWipe*2.7); if(r<.60&&abs(a)<.94){ float since=dir>0.?(a<sw?(sw-a):(1.84+(.92-a)+(.92-sw))):(a>sw?(a-sw):(1.84+(a+.92)+(sw+.92))); w*=smoothstep(.0,3.2,since)*.55; } blade=smoothstep(.009,.004,abs(sin(a-sw)*r))*step(r,.60)*step(.06,r)*step(cos(a-sw),2.)*step(0.,cos(a-sw)); }
+  /* every drop is a little lens: it shows the whole view, upside down and shrunk, with a dark rim where the light bends away. No two are the same size or quite round */
   vec2 n=vec2(0); float m=0.;
-  for(int i=0;i<2;i++){ float s=i==0?34.:74.; vec2 g=u*s+float(i)*5.1, id=floor(g), f=fract(g)-.5; float k=h21(id+float(i)*31.), on=step(1.-w*(i==0?.62:.8),k); vec2 o2=(vec2(h21(id+3.),g1(id))-.5)*.5; vec2 q=f-o2; float rr=mix(.14,.40,h21(id+9.)); float d=length(q)/rr; float a=on*smoothstep(1.,.78,d); if(a>m){ m=a; n=q/rr; } }
-  { float cw=.036, cx=u.x/cw, id=floor(cx), sp=.05+.16*h21(vec2(id,2.)), ph=h21(vec2(id,8.))*7., y=u.y/.70, run=fract(ph+uTime*sp), hd=1.-run*1.25, on=step(1.-w*.55,h21(vec2(id,floor(ph+uTime*sp)))); float wob=.5+.24*sin(y*13.+id*4.)*h21(vec2(id,5.)), dx=(fract(cx)-wob)*cw, dy=(y-hd)*.70; float r=.0062, tr=smoothstep(r*.55,r*.2,abs(dx))*step(0.,dy)*smoothstep(.34,.0,dy); float hdm=smoothstep(r,r*.7,length(vec2(dx,dy*.7))); float a=on*max(hdm,tr*.45); if(a>m){ m=a; n=hdm>tr*.45?vec2(dx,dy*.7)/r:vec2(dx/r*1.6,0.); } }
-  vec3 d=normalize(vd); vec3 r=normalize(vec3(d.xy+vec2(-d.y,d.x)*n.x*-1.3,.16-n.y*.42)); vec3 c=n.y>.25?SKY(normalize(vec3(d.xy,.01)))*.12:SKY(normalize(vec3(r.xy,abs(r.z))))*.95; c+=uWarm*.05*smoothstep(.45,.0,length(n-vec2(-.3,.45))); float al=m*(.35+.45*dot(n,n));
+  for(int i=0;i<3;i++){ float s=i==0?19.:i==1?43.:97., fi=float(i); vec2 g=u*s*vec2(1.,.92)+fi*5.1; g+=(vec2(vn(u*s*.35+fi*9.),vn(u*s*.35+fi*9.+40.))-.5)*1.3; vec2 id=floor(g), f=fract(g)-.5; float k=h21(id+fi*31.), on=step(1.-w*(i==0?.30:i==1?.52:.66),k), big=h21(id+9.);
+    float rr=mix(.07,.36,big*big*big*.7+big*.3); vec2 o2=(vec2(h21(id+3.),g1(id))-.5)*(.92-2.*rr), q=(f-o2)*vec2(1.+.12*big,1.-.16*big*step(fi,.5)); float an=atan(q.y,q.x), wob=1.+.13*sin(an*2.+k*40.)+.08*sin(an*3.+k*90.); q/=rr*wob; float d=length(q), a=on*smoothstep(1.,.86,d); if(a>m){ m=a; n=q; } }
+  for(int j=0;j<2;j++){ float cw=j==0?.085:.052, cx=u.x/cw+float(j)*.37, id=floor(cx)+float(j)*50., sp=.03+.13*h21(vec2(id,2.)), ph=h21(vec2(id,8.))*7., go=uTime*sp+.035*sin(uTime*(1.+h21(vec2(id,4.))*2.)+id), run=fract(ph+go), hd=1.12-run*1.35, on=step(1.-w*.34,h21(vec2(id,floor(ph+go)+3.)));
+    float y=u.y/.70, wob=.5+(vn(vec2(id*7.,y*6.))-.5)*.55+(vn(vec2(id*3.,y*21.))-.5)*.10, dx=(fract(cx)-wob)*cw, dy=(y-hd)*.70, r=(.0038+.0034*h21(vec2(id,6.)));
+    vec2 h=vec2(dx,dy)/r; h.y*=h.y>0.?.52:1.; float head=smoothstep(1.,.84,length(h)); /* and what it leaves behind: a wet streak that breaks up into beads */
+    float bs=r*2.6, by=dy/bs, bi=floor(by), br=.16+.30*h21(vec2(id,bi)); vec2 b=vec2(dx/bs+(h21(vec2(bi,id))-.5)*.25,fract(by)-.5)/br; float bead=dy>r*2.?smoothstep(1.,.8,length(b))*step(.35,h21(vec2(bi+9.,id)))*smoothstep(.42,.25,dy):0.;
+    if(on*head>m){ m=on*head; n=h; } else if(on*bead>m){ m=on*bead; n=b; } }
+  float d2=min(dot(n,n),1.); vec3 d=normalize(vd); d=normalize(vec3(d.xy+vec2(-d.y,d.x)*n.x*-1.5,.05)); float up=-n.y*.95+.06; vec3 low=SKY(normalize(vec3(d.xy,.02)))*vec3(.20,.27,.30), hi=SKY(normalize(vec3(d.xy,max(up,.02)*1.4))), c=mix(low,hi,smoothstep(-.10,.10,up));
+  c*=mix(1.,.30,smoothstep(.55,1.,d2)); c+=SKY(normalize(vec3(d.xy*.4,1.)))*.9*smoothstep(.34,.10,length(n-vec2(-.30,.42)))+uWarm*.05*smoothstep(.45,.0,length(n-vec2(.25,-.4))); float al=m*.86;
   o=KEEP(mix(c*al,vec3(.004),blade),max(al,blade*.96)); }`;
 /* where each drop starts: the same scatter for rain and snow. There's enough for twice the usual, for the heaviest weather you can mix */
 const DROPS = 2600, seeds = (() => { const a = new Float32Array(DROPS * 8); let s = 12345; const r = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; for (let i = 0; i < a.length; i++) a[i] = r(); return a; })();
 const glass = () => { const o = []; window.Props.PANES.forEach(([c, a, b], i) => { const la = Math.hypot(...a), lb = Math.hypot(...b), P = (s, t) => [c[0] + a[0] * s + b[0] * t, c[1] + a[1] * s + b[1] * t, c[2] + a[2] * s + b[2] * t, s * la + i * 0.0, t * lb, i]; o.push(...P(0, 0), ...P(1, 0), ...P(1, 1), ...P(0, 0), ...P(1, 1), ...P(0, 1)); }); return new Float32Array(o); };
-window.Air = { ride, move, spray, burst, drops: D, MAX, get alive() { return alive; }, get wet() { return wet; }, DROPS, seeds, glass, GLSL: { LANT, FALL_VS, FALL_FS, SPRAY_VS, SPRAY_FS, GLASS_VS, GLASS_FS } };
+window.Air = { ride, move, spray, burst, plunge, drops: D, MAX, get alive() { return alive; }, get wet() { return wet; }, DROPS, seeds, glass, GLSL: { LANT, FALL_VS, FALL_FS, SPRAY_VS, SPRAY_FS, GLASS_VS, GLASS_FS } };
 })();
