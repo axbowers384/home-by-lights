@@ -83,7 +83,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `models/` | Real models for the full-detail picture: barrels, crates, lanterns, a lifebuoy, binoculars and so on. `tools/pack-models.mjs` and then `tools/pack-models.py` make this folder from the originals listed in `tools/models.json`. The light picture, and anything not loaded yet, uses the plainer ones drawn in `props.js` |
 | `tools/` | Scripts that made the two folders above. The game doesn't need them |
 | `props.js` | Models of everything that moves: cargo, people, animals, ships and the wheelhouse |
-| `people.js` | The people, close up, for the full-detail picture. It takes the bodies, faces, coats and boots in `models/people.*`, and gives each person their own face, build, hair and clothes. `tools/people/` made those files, in Blender |
+| `people.js` | The people, close up, for the full-detail picture. It takes the bodies, faces, coats and boots in `models/people.*`, and gives each person their own face, build, hair and clothes. The skin of their faces is in `models/faces/`. `tools/people/` made those files, in Blender |
 | `beasts.js` | Close-up models of the wild animals that come nearest to the boat |
 | `figures.js` | Close-up models of the animals, and plainer people for when `people.js` can't load its files |
 | `life.js` | Where those things are: the other boats and their lights, your deck, the landings |
@@ -115,7 +115,7 @@ Place names are in `world.js` (`LIGHTS` and `PLACES`), on the chart in `chart.js
 - **Fiddle tunes:** from *Ryan's Mammoth Collection* (Boston, 1883), with a piano part added.
 - **Photographed surfaces:** from Poly Haven (polyhaven.com), CC0. The file names in `materials/` are the names they have there.
 - **Real models:** also from Poly Haven, CC0, made lighter for the game. `tools/models.json` lists the names they have there. The rubber boots are Poly Haven's too.
-- **People:** built on the Human Base Meshes by Blender Studio (studio.blender.org), CC0, changed a good deal: posed, dressed and given faces of their own.
+- **People:** built on the Human Base Meshes by Blender Studio (studio.blender.org), CC0, changed a good deal: posed, dressed and given faces of their own. Their skin is from the photographed skins that came with MakeHuman 1.1.1, each marked public domain (CC0), fitted to these heads in `models/faces/`. The wool is Poly Haven's; its creases are from a cloth simulation made for the game.
 - **Voices:** made by a computer with Kokoro (Kokoro-82M by hexgrad, Apache 2.0). They're its ready-made voices, with the pitch changed a little.
 - **Fonts:** Old Standard TT, Sofia Sans Semi Condensed and Kalam (SIL Open Font License), loaded from Google Fonts.
 
