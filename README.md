@@ -83,9 +83,13 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `sound.js` | Sea, wind, rain, hull, engine, foghorn and harbour bells |
 | `fine.js`, `water.js`, `models.js` | The full-detail picture |
 | `materials.js`, `materials/`, `light/` | Photographs of wood, stone, slate, metal, rock and snow for the full-detail picture, and the wheelhouse's light, worked out ahead of time. If they can't be loaded, the game draws its own patterns |
+| `models/` | Real models for the full-detail picture: barrels, crates, lanterns, a lifebuoy, binoculars and so on. `tools/pack-models.mjs` and then `tools/pack-models.py` make this folder from the originals listed in `tools/models.json`. The light picture, and anything not loaded yet, uses the plainer ones drawn in `props.js` |
 | `tools/` | Scripts that made the two folders above. The game doesn't need them |
 | `props.js` | Models of everything that moves: cargo, people, animals, ships and the wheelhouse |
-| `figures.js` | Close-up models of the people and the animals, for the full-detail picture |
+| `folk.js`, `models/folk/` | The people, in full detail: photographed faces and clothes, and recorded movement. `WHO` says who plays whom, and what they wear. `tools/people/rocketbox/` made the files, in Blender |
+| `people.js` | Plainer people, for when `folk.js` can't load its files. It takes the bodies, faces, coats and boots in `models/people.*`, and gives each person their own face, build, hair and clothes. The skin of their faces is in `models/faces/`. `tools/people/` made those files, in Blender |
+| `beasts.js` | Close-up models of the wild animals that come nearest to the boat |
+| `figures.js` | Close-up models of the animals, and plainer people for when `people.js` can't load its files |
 | `life.js` | Where those things are: the other boats and their lights, your deck, the landings |
 | `crew.js` | Loading and unloading: the dockhands who carry the cargo, and passengers walking on and off |
 | `finds.js` | Exploring: what there is to find, the clues to it, the tide going up and down, and the logbook |
@@ -95,6 +99,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `wild.js` | Animals, and other people out on the water: what they look like, when you meet them, and the notes on them in the logbook |
 | `omens.js` | Things that happen on a crossing that nobody can explain, and the notes on them in the logbook |
 | `talk.js` | Exploring: the people on the docks, and everything they say |
+| `voice.js`, `voices/` | The dock people speaking those lines aloud. If you change what somebody says, run `node tools/voices/list.js` and then `tools/voices/make.py` to record the new line; until then it's only written |
 | `air.js` | How the boat rides the waves, and rain, snow, spray and wet windows |
 | `sea.js` | The light picture, for slower machines |
 | `sky.js` | The stars, planets and moon for the five nights |
@@ -113,6 +118,9 @@ Place names are in `world.js` (`LIGHTS` and `PLACES`), on the chart in `chart.js
 - **Piano music and carols:** Satie, Debussy, Fauré, Brahms, Mendelssohn Op. 30 No. 6, Joplin and the carols, from scores in the Mutopia Project (mutopiaproject.org) that their engravers gave to the public domain. Mendelssohn's Op. 19 No. 6 was engraved by Ryan Prince, CC BY 4.0, and converted to notes here.
 - **Fiddle tunes:** from *Ryan's Mammoth Collection* (Boston, 1883), with a piano part added.
 - **Photographed surfaces:** from Poly Haven (polyhaven.com), CC0. The file names in `materials/` are the names they have there.
+- **Real models:** also from Poly Haven, CC0, made lighter for the game. `tools/models.json` lists the names they have there. The rubber boots are Poly Haven's too.
+- **People:** from the Microsoft Rocketbox avatar library, copyright (c) 2020 Microsoft, MIT licence (`models/folk/LICENSE.txt`), with their recorded movements. Made smaller for the game, their clothes dyed, and given hats. The plainer people that stand in for them are built on the Human Base Meshes by Blender Studio (studio.blender.org), CC0, changed a good deal: posed, dressed and given faces of their own. Their skin is from the photographed skins that came with MakeHuman 1.1.1, each marked public domain (CC0), fitted to these heads in `models/faces/`. The wool is Poly Haven's; its creases are from a cloth simulation made for the game.
+- **Voices:** made by a computer with Kokoro (Kokoro-82M by hexgrad, Apache 2.0). They're its ready-made voices, with the pitch changed a little.
 - **Fonts:** Old Standard TT, Sofia Sans Semi Condensed and Kalam (SIL Open Font License), loaded from Google Fonts.
 
 The islands, people and lights are invented. Don't navigate by them.

@@ -516,7 +516,7 @@ function showOffer() { sayOffer(); G = Object.assign(fresh(), { to: next.to, sky
 /* what there is to win on a challenge, and what you've won: ticked if it's yours already, or if you did it just now */
 function aims(id, list) { const u = $(id); u.hidden = !list; u.innerHTML = ''; for (const g of list || []) { const li = document.createElement('li'), s = document.createElement('span'); li.className = g.won ? 'won' : g.had ? 'had' : ''; s.className = 'sr'; s.textContent = g.won ? 'Won: ' : g.had ? 'Won before: ' : 'To win: '; li.append(s, g.text); u.append(li); } }
 function showQuests() { for (const q of [Q.today(), ...Q.QUESTS]) { const n = Q.count(q.id), all = Q.stars(q.id), s = $('q-' + q.id).nextElementSibling.lastElementChild; s.textContent = '★'.repeat(n) + '☆'.repeat(all - n); s.setAttribute('aria-label', `, ${n} of ${all} stars`); } $('questsHead').textContent = `Choose a challenge. You’ve won ${Q.won()} of ${Q.TOTAL} stars.${Q.running() > 1 ? ` You’ve sailed the nightly trip ${Q.running()} days running.` : ''}`; }
-function toTitle() { G.phase = 'title'; shutTale(); $('keep').hidden = true; showWatches(); hush(); setMixer(false); gaze = tilt = swayed = 0; glide = null; setDesk(0); unpinTable(); ship.className = 'title'; $('found').hidden = true; $('home').hidden = $('log').hidden = true; $('book').hidden = false; lock = null; setGlass(false); setLamp('white'); marks(); R.manifest(null); $('quay').hidden = true; showTales(); mode === 'round' ? showRound() : offer(); }
+function toTitle() { G.phase = 'title'; shutTale(); $('keep').hidden = true; showWatches(); hush(); Voice.stop(); setMixer(false); gaze = tilt = swayed = 0; glide = null; setDesk(0); unpinTable(); ship.className = 'title'; $('found').hidden = true; $('home').hidden = $('log').hidden = true; $('book').hidden = false; lock = null; setGlass(false); setLamp('white'); marks(); R.manifest(null); $('quay').hidden = true; showTales(); mode === 'round' ? showRound() : offer(); }
 function marks() { let n = 0; for (const r of document.querySelectorAll('[name=where]')) { const got = !!log[r.value]; n += got; r.nextElementSibling.classList.toggle('got', got); } $('reached').textContent = mode === 'free' ? 'Start from' : n ? `Where to? You’ve reached ${n === P.PLACES.length ? `all ${n} harbours` : `${n} of ${P.PLACES.length} harbours`}.` : 'Where to?'; ship.classList.toggle('fresh', !n); }
 
 /* ---------- the winter round: from quay to quay (round.js knows what's wanted where) ---------- */
@@ -608,7 +608,7 @@ function talk() {
 const facing = () => { const [x, y] = dock(talking || G.to).at(4.9, 0.55); return norm360(bearing(G.x, G.y, x / M, y / M) - (vw > 860 ? 13 : 0)); };
 /* put up what you said, what they answered, and what you can say next */
 function answer(q, a, next = [], heard = false, rest = []) {
-  const el = (tag, text, to) => { const e = document.createElement(tag); e.textContent = text; to.append(e); return e; }, T = $('talkText'), A = $('talkAsks'), id = talking; T.innerHTML = A.innerHTML = ''; if (q) el('i', q, T); for (const p of a) el('p', p, T); $('talkNote').hidden = !heard;
+  const el = (tag, text, to) => { const e = document.createElement(tag); e.textContent = text; to.append(e); return e; }, T = $('talkText'), A = $('talkAsks'), id = talking; T.innerHTML = A.innerHTML = ''; if (q) el('i', q, T); for (const p of a) el('p', p, T); Voice.say(id, a); $('talkNote').hidden = !heard;
   const say_ = (n, q) => { const before = Finds.heard().length, r = Talk.ask(id, n, nm(id), rest); answer(q, r.a, r.then, Finds.heard().length > before, r.rest); }, add = (q, f, old) => { const b = el('button', q, A); b.className = old ? 'old' : ''; b.addEventListener('click', f); };
   const l = !next.length && Post.here(id, G.own); if (l) add(l.q, () => { const r = l.give(); answer(l.q, r.a, [{ q: r.ask, f: () => answer(r.ask, r.on) }]); goalNow(); });
   if (next.length) { for (const o of next) add(o.q, o.f || (() => say_(o.n, o.q)), o.old); add('Ask about something else', () => answer('', ['What else?'])); }
@@ -618,7 +618,7 @@ function answer(q, a, next = [], heard = false, rest = []) {
   }
   $('talk').scrollTop = 0; A.firstChild.focus({ preventScroll: true });
 }
-function hush() { if (!talking) return; const id = talking; talking = ''; $('talk').hidden = true; if (G.phase !== 'home') return; ashoreText(''); $('homeText').textContent = `“${Talk.bye(id)}”`; $('home').hidden = false; $('bOut').focus({ preventScroll: true }); }
+function hush() { if (!talking) return; const id = talking; talking = ''; $('talk').hidden = true; if (G.phase !== 'home') return; ashoreText(''); $('homeText').textContent = `“${Talk.bye(id)}”`; Voice.say(id, [Talk.bye(id)]); $('home').hidden = false; $('bOut').focus({ preventScroll: true }); }
 $('bTalk').addEventListener('click', talk); $('talk').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); hush(); } });
 function waitTide() { if (Finds.waitLow(G)) tonight(G.notices, G.tide); dip(); look(true); G.lines = []; return `It’s ${clock(G.hours)}, and the tide’s low.`; }
 $('bOut').addEventListener('click', () => putOut()); $('bEnd').addEventListener('click', () => toTitle()); $('bTide').addEventListener('click', () => { ashoreText(waitTide()); }); $('bEbb').addEventListener('click', () => { autopilot(false); engine(0); say(waitTide(), 8); goalNow(); });

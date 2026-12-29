@@ -59,19 +59,21 @@ function inSight(x, y, az, tol, vis) {
 let lastT = null;
 const deckZ = (x, y) => y < 1.85 ? 0.03 : 0.80 + 0.52 * ((y + 3.4) / 8) ** 2.1 - 0.035 + 0.075 * (1 - (x / 0.95) ** 2);
 /* parts with a little life in them. o: {t, seed, pit, rol, look, live: how lively, 1 unless it's being handled} */
+/* what whoever's being put in the picture is up to, for folk.js */
+let doing = null;
 function living(kind, base, o, push) {
-  const P = parts(kind), n = o.seed, t = o.t, person = !!window.Props.CAST[kind.replace('sit_', '')], still = o.still, live = o.live === undefined ? 1 : o.live; let body = base;
+  const P = parts(kind), n = o.seed, t = o.t, person = !!window.Props.CAST[kind.replace('sit_', '')]; doing = person ? o : null; const still = o.still, live = o.live === undefined ? 1 : o.live; let body = base;
   if (person) { const sway = still ? 0 : 1; body = mul4(base, tilt(-(o.pit || 0) * 0.75 + drift(t * 0.45, n) * 0.022 * sway, -(o.rol || 0) * 0.75 + drift(t * 0.4 + 9, n) * 0.022 * sway, 0)); }
   if (kind === 'goose' && !still) { const a = t * 0.35 + n, r = 0.16 * live * (0.5 + 0.5 * drift(t * 0.2, n + 4)); body = mul4(base, mul4(mat(Math.cos(a) * r, Math.sin(a) * r, 0, turn(0, (a + 1.4) / D2R) * D2R * live), tilt(0, Math.sin(t * 6) * 0.07 * live, 0))); }
   if (kind === 'sheep') body = mul4(base, tilt(-(o.pit || 0) * 0.4, -(o.rol || 0) * 0.5, still ? 0 : drift(t * 0.12, n) * 0.35 * live));
   P.forEach((p, i) => {
     let m = body; if (!still) {
-      if (p.name === 'head') { const yaw = o.look !== undefined ? clamp(o.look, -1.2, 1.2) + drift(t * 0.3, n + 2) * 0.12 : drift(t * 0.32, n + 2) * (kind === 'palm' ? 0.05 : 0.95), nod = kind === 'palm' ? drift(t * 0.9, n) * 0.06 : drift(t * 0.5, n + 5) * (kind === 'goose' ? 0.45 : 0.14); m = mul4(body, tilt(nod * (0.3 + 0.7 * live), 0, yaw * (0.3 + 0.7 * live), p.at)); }
+      if (p.name === 'head') { const yaw = o.look !== undefined ? clamp(o.look, -1.2, 1.2) + drift(t * 0.3, n + 2) * 0.12 : drift(t * 0.32, n + 2) * (kind === 'palm' ? 0.05 : 0.95), nod = kind === 'palm' ? drift(t * 0.9, n) * 0.06 : drift(t * 0.5, n + 5) * (kind === 'goose' ? 0.45 : 0.14); m = mul4(body, tilt(nod * (0.3 + 0.7 * live) + (o.talk && !o.still ? 0.035 * Math.sin(t * 5.1) * Math.sin(t * 1.9) + 0.02 * Math.sin(t * 8.3) : 0), 0, yaw * (0.3 + 0.7 * live), p.at)); }
       if (p.name === 'tail') m = mul4(body, tilt(0, 0, drift(t * 0.8, n) * 0.5, p.at));
       if ((p.name === 'armR' || p.name === 'extra') && o.wave) m = mul4(body, tilt(Math.sin(t * 2.2) * 0.07 * o.wave, Math.sin(t * 1.7) * 0.10 * o.wave, 0, P.find(q => q.name === 'armR').at));
     }
     push(kind, i, m);
-  });
+  }); doing = null;
 }
 const GREET = { enough: 'ned', thoughts: 'ivy', interim: 'tam', biscuit: 'bet', aunts: 'augusta', nearly: 'ted', far: 'quill', farrow: 'una', kirk: 'maud', ward: 'iain' };
 const frameOf = Q => [Q.rx, Q.ry, 0, 0, Q.dx, Q.dy, 0, 0, 0, 0, 1, 0, Q.E[0], Q.E[1], Q.deck, 1];          // the landing's own measurements: right, along, up from its outer end
@@ -88,7 +90,7 @@ function card(heading, dt, rol, calm) {
 /* everything for this frame. o: {G, T, gear, t, dt, motion:{pit,rol,heave}, house, calm} */
 function scene(o) {
   const { G, T, t, dt } = o, aboard = [], ashore = [], lights = [], floats = [], gear = o.gear || {}, mo = o.motion || { pit: 0, rol: 0, heave: 0 }, bx = G.x * M, by = G.y * M, hd = G.heading * D2R; let lantern = null; if (T !== lastT) { lastT = T; window.Crew.reset(); }
-  const boatM = [Math.cos(hd), -Math.sin(hd), 0, 0, Math.sin(hd), Math.cos(hd), 0, 0, 0, 0, 1, 0, bx, by, mo.heave, 1], onDeck = (k, i, m) => aboard.push({ k, i, m }), onLand = (k, i, m, big) => ashore.push({ k, i, m, big }); let wake = null;
+  const boatM = [Math.cos(hd), -Math.sin(hd), 0, 0, Math.sin(hd), Math.cos(hd), 0, 0, 0, 0, 1, 0, bx, by, mo.heave, 1], onDeck = (k, i, m) => aboard.push({ k, i, m, now: doing }), onLand = (k, i, m, big) => ashore.push({ k, i, m, big, now: doing }); let wake = null;
   const moored = G.phase === 'quay' || G.phase === 'home', asleep = !G.free && G.hours >= 24.3;
   /* --- the jobs: crew.js moves them, and the people, on and off --- */
   if (T) {
@@ -98,10 +100,17 @@ function scene(o) {
     Crew.update({ T, t, moored: fast, open: !o.dockIn, calm: o.calm }); Crew.draw({ frame: fast && frameOf(Q), ride, t, calm: o.calm, mo }, onDeck, onLand);
     if (!fast && !asleep) for (const id of new Set([T.at, G.to])) { const D = dock(id); if (Math.hypot(D.E[0] - bx, D.E[1] - by) < 400) Crew.waiting(id, { frame: frameOf(D), t, calm: o.calm }, onLand); }
   }
+  /* --- things left about on the docks, always the same ones in the same places --- */
+  for (const P of PLACES) {
+    const Q = dock(P.id); if (Math.hypot(Q.E[0] - bx, Q.E[1] - by) > 380) continue; const f = frameOf(Q), s = P.id.length * 7 + P.id.charCodeAt(1), h = n => hash(s, n, 57), put = (k, x, y, a, z = 0) => onLand(k, 0, mul4(f, mat(x, y, z, a))), y = P.id === 'far' ? 13.6 : 7.5;
+    if (h(1) > .5) { put('barrel', .78, y + .2, h(2) * 6); put('barrel', .74, y + 1.02, h(3) * 6); } else { put('longcrate', .84, y + .3, .06); put('crate', .80, y + .25, .18 + .3 * h(3), .43); }
+    put('docklamp', .72, y - .55, h(4), 0); lights.push({ p: apply(f, [.72, y - .55, .17]), c: [1, .60, .24], k: .5 + (o.calm ? 0 : .04 * Math.sin(t * 8 + s)), r: .5, soft: 14, dry: 1 });
+    put('creelbasket', -.88, y + 1.9 + h(5), h(6) * 3); if (h(7) > .45) put('creelbasket', -.86, y + 1.88 + h(5), h(6) * 5, .13); put('pail', .92, y + 1.9, h(8) * 6); if (h(9) > .4) put('crate', .82, y + 2.7, .2 * h(3)); if (h(10) > .5) put('cans', .86, y + 3.6, 1.4); if (Q.len > 20) put('barrel', -.76, y + 5, h(3) * 5);
+  }
   /* --- whoever's meeting you, with a lantern --- */
   for (const P of PLACES) {
     const D = dock(P.id), d = Math.hypot(D.E[0] - bx, D.E[1] - by); if (d > 1500) continue; const nobody = !window.Talk.there(P.id); const f = frameOf(D), wedding = P.id === 'far' && T && (T.vows || T.wed === T.night);
-    if (!nobody && (!asleep || (moored && G.to === P.id && G.hours < 24.6))) { const at = [0.55, 4.9], w = apply(f, [at[0], at[1], 0]), helm = apply(boatM, [0, -2.2, 0]), look = Math.atan2(-(helm[0] - w[0]), helm[1] - w[1]), base = mat(w[0], w[1], w[2], look), wave = d < 160 ? 1.6 : 1; living(GREET[P.id], base, { t, seed: P.id.length * 13, look: 0, wave, still: o.calm }, onLand); const p = apply(base, GREET[P.id] === 'augusta' ? [0.3, 0.32, 1.3] : [0.30 + Math.sin(t * 1.7) * 0.05 * wave, 0.32, 1.35]); if (GREET[P.id] !== 'augusta') lights.push({ p, c: [1, .62, .24], k: 1, r: 2.2, soft: 60 }); if (!lantern || d < lantern.d) lantern = { p, d, k: 1 }; }
+    if (!nobody && (!asleep || (moored && G.to === P.id && G.hours < 24.6))) { const at = [0.55, 4.9], w = apply(f, [at[0], at[1], 0]), helm = apply(boatM, [0, -2.2, 0]), look = Math.atan2(-(helm[0] - w[0]), helm[1] - w[1]), base = mat(w[0], w[1], w[2], look), wave = d < 160 ? 1.6 : 1; living(GREET[P.id], base, { t, seed: P.id.length * 13, look: 0, wave, still: o.calm, talk: moored && window.Voice.speaking }, onLand); const p = apply(base, GREET[P.id] === 'augusta' ? [0.3, 0.32, 1.3] : [0.30 + Math.sin(t * 1.7) * 0.05 * wave, 0.32, 1.35 - window.Folk.low(GREET[P.id])]); if (GREET[P.id] !== 'augusta') lights.push({ p, c: [1, .62, .24], k: 1, r: 2.2, soft: 60 }); if (!lantern || d < lantern.d) lantern = { p, d, k: 1 }; }
     if (wedding) {
       if (!wedString) { const pts = []; for (let i = 0; i <= 6; i++) pts.push([i % 2 ? -1.1 : 1.1, i * 5.2, 2.75 + (i % 2) * 0.1]); wedString = string(pts, 0.42); window.Props.KINDS.wedlights = () => [{ name: 'body', data: wedString.data, at: [0, 0, 0] }]; }
       onLand('wedlights', 0, f); if (d < 900) for (const b of wedString.bulbs) lights.push({ p: apply(f, b), c: BULB[b[3]], k: 0.16, r: 0.7, soft: 30, dry: 1 });
@@ -118,6 +127,8 @@ function scene(o) {
   if (gear.cat) { const m = o.house ? mul4(mat(-0.53, -1.375, HOUSE.dash, 0.12), [0.84, 0, 0, 0, 0, 0.84, 0, 0, 0, 0, 0.84, 0, 0, 0, 0, 1]) : mat(-0.12, 2.2, 1.21, -0.2); living('shipcat', m, { t, seed: 77, still: o.calm }, onDeck); }
   if (gear.bulbs) { onDeck('bulbs', 0, mat(0, 0, 0)); }
   if (gear.spot) onDeck('spot', 0, mul4(o.house ? mat(0, HOUSE.front + 0.1, HOUSE.roof + 0.035) : mat(0, 3.62, 1.42), tilt(0, 0, -clamp(turn(G.heading, o.az), -75, 75) * D2R)));
+  onDeck('ring', 0, mul4(mat(.62, 1.72, .4), tilt(.22, .3, 0))); onDeck('pail', 0, mat(-.5, .05, .04, .6));
+  if (o.house) { const z = HOUSE.dash + .002; onDeck('glasses', 0, mat(.785, -1.37, z, .35)); if (!gear.cat) { onDeck('notebook', 0, mat(-.62, -1.375, z, .16)); onDeck('brasslamp', 0, mat(-.845, -1.36, z, .5)); } }
   if (o.house) { onDeck('house', 0, mat(0, 0, 0)); const P = parts('house'); onDeck('house', 1, tilt(-clamp(mo.pit, -.07, .07), -clamp(mo.rol, -.07, .07), hd - card(G.heading, dt, mo.rol, o.calm) * D2R, P[1].at)); onDeck('house', 2, tilt((1 - G.throttle) * 0.55, 0, 0, P[2].at)); onDeck('house', 3, tilt(0, -steer * 0.05 + (o.calm ? 0 : drift(t * 0.7, 5) * 0.12), 0, P[3].at)); onDeck('house', 4, mat(0, 0, 0)); onDeck('house', 5, mat(0, 0, 0)); }
   if (T && T.done.flour) { const [hx, hy] = homely('biscuit'), d = Math.hypot(hx - bx, hy - by); if (d < 9000) for (let i = 0; i < 7; i++) { const a = i * 2.4, x = hx + Math.cos(a) * 26, y = hy + Math.sin(a) * 26; lights.push({ p: [x, y, Math.max(3, elevAt(x / M, y / M) * TALL) + 3], c: T.done.batch && i % 2 ? BULB[i % 4].map(v => v * .5) : [1, .62, .26], k: 0.28, r: 0.9, soft: 25, dry: 1 }); } }
   /* --- the lifeboat, moored off Port Merrin once she's been paid for --- */
@@ -137,7 +148,7 @@ function scene(o) {
   window.Wild.scene(G, { t, calm: o.calm, day: o.day, mo, living, sit: (...a) => sit(mo.afloat, ...a), sound: window.Sound.call, pan: p => Math.sin(turn(o.az, bearing(G.x, G.y, p[0], p[1])) * D2R) * 0.8 }, onDeck, onLand, lights);
   const lit = window.Omens.dim(G); if (lit < 1) for (const l of lights) if (!l.boat && !l.kept) l.k *= lit;
   if (G.omen) window.Omens.scene(G, { t, calm: o.calm, az: o.az, house: o.house, mat, sound: window.Sound.call }, onLand, lights);
-  return { aboard, ashore, lights, floats, lantern, wake, soon: T ? window.Crew.soon(T) : G.story ? window.Story.soon(G) : [] };
+  return { aboard, ashore, lights, floats, lantern, wake, soon: [...T ? window.Crew.soon(T) : G.story ? window.Story.soon(G) : [], ...window.Wild ? window.Wild.soon(G) : []] };
 }
-window.Life = { cast, traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };
+window.Life = { doing: o => { doing = o; }, cast, traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };
 })();

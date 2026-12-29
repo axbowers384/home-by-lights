@@ -88,20 +88,20 @@ void main(){
     ${waveGLSL}
     S*=gust*uAir.w; V2*=gust*uAir.w*uAir.w;
     vec3 n=normalize(vec3(-S,1.)); vec3 view=-d;
-    float cv=max(dot(n,view),.015);
+    float cv=clamp(dot(n,view),.015,1.);
     float F=.02+.98*pow(1.-cv,5.)/(1.+18.*V2);
     vec3 r=reflect(d,n); r.z=abs(r.z)+.05+V2; r=normalize(r);
     c=mix(vec3(.0007,.0036,.0060)+(uSunny+.35*uDay)*vec3(.006,.030,.040),skyAt(r)*.86,clamp(F,0.,1.));
     float gv=max(-d.z,.02);
     /* the moon's road */
     { vec3 h=normalize(uMoon+view); vec2 s=-h.xy/h.z-S; float D=exp(-dot(s,s)/(2.*V2))/(6.283*V2);
-      float fh=.02+.98*pow(1.-max(dot(h,view),0.),5.);
+      float fh=.02+.98*pow(1.-clamp(dot(h,view),0.,1.),5.);
       c+=uLit*uKC*vec3(1.,.93,.82)*min(fh*D/(4.*gv+.10),26.)*.044; }
     /* one road under each light */
     for(int i=0;i<uN;i++){ vec3 L=uLP[i]-vec3(P-uOff,0.); float q=length(L); L/=q; float tot=length(uLP[i]);
       if(t>tot*1.02) continue;
       vec3 h=normalize(L+view); vec2 s=-h.xy/h.z-S; float D=exp(-dot(s,s)/(2.*V2))/(6.283*V2);
-      float fh=.02+.98*pow(1.-max(dot(h,view),0.),5.);
+      float fh=.02+.98*pow(1.-clamp(dot(h,view),0.,1.),5.);
       c+=uLC[i]*min(fh*D/(4.*gv+.05),30.)*.021*min(tot*tot/(q*q+900.),5.); }
     /* white water on the crests, once it's rough enough */
     if(uAir.w>1.12){ float crest=smoothstep(.10,.34,dot(S,vec2(.62,.78))*.5+.42*vn(P*.21+vec2(uTime*.22,-uTime*.3))+.10*uAir.w-.32), lace=smoothstep(.42,.66,fb(P*vec2(1.3,.9)+S*2.)); c+=vec3(.34,.38,.42)*(.10+.90*uLit+1.3*uSunny)*crest*lace*smoothstep(1.12,1.75,uAir.w)*.55*exp(-t/200.); }

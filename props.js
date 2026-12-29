@@ -177,6 +177,17 @@ const CARD_GLSL = `uniform sampler2D uCard; vec3 dialInk(vec2 q){ vec3 c=texture
 vec2 northUp(vec2 q,mat3 boat){ vec2 n=normalize(vec2(boat[0].y,boat[1].y)); return vec2(dot(q,vec2(n.y,-n.x)),dot(q,n)); }
 `;
 
+/* loose things on board and on the docks. In full detail, real models take their place (materials.js, THINGS) */
+Object.assign(KINDS, {
+  ring: () => [part('body', k => { const P = i => { const a = i / 28 * TAU; return [Math.cos(a) * .27, 0, Math.sin(a) * .27]; }; for (let i = 0; i < 28; i++) k.rod(P(i), P(i + 1), .052, Math.floor(i / 3.5) % 2 ? [.62, .16, .04] : C.white, 0, 8); })],
+  pail: () => [part('body', k => k.turn(0, 0, [[.09, 0], [.12, .24], [.127, .25], [.115, .24]], 14, C.oak, 1))],
+  barrel: () => [part('body', k => { k.turn(0, 0, [[.29, 0], [.35, .28], [.37, .46], [.35, .64], [.29, .92], [.27, .90], [.001, .89]], 18, C.oak, 1); for (const z of [.12, .32, .60, .80]) k.turn(0, 0, [[.33 + .04 * Math.sin(z / .92 * Math.PI), z - .02], [.335 + .04 * Math.sin(z / .92 * Math.PI), z + .02]], 18, C.iron, 4); })],
+  longcrate: () => [part('body', k => crate(k, .24, .52, .21))], creelbasket: () => [part('body', k => k.turn(0, 0, [[.17, 0], [.23, .15], [.235, .155], [.21, .15], [.15, .02], [.001, .02]], 18, C.straw, 7))],
+  docklamp: () => [part('body', k => { k.box([0, 0, .02], [.09, .09, .02], C.oak, 1); for (const a of [-1, 1]) for (const b of [-1, 1]) k.box([a * .075, b * .075, .15], [.01, .01, .13], C.oak, 1); k.box([0, 0, .29], [.09, .09, .015], C.oak, 1); k.box([0, 0, .10], [.022, .022, .06], C.cream, 0); })],
+  brasslamp: () => [part('body', k => { k.turn(0, 0, [[.05, 0], [.052, .05], [.03, .06]], 14, C.brass, 4); k.turn(0, 0, [[.033, .06], [.036, .10], [.03, .15]], 14, C.glass, 6); k.turn(0, 0, [[.04, .15], [.03, .19], [.01, .20]], 14, C.brass, 4); })],
+  glasses: () => [part('body', k => { for (const s of [-1, 1]) { k.rod([s * .045, -.08, .034], [s * .045, .02, .034], .02, C.black, 4, 10, .026); k.rod([s * .045, .02, .034], [s * .05, .09, .034], .028, C.black, 4, 12, .031); } k.box([0, -.01, .036], [.04, .03, .010], C.black, 4); })],
+  case: () => [part('body', k => { k.bev([0, 0, .22], [.30, .10, .21], C.brown, 16, .02); k.box([0, 0, .45], [.07, .012, .012], C.black, 0); })], notebook: () => [part('body', k => { k.box([0, 0, .012], [.082, .098, .011], C.navy, 16); k.box([.004, 0, .012], [.082, .095, .008], C.cream, 0); })]
+});
 KINDS.house = () => [part('body', k => {
   const h = HOUSE, V = [.30, .175, .085], D = [.20, .115, .058], W = [.55, .54, .48], t = .035, bx = (x0, x1, y0, y1, z0, z1, col = V, m = 8) => k.bev([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], [Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, Math.abs(z1 - z0) / 2], col, m, .005);
   bx(-h.x, h.x, h.front, h.front + t, .5, h.sill, V); bx(-h.x, h.x, h.front - .012, h.front + .05, h.sill - .03, h.sill + .012, D); bx(-h.x - .02, h.x + .02, h.front - .005, h.front + t + .02, h.head, h.roof, V);
@@ -215,7 +226,7 @@ const makeClose = kind => { const sit = kind.startsWith('sit_'), k = sit ? kind.
 function hire() {
   if (maker !== undefined) return maker; maker = null;
   try {
-    const src = ['world', 'models', 'props', 'figures'].map(f => JSON.stringify(new URL(f + '.js', HERE).href)).join(), url = URL.createObjectURL(new Blob([`self.window=self;importScripts(${src});onmessage=e=>{const q=self.Props.makeClose(e.data).map(p=>({...p,data:p.data.slice()}));for(const p of q)p.weld=self.Props.weld(p.data);postMessage([e.data,q],q.flatMap(p=>[p.data.buffer,p.weld[0].buffer,p.weld[1].buffer]));};`], { type: 'text/javascript' }));
+    const src = ['world', 'models', 'props', 'figures', 'people', 'beasts'].map(f => JSON.stringify(new URL(f + '.js', HERE).href)).join(), url = URL.createObjectURL(new Blob([`self.window=self;importScripts(${src});const ready=self.Figures.load(${JSON.stringify(HERE)}).catch(e=>console.warn('The plainer people will do:',e.message));onmessage=async e=>{await ready;const q=self.Props.makeClose(e.data).map(p=>({...p,data:p.data.slice()}));for(const p of q)p.weld=self.Props.weld(p.data);postMessage([e.data,q],q.flatMap(p=>[p.data.buffer,p.weld[0].buffer,p.weld[1].buffer]));};`], { type: 'text/javascript' }));
     maker = new Worker(url); maker.onmessage = e => close.set(e.data[0], e.data[1]); maker.onerror = e => { e.preventDefault(); maker = null; };
   } catch (e) { maker = null; } return maker;
 }

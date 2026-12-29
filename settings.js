@@ -4,15 +4,15 @@
 'use strict';
 const KEY = 'enough.prefs', $ = id => document.getElementById(id);
 /* all, sea, boat: how loud, 0 to 100, where 70 is how it was made. look: how fast the view turns. bright: the picture, 0 to 2. still: no swaying or drifting. settle: the view centres on a light.
-   odd: strange things. help: people in trouble. pages: the pilot book. squalls: sudden bad weather. mini: the small map. words: size of the writing, 0 to 2.
+   odd: strange things. help: people in trouble. pages: the pilot book. squalls: sudden bad weather. speak: the dock people's lines read aloud. mini: the small map. words: size of the writing, 0 to 2.
    hull: your boat's colour, a place in Round.PAINT (in Deliveries you pay for paint, so it has its own). name: what she's called, or '' */
-const USUAL = { all: 70, sea: 70, boat: 70, look: 1, bright: 0, still: 0, settle: 1, odd: 1, help: 1, pages: 1, squalls: 1, mini: 1, words: 0, hull: 0 }, LOOK = [0.6, 1, 1.6], BRIGHT = ['', 'brightness(1.3)', 'brightness(1.65)'], WORDS = ['', 'big', 'bigger'];
+const USUAL = { all: 70, sea: 70, boat: 70, look: 1, bright: 0, still: 0, settle: 1, odd: 1, help: 1, pages: 1, squalls: 1, speak: 1, mini: 1, words: 0, hull: 0 }, LOOK = [0.6, 1, 1.6], BRIGHT = ['', 'brightness(1.3)', 'brightness(1.65)'], WORDS = ['', 'big', 'bigger'];
 const tidy = s => String(s).replace(/[^\p{L}\p{N} ’'&.-]/gu, '').replace(/'/g, '’').replace(/\s+/g, ' ').trim().slice(0, 24);
 const v = { ...USUAL, name: '' }; try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && typeof b === 'object') for (const k in USUAL) if (Number.isFinite(b[k])) v[k] = b[k]; if (b && typeof b.name === 'string') v.name = tidy(b.name); } catch (e) {}
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, still = () => reduced || !!v.still;
 const loud = k => (v[k] / 70) ** 2;
 function apply() { window.Sound.level(loud('all'), loud('sea'), loud('boat')); $('sea').style.filter = BRIGHT[v.bright] || ''; document.body.classList.toggle('still', still()); for (const c of WORDS) if (c) document.body.classList.toggle(c, WORDS[v.words] === c); }
-function set(k, n) { v[k] = n; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} apply(); show(); }
+function set(k, n) { v[k] = n; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} if (k === 'speak') window.Voice.stop(); apply(); show(); }
 
 /* ---------- a copy of the game ---------- everything it keeps in the browser is under a name that starts with "enough." */
 const MARK = 'Home by the Lights', names = () => Object.keys(localStorage).filter(k => k.startsWith('enough.'));
