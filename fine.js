@@ -346,6 +346,13 @@ void main(){
   else if(m==26){ float ch=smoothstep(.70,.78,vn(vo.xz*95.+vo.y*60.)); col=mix(col*(.92+.16*vn(vo.xz*30.)),vec3(.05,.045,.04),ch*.7); sp=1.1; gl=130.; lodr=2.; }
   else if(m==35){ /* the wet skin of a dolphin or a whale: smooth as rubber, old scratches, and a film of water running back over it */
     float k=smoothstep(.02,.004,length(fwidth(vo))), scr=smoothstep(.80,.86,vn(vec2(vo.y*3.+vo.x*9.,(vo.z+vo.x)*70.)))*smoothstep(.45,.7,vn(vo.yz*4.)); col*=.90+.20*vn(vo.yz*7.+vo.x*5.); col=mix(col,col*1.5+.02,scr*.5*k); float run=vn(vec2(vo.y*5.+uTime*3.5,vo.x*34.+vo.z*21.)); n=normalize(n+(.10*(run-.5))*vec3(.6,.2,1.)*k); sp=1.75; gl=150.; lodr=1.4; soft=.06; }
+  else if(m==36){ /* a bird's body: small soft feathers lying over one another like tiles */
+    float a=atan(vo.x,vo.z), rw=floor(vo.y/.015), k=smoothstep(.55,.12,fwidth(vo.y)/.015); vec2 q=vec2(a*4.6+.5*mod(rw,2.),fract(vo.y/.015)); float sc=length(vec2((fract(q.x)-.5)*1.5,q.y*.9)), id=h21(vec2(floor(q.x),rw)), st=vn(vec2(a*60.,vo.y*30.)); col*=.90*mix(1.,(.925+.09*smoothstep(1.1,.2,sc))*(.94+.10*id),k)*mix(1.,.93+.13*st,near); n=normalize(n+vec3(id-.5,sc-.6,st-.5)*.05*k); sp=.05; gl=9.; sheen=.30; soft=.30; }
+  else if(m==37){ /* a bird's wing. Long flight feathers along the back edge, each lying over the next, with a shaft and a rounded tip; in front of them rows of smaller ones. u: metres out from the body, and how far forward from 0 to 1 */
+    float un=step(1.5,u.y), q=u.y-2.*un, w=.030, X=u.x-(.5-q)*.05*smoothstep(.15,.6,u.x), id=floor(X/w), f=fract(X/w), k=smoothstep(.55,.15,fwidth(X)/w), tip=.045*sq(abs(f-.42)*2.)+.030*h21(vec2(id,3.)); if(q<tip*smoothstep(1.2,.4,fwidth(X)/w)) discard;
+    float sh_=mix(.74,1.08,smoothstep(0.,.30,f))*(.93+.12*h21(vec2(id,9.)))*(1.-.30*smoothstep(.055,.0,abs(f-.42))), barbs=vn(vec2(X*900.+q*60.,q*24.)); sh_*=.95+.10*barbs;
+    for(int i=0;i<4;i++){ float fi=float(i), wi=.024-.004*fi, b0=.44+.13*fi, fx=fract(u.x/wi+fi*.37), bb=b0+.035*sq(abs(fx-.5)*2.); if(q>bb) sh_=mix(.70,1.05,smoothstep(0.,.055,q-bb))*(.95+.10*h21(vec2(floor(u.x/wi+fi*.37),fi+20.))); }
+    col*=.92*mix(.96,sh_,k); float thro=max(dot(-v,uMoon),0.); em=vc*uLit*uKC*(.05+.30*thro)*smoothstep(.55,.1,q)*uSunny*.8; sp=.05; gl=9.; sheen=.25; soft=.35; }
   else if(m==24){ sp=1.6; gl=260.; lodr=1.; }
   else if(m==18){ em=uLamp*7.; col=vec3(0); }
   else if(m==17){ /* a printed glass scale lit from behind by two small bulbs: three bands of marks, station names too small to read, and a needle with its shadow */
