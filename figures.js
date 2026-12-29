@@ -187,7 +187,7 @@ const KINDS = {
       const g = new Blob(); for (const s of [-1, 1]) { g.limb([s * .098, .235, .55], [s * .098, .245, .345], .048, .026, B, 19, .03).limb([s * .098, .245, .345], [s * .100, .238, .095], .0225, .0165, B, 19, .015).egg([s * .098, .250, .335], [.026, .027, .030], B, 19, .015).egg([s * .100, .240, .085], [.0215, .023, .022], B, 19, .012).limb([s * .100, .242, .075], [s * .100, .254, .040], .0185, .021, B, 19, .01);
         g.limb([s * .105, -.265, .56], [s * .108, -.225, .395], .078, .034, B, 19, .03).limb([s * .108, -.225, .395], [s * .106, -.300, .300], .034, .0235, B, 19, .015).limb([s * .106, -.300, .300], [s * .104, -.278, .095], .0215, .0165, B, 19, .012).egg([s * .104, -.274, .085], [.0215, .023, .022], B, 19, .012).limb([s * .104, -.270, .075], [s * .104, -.258, .040], .0185, .021, B, 19, .01);
         for (const [x, y] of [[.100, .262], [.104, -.250]]) for (const e of [-1, 1]) g.egg([s * x + e * .0115, y, .020], [.0115, .029, .024], horn, 0, .003, .25); }
-      const L = g.skin(k, .0085); done(); seed = 41; wool(k, T, 17000, .027); fur(k, L, 5000, .0009, p => [[0, -.1, -1], p[2] < .045 ? 0 : .010]); }, [0, 0, 0]),
+      const L = g.skin(k, .0085); done(); seed = 41; wool(k, T, 11500, .029); fur(k, L, 5000, .0009, p => [[0, -.1, -1], p[2] < .045 ? 0 : .010]); }, [0, 0, 0]),
     part('head', (k, done) => { const b = new Blob(), n = new Blob(), t = -.50;
       n.limb([0, .325, .745], [0, .445, .875], .105, .072, W, 29, .05).egg([0, .425, .940], [.056, .050, .036], W, 29, .04); n.push = lumps; n.paint = (x, y, z) => [dirt([x, y, z]), 29]; const N = n.skin(k, .0115);
       b.egg([0, .468, .905], [.058, .072, .064], B, 19, .02).limb([0, .490, .900], [0, .610, .830], .046, .0335, B, 19, .03).egg([0, .622, .823], [.0335, .030, .0295], B, 19, .02).limb([0, .480, .862], [0, .585, .808], .034, .021, B, 19, .025).limb([0, .500, .945], [0, .600, .862], .022, .017, B, 19, .02);
@@ -195,7 +195,7 @@ const KINDS = {
       b.cut([0, .648, .808], [.027, .024, .0022], .003); b.paint = (x, y, z, q, c, m) => y > .634 && z < .846 ? [[.055, .042, .040], 21] : [dim(B, 1 + .5 * noise(x * 40, y * 40, z * 40)), 19]; const T = b.skin(k, .0058);
       /* amber eyes with a slot for a pupil */
       for (const s of [-1, 1]) sheet(k, (a, q) => { const r = q * 1.25, X = cos(a) * sin(r), Y = sin(a) * sin(r), d = cos(r); return [s * (.0445 + d * .0135), .514 + X * .0155 + s * 0, .9125 + Y * .0135]; }, 28, 9, [.34, .20, .045], 31, (a, q) => [cos(a) * q * 1.5, sin(a) * q * 1.5]);
-      done(); seed = 43; wool(k, N, 5200, .021); fur(k, T, 9000, .00075, p => { if (p[1] > .630) return [[0, 1, -1], .002]; for (const s of [-1, 1]) if (hypot((p[0] - s * .055) * .8, p[1] - .514, p[2] - .9125) < .0165) return [[0, 0, 1], 0]; return abs(p[0]) > .066 ? [[Math.sign(p[0]), -.2, -.4], .008] : [[p[0] * 3, 1, -.9], .0075]; }); }, [0, .36, .74])];
+      done(); seed = 43; wool(k, N, 3600, .022); fur(k, T, 9000, .00075, p => { if (p[1] > .630) return [[0, 1, -1], .002]; for (const s of [-1, 1]) if (hypot((p[0] - s * .055) * .8, p[1] - .514, p[2] - .9125) < .0165) return [[0, 0, 1], 0]; return abs(p[0]) > .066 ? [[Math.sign(p[0]), -.2, -.4], .008] : [[p[0] * 3, 1, -.9], .0075]; }); }, [0, .36, .74])];
   },
   /* a ginger tabby, curled up on a blanket with her head on the rim */
   catbasket() {
@@ -250,5 +250,5 @@ const KINDS = {
       b.push = (x, y, z) => z < .66 ? sin(Math.atan2(y - .185, x) * 11 + z * 60) * .0010 : 0; const T = b.skin(k, .0058); done(); seed = 29; scatter(T, 2000, (p, n, c, m) => { if (m === 20) feather(k, p, n, [0, p[2] > .66 ? -1 : -.15, p[2] > .66 ? -.35 : -1], p[2] > .62 ? .0085 : .014, p[2] > .62 ? .0032 : .0050, dirt(p, W), .16); }); }, [0, .14, .38])];
   }
 };
-window.Figures = { person, KINDS, SKIN, kit: { lerp, clamp, step, unit, cross, dim, h3, noise, rnd, sow: n => { seed = n; }, scatter, sheet, hats, scarf, Blob, box, part, low } };
+window.Figures = { person, KINDS, SKIN, kit: { lerp, clamp, step, unit, cross, dim, h3, noise, rnd, sow: n => { seed = n; }, scatter, sheet, fur, feather, hats, scarf, Blob, box, part, low } };
 })();

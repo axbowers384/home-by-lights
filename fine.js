@@ -131,6 +131,10 @@ float rock(vec2 u){ vec2 w=u+.030*vec2(fb(u,5.),fb(u+.4,5.)); vec2 a=split(w,5.)
 void main(){ vec2 u=v*.5+.5; float e=1./${GRAIN}.; if(uStage<.5){ float h=land(u); vec2 g=vec2(land(u+vec2(e,0)),land(u+vec2(0,e)))-h; o=vec4(h,clamp(g/e/18.+.5,0.,1.),fb(u+.17,5.)); } else { float gx=rock(u+vec2(e,0)), gy=rock(u+vec2(0,e)), h=rock(u); o=vec4(h*.75+.12,clamp((vec2(gx,gy)-h)/e/44.+.5,0.,1.),crack); } }`;
 const LAND_FS = COMMON + LIGHT + `
 in vec3 vp, vn_, vw; in float vh; out vec4 o; uniform vec4 uCut[8]; uniform int uNCut; uniform float uBase; uniform sampler2D uGrain, uRock;${MAT.GLSL}
+/* a photograph laid over a whole hillside shows its repeats, so each patch of hill takes a different piece of it, and the patches melt into one another */
+vec2 pcA, pcB; float pcS;
+vec4 far4(vec2 p,vec2 dx,vec2 dy){ vec4 a=pcS<.99?textureGrad(uRock,p+pcA,dx,dy):vec4(0), b=pcS>.01?textureGrad(uRock,p+pcB,dx,dy):a; return pcS>.99?b:mix(a,b,pcS); }
+vec3 farS(float l,vec2 p,vec2 dx,vec2 dy){ vec3 a=pcS<.99?shot(l,p+pcA,dx,dy):vec3(0), b=pcS>.01?shot(l,p+pcB,dx,dy):a; return pcS>.99?b:mix(a,b,pcS); }
 void main(){
   if(vh<-.6) discard; if(uBase>.5) for(int i=0;i<uNCut;i++) if(all(lessThan(abs(vw.xy-uCut[i].xy),uCut[i].zz))) discard;
   float d=length(vp), near=exp(-d/420.); vec2 w=vw.xy; vec3 n0=normalize(vn_); float h=vw.z;
@@ -142,14 +146,17 @@ void main(){
   float steep=1.-n1.z, rk=smoothstep(.17,.30,steep+(c.r-.45)*.16+(b.a-.5)*.24+(1.-n0.z)*.25), cav=1.;
   /* bare rock, laid on from the side and from above so that it never smears down a cliff */
   vec3 gx=dFdx(vw), gy=dFdy(vw), col=vec3(0); float shore=1.-smoothstep(1.6,4.2,h+(b.a-.5)*5.+(c.r-.5)*2.); float rs=max(rk,shore*smoothstep(.05,.13,1.-n0.z));
-  if(rs>.004){ vec3 q=vw; q.z+=(b.r-.5)*9.; vec3 m=pow(abs(n1),vec3(5.)); m.z*=.4; m/=m.x+m.y+m.z; vec3 G=vec3(0); float H=0., K=0.;
+  if(rs>.004){ vec3 q=vw; q.z+=(b.r-.5)*9.; vec3 m=pow(abs(n1),vec3(5.)); m.z*=.4; m/=m.x+m.y+m.z; vec3 G=vec3(0); float H=0., K=0.; { float l=texture(uGrain,vec2(w.x+w.y*.7,h*1.6+w.y*.4)/640.+.13).r*19.+b.r*2.5, i=floor(l); pcA=sin(vec2(3.1,7.3)*i)*1.7; pcB=sin(vec2(3.1,7.3)*(i+1.))*1.7; pcS=smoothstep(.25,.75,l-i); }
+    /* gullies running down between buttresses, and ledges where the grass has got a hold */
+    vec2 bl=m.xy/(m.x+m.y+1e-4); vec4 g1=texture(uGrain,vec2(w.y/520.+.2,h/1500.)), g2=texture(uGrain,vec2(w.x/520.+.6,h/1500.)), g3=texture(uGrain,vec2((w.x-w.y)/610.,h/104.+b.r*.35)); float gu=bl.x*g1.r+bl.y*g2.r, gul=smoothstep(.62,.30,gu+(b.r-.5)*.30), wall=smoothstep(.35,.9,1.-m.z)*low; G.y+=bl.x*wall*(g1.g-.5)*3.1; G.x+=bl.y*wall*(g2.g-.5)*3.1; G.z+=wall*(g3.b-.5)*1.3;
+    rs*=1.-wall*.88*smoothstep(.50,.66,g3.r+(c.r-.5)*.35+(e.r-.5)*.15*near+(gu-.5)*.35)*(1.-shore);
     m=max(m-.07,0.); m/=m.x+m.y+m.z; float far2=near>.06?1.:0., W=0.;
     for(int i=0;i<3;i++){ if(i==1&&far2<.5) continue; float L=i==0?46.:i==1?9.5:210., am=i==0?3.0:i==1?.62:13., wt=i==0?.36:i==1?.34*(.4+.6*near):.30; vec3 p=q/L, dx=gx/L, dy=gy/L; W+=wt; am*=44./L*(i==1?near:1.);
-      if(m.x>0.){ vec4 X=textureGrad(uRock,p.yz,dx.yz,dy.yz); H+=wt*m.x*X.r; K+=wt*m.x*X.a; G.yz+=am*m.x*(X.gb-.5); }
-      if(m.y>0.){ vec4 Y=textureGrad(uRock,p.xz+.4,dx.xz,dy.xz); H+=wt*m.y*Y.r; K+=wt*m.y*Y.a; G.xz+=am*m.y*(Y.gb-.5); }
+      if(m.x>0.){ vec4 X=i==1?textureGrad(uRock,p.yz,dx.yz,dy.yz):far4(p.yz,dx.yz,dy.yz); H+=wt*m.x*X.r; K+=wt*m.x*X.a; G.yz+=am*m.x*(X.gb-.5); }
+      if(m.y>0.){ vec4 Y=i==1?textureGrad(uRock,p.xz+.4,dx.xz,dy.xz):far4(p.xz+.4,dx.xz,dy.xz); H+=wt*m.y*Y.r; K+=wt*m.y*Y.a; G.xz+=am*m.y*(Y.gb-.5); }
       if(m.z>0.){ vec4 Z=textureGrad(uRock,p.xy+.7,dx.xy,dy.xy); H+=wt*m.z*Z.r; K+=wt*m.z*Z.a; G.xy+=am*m.z*(Z.gb-.5); } }
-    H/=W; K/=W; vec3 ph=vec3(1.); if(uMats>.5){ ph=vec3(0.); for(int i=0;i<2;i++){ bool fr=near<.10; float L=i==0?(fr?83.:19.):(fr?31.:4.3), wt=i==0?(fr?.4+.4*c.r:.55):(fr?.6-.4*c.r:.45); vec3 p=vw/L+(i==1&&fr?vec3(.37,.61,.13):vec3(0.)), dx=gx/L, dy=gy/L; vec3 t=vec3(0.); if(m.x>0.) t+=m.x*shot(6.,p.yz,dx.yz,dy.yz); if(m.y>0.) t+=m.y*shot(6.,p.xz+.4,dx.xz,dy.xz); if(m.z>0.) t+=m.z*shot(6.,p.xy+.7,dx.xy,dy.xy); ph+=wt*t; } ph=grey(ph,.35)*1.05; } G-=n1*dot(G,n1); vec3 nr=normalize(n1-G*1.15); n=normalize(mix(n,nr,rs)); cav=mix(1.,(.30+.70*K)*(.45+1.1*H),rs);
-    float bed=.5+.5*sin(q.z*.55+(w.x*.021+w.y*.013)+b.r*5.); vec3 r0=mix(vec3(.052,.053,.058),vec3(.150,.140,.124),clamp(H*1.1+bed*.35-.25,0.,1.)); r0=mix(r0,vec3(.150,.135,.075),smoothstep(.56,.72,e.a)*smoothstep(.5,.65,c.a)*.55*near); col=r0*ph; }
+    H/=W; K/=W; vec3 ph=vec3(1.); if(uMats>.5){ ph=vec3(0.); for(int i=0;i<2;i++){ bool fr=near<.10; float L=i==0?(fr?150.:19.):(fr?43.:4.3), wt=i==0?(fr?.4+.4*c.r:.55):(fr?.6-.4*c.r:.45); vec3 p=vw/L+(i==1&&fr?vec3(.37,.61,.13):vec3(0.)), dx=gx/L, dy=gy/L; vec3 t=vec3(0.); float ly=fr&&i==0?11.:6.; if(fr){ if(m.x>0.) t+=m.x*farS(ly,p.yz,dx.yz,dy.yz); if(m.y>0.) t+=m.y*farS(ly,p.xz+.4,dx.xz,dy.xz); if(m.z>0.) t+=m.z*farS(ly,p.xy+.7,dx.xy,dy.xy); } else { if(m.x>0.) t+=m.x*shot(6.,p.yz,dx.yz,dy.yz); if(m.y>0.) t+=m.y*shot(6.,p.xz+.4,dx.xz,dy.xz); if(m.z>0.) t+=m.z*shot(6.,p.xy+.7,dx.xy,dy.xy); } ph+=wt*t; } ph=grey(ph,.35)*1.05; } G-=n1*dot(G,n1); vec3 nr=normalize(n1-G*1.15); n=normalize(mix(n,nr,rs)); cav=mix(1.,(.30+.70*K)*(.45+1.1*H),rs);
+    float bed=.5+.5*sin(q.z*.55+(w.x*.021+w.y*.013)+b.r*5.); vec3 r0=mix(vec3(.052,.053,.058),vec3(.150,.140,.124),clamp(H*1.1+bed*.35-.25,0.,1.)); r0=mix(r0,vec3(.150,.135,.075),smoothstep(.56,.72,e.a)*smoothstep(.5,.65,c.a)*.55*near); col=r0*ph*mix(1.30,.56,gul*wall); }
   vec3 grass=mix(vec3(.040,.045,.022),vec3(.105,.088,.044),smoothstep(.35,.65,c.a)), heath=mix(vec3(.040,.030,.024),vec3(.062,.040,.034),e.a); grass=mix(grass,heath,smoothstep(.46,.60,b.a+(c.r-.5)*.2)); grass*=.55+.9*mix(.5,e.r,.35+.65*near); if(uMats>.5){ grass*=mix(vec3(1.),grey(shot(8.,w/13.,gx.xy/13.,gy.xy/13.)*.5+shot(8.,w.yx/3.7,gx.yx/3.7,gy.yx/3.7)*.5,.5),.9); }
   vec3 shingle=mix(vec3(.070,.067,.062),vec3(.165,.155,.138),mix(.5,e.r,near))*(.7+.6*c.a); if(uMats>.5) shingle*=grey(shot(9.,w/2.6,gx.xy/2.6,gy.xy/2.6),.6); vec3 soil=mix(grass,shingle,shore); col=mix(soil,col*cav,rs);
   /* where the tide has been: black weed, then a pale band, then the splash line */

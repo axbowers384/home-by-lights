@@ -226,7 +226,7 @@ const makeClose = kind => { const sit = kind.startsWith('sit_'), k = sit ? kind.
 function hire() {
   if (maker !== undefined) return maker; maker = null;
   try {
-    const src = ['world', 'models', 'props', 'figures', 'people'].map(f => JSON.stringify(new URL(f + '.js', HERE).href)).join(), url = URL.createObjectURL(new Blob([`self.window=self;importScripts(${src});const ready=self.Figures.load(${JSON.stringify(HERE)}).catch(e=>console.warn('The plainer people will do:',e.message));onmessage=async e=>{await ready;const q=self.Props.makeClose(e.data).map(p=>({...p,data:p.data.slice()}));for(const p of q)p.weld=self.Props.weld(p.data);postMessage([e.data,q],q.flatMap(p=>[p.data.buffer,p.weld[0].buffer,p.weld[1].buffer]));};`], { type: 'text/javascript' }));
+    const src = ['world', 'models', 'props', 'figures', 'people', 'beasts'].map(f => JSON.stringify(new URL(f + '.js', HERE).href)).join(), url = URL.createObjectURL(new Blob([`self.window=self;importScripts(${src});const ready=self.Figures.load(${JSON.stringify(HERE)}).catch(e=>console.warn('The plainer people will do:',e.message));onmessage=async e=>{await ready;const q=self.Props.makeClose(e.data).map(p=>({...p,data:p.data.slice()}));for(const p of q)p.weld=self.Props.weld(p.data);postMessage([e.data,q],q.flatMap(p=>[p.data.buffer,p.weld[0].buffer,p.weld[1].buffer]));};`], { type: 'text/javascript' }));
     maker = new Worker(url); maker.onmessage = e => close.set(e.data[0], e.data[1]); maker.onerror = e => { e.preventDefault(); maker = null; };
   } catch (e) { maker = null; } return maker;
 }
