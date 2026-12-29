@@ -157,7 +157,7 @@ function update(o) {
   for (const p of people) if (p.seat) p.seat.want = p.want.boat ? seatAt2(p) : p.job.landed || p.at.boat || p.w && p.w.zone !== 'land' ? p.seat.at : p.seat.home || (p.seat.home = luggage(p.job.land[p.i]));
   if (!at || o.calm) return settle(); if (!o.open) since = t;
   if (t > since + 0.4) { for (const p of people) passenger(p, dt); for (const h of hands) hand(h, dt); }
-  for (const e of things) e.live += ((e.by ? 0 : 1) - e.live) * min(1, dt * 3); for (const w of walkers) { w.move(dt); aside(w, dt); w.sag += (dip(w.feet()) - w.sag) * min(1, dt * 13); }
+  for (const e of things) e.live += ((e.by ? 0 : 1) - e.live) * min(1, dt * 3); for (const w of walkers) { const foot = Math.floor(w.ph * 2); w.move(dt); if (Math.floor(w.ph * 2) !== foot && w.v > 0.25) window.Sound.step(w.w ? 0.8 : clamp(0.75 - Math.hypot(w.x, w.y) / 14, 0.2, 0.7), w.x / 6); aside(w, dt); w.sag += (dip(w.feet()) - w.sag) * min(1, dt * 13); }
   for (const h of hands) if (h.load) carry(h);
 }
 const luggage = p => ({ land: [0.98, p.land[1] - 0.08], ang: -PI / 2, fills: p.fills }), seatAt2 = p => p.seat.for === p.want ? p.seat.spot : (p.seat.for = p.want, p.seat.spot = seatAt(p.want));
