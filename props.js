@@ -114,6 +114,8 @@ const CAST = {
   augusta: () => person({ coat: C.plum, skirt: C.plum, hat: 'bonnet', hatCol: C.black, hair: C.white, bun: 1, tall: .97 }),
   /* the keeper's daughter, in the story */
   ruth: () => person({ face: 3.6, coat: C.navy, hat: 'wool', hatCol: C.ochre, hair: C.black, skin: 2, tall: 1.0, scarf: C.cream, left: 'hold', right: 'hold' }),
+  /* somebody who's up to her neck in the sea */
+  swimmer: () => person({ face: 7.2, coat: C.navy, hat: 'wool', hatCol: C.red, hair: C.white, skin: 1, tall: .92 }),
   /* the young priest, with his notebook, and Nan Tulloch in her green shawl */
   daniel: () => person({ face: 1.3, coat: C.grey, legs: C.black, hair: C.brown, skin: 3, tall: 1.03, scarf: C.black, left: 'hold', right: 'hold', extra: k => { box(k, 0, .30, 1.08, .065, .09, .012, C.black, 16); box(k, 0, .30, 1.094, .058, .082, .002, C.cream, 16); } }),
   nan: () => person({ face: 6.4, coat: C.brown, skirt: C.navy, hair: C.white, bun: 1, skin: 1, tall: .9, scarf: C.green, left: 'hold', right: 'hold' }),
