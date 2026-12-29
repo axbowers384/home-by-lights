@@ -12,7 +12,7 @@ const COMMON = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow; precision mediump sampler3D;
 #define PI 3.14159265
 #define TAU 6.2831853
-uniform vec3 uF, uR, uU, uCam, uMoon, uSun; uniform vec2 uTan, uRes; uniform float uTime, uVis, uDusk, uDay, uLit, uAur, uFrost, uSunny, uVeil; uniform vec3 uKC;   /* by day the sun stands in for the moon: uMoon is where it is and uKC how much stronger, and what colour. uSunny: 1 with the sun well up */
+uniform vec3 uF, uR, uU, uCam, uMoon, uSun; uniform vec2 uTan, uRes; uniform float uTime, uVis, uDusk, uDay, uLit, uAur, uFrost, uSunny, uVeil; uniform vec4 uWall; uniform vec3 uKC;   /* by day the sun stands in for the moon: uMoon is where it is and uKC how much stronger, and what colour. uSunny: 1 with the sun well up */
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float sq(float x){ return x*x; }
 float web(vec2 p){ vec2 i=floor(p), f=fract(p); float a=9., b=9.; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ vec2 g=vec2(x,y); float d=length(g+vec2(h21(i+g),h21(i+g+57.3))-f); if(d<a){ b=a; a=d; } else b=min(b,d); } return b-a; }   /* how far from the line between two bubbles */
@@ -27,8 +27,28 @@ vec3 aurora(vec3 d){
     c+=mix(vec3(.10,.80,.36),vec3(.44,.16,.60),smoothstep(.2,1.7,h))*prof*ray*env/(1.+k*.8); }
   return c*uAur*.062;
 }
+/* a squall coming: a shelf of black cloud with a curtain of rain hanging under it, drawn where it really is. uWall: which way it is, how many metres off its front edge is, and how deep it is from front to back (0 for none).
+   The base of the cloud is a flat roof 340 m up, so the edge starts low, arches, climbs the sky and goes over your head, and later the back of it lets the light in again low down */
+vec3 squall(vec3 c, vec3 d){
+  if(uWall.w<1.) return c; const float H=340.; float z=max(d.z,0.)+.004, far_=min(H/z,60000.), x=dot(d.xy,uWall.xy), side=dot(d.xy,vec2(uWall.y,-uWall.x)), px=x*far_, l=side*far_;
+  float blur=1.-smoothstep(3000.,16000.,far_), hum=(420.+.30*max(uWall.z,0.))*(vn(vec2(l*.00085+3.,uTime*.02))-.5)+(170.*(vn(vec2(l*.0031,uTime*.05+7.))-.5)+90.*(fb3(vec2(l,px)*.011+uTime*.04)-.5))*blur, D=uWall.z+hum, B=uWall.z+uWall.w+hum*1.6;
+  /* above the shelf the rest of the storm stands up behind it: heaped, murky, catching a little light along the top */
+  if(uWall.z>1.&&x>.03){ float r=(uWall.z+500.)/x, h=d.z*r, L=side*r; vec2 e=vec2(L,h)*.0011; float g=fb(e*.8+vec2(3.,uTime*.004)), g2=fb(e*3.1+g*2.6+9.), top=430.+1500.*smoothstep(.22,.78,vn(vec2(L*.00042+5.,1.))*.6+g*.4)+420.*(g2-.5);
+    float m=smoothstep(-40.,330.,top-h)*smoothstep(0.,500.,uWall.z), up=clamp((h-300.)/max(top-300.,1.),0.,1.), lump=smoothstep(.25,.75,g2);
+    vec3 t=mix(vec3(.100,.122,.145),vec3(.36,.39,.42),up*up*(.45+.55*lump))*(.80+.36*lump); t+=uKC*uLit*uSunny*.16*up*up*lump*(1.-uVeil); c=mix(c,t*mix(uDay*.55,1.,uSunny)+t*vec3(.022,.030,.040)*(.5+.9*uLit)*(1.-mix(uDay*.55,1.,uSunny)),m*.95*smoothstep(-.02,.004,d.z+.006)); }
+  float roof=smoothstep(0.,70.+.03*far_,px-D)*(1.-smoothstep(-500.,300.,px-B));
+  float a=(uWall.z+hum*.5)/(abs(x)<1e-3?1e-3:x), b=B/(abs(x)<1e-3?1e-3:x), wet=1.-exp(-max(min(max(a,b),far_)-max(min(a,b),0.),0.)/950.);
+  float in_=smoothstep(300.,-900.,uWall.z), lvl=mix(uDay*.55,1.,uSunny);
+  vec2 q=vec2(px-uWall.z,l)*.0016; float w=fb(q*vec2(1.3,.55)), n=fb(q*2.9+w*2.2+uTime*.012), back=max(px-D,0.);
+  /* the lip in front is smooth and layered, like a stack of plates; behind it the underside is torn and nearly black */
+  float lip=exp(-back/260.), plate=.5+.5*sin(back*.045+hum*.02+n*2.); vec3 under=vec3(.066,.083,.100)*(.45+1.1*mix(.5,n*.6+w*.5,blur))+vec3(.105,.118,.128)*lip*(.55+.45*plate*blur);
+  under=mix(under,vec3(.215,.235,.255)*(.55+.9*mix(.5,n*.55+w*.45,blur)),in_*.75);
+  float az=atan(side,x), veins=vn(vec2(az*34.+d.z*9.,uTime*.05))*.6+vn(vec2(az*95.+d.z*22.,uTime*.11+4.))*.4;
+  vec3 fall=mix(vec3(.108,.130,.150),vec3(.265,.285,.303),in_)*(.80+.40*veins*(1.-in_*.7))*(1.-.30*smoothstep(.0,.16,d.z)*(1.-in_));
+  vec3 day_=mix(under,fall,wet*mix(.82,.55,smoothstep(.05,.5,d.z)))*lvl, night=mix(under,fall,wet*.6)*vec3(.028,.036,.044)*(.5+.9*uLit);
+  return mix(c,day_+night*(1.-lvl),max(roof*.985,wet)*smoothstep(-.02,.004,d.z+.006)); }
 /* the air itself: moonlight, the last of dusk, haze, aurora. No clouds, no stars */
-vec3 skyAt(vec3 d){
+vec3 clearSky(vec3 d){
   float u=max(d.z,0.), m=max(dot(d,uMoon),0.);
   vec3 c=mix(vec3(.0150,.0290,.0450),vec3(.0022,.0056,.0160),1.-exp(-u*3.4))*(.46+.54*uLit);
   float sw=max(dot(normalize(d.xy+1e-5),normalize(uSun.xy+1e-5)),0.);
@@ -43,7 +63,8 @@ vec3 skyAt(vec3 d){
   c*=1.-.50*uVeil*(1.-uDay)*exp(-u*6.);   /* by night there's no bright rim under a whole sheet of cloud */
   float haze=clamp(1.25-uVis,0.,1.);
   return mix(c,vec3(.036,.049,.060)*(.36+.64*uLit)*(1.+2.6*uLit*pow(m,7.))+uDay*vec3(.17,.19,.215)+uSunny*mix(vec3(.40,.44,.47)+vec3(.16,.11,.05)*pow(sw,3.),vec3(.315,.335,.355),uVeil),haze*exp(-u*mix(3.2,1.2,haze))*mix(.80,.97,haze));
-}`;
+}
+vec3 skyAt(vec3 d){ return squall(clearSky(d),d); }`;
 
 /* ---------- clouds: a sheet of broken cloud, brighter where there's less of it between you and the moon ---------- */
 const CLOUDS = window.Vault.LOOK + `
@@ -75,7 +96,7 @@ in vec2 v; out vec4 o; uniform vec3 uGP, uGC, uPole; uniform float uDome;
 void main(){
   vec3 d; if(uDome>.5){ float r=dot(v,v); if(r>1.){ o=vec4(skyAt(normalize(vec3(v,.001))),1.); return; } d=vec3(v*2.,1.-r)/(1.+r); } else d=normalize(uF+uR*v.x*uTan.x+uU*v.y*uTan.y);
   if(d.z<-.02){ o=vec4(skyAt(normalize(vec3(d.xy,.002)))*.7,1.); return; }
-  vec3 c=skyAt(d); vec4 cl=clouds(d);
+  vec3 c=clearSky(d); vec4 cl=clouds(d);
   if(uDome<.5){
     if(uLit<.7&&uDay<.6){ float g=dot(d,uGP), l=dot(d,uGC), w=dot(d,cross(uGP,uGC)); vec2 q=vec2(l,w)*(3.4+3.1*g);
       float n=fb(q*1.7+3.), n2=fb(q*5.1+8.), n3=fb(q*19.+2.), rift=smoothstep(.43,.62,fb(q*vec2(2.6,2.6)+vec2(11.,4.))*.75+n2*.25)*exp(-g*g*170.), band=exp(-g*g*26.)*(.42+.30*l)+exp(-g*g*150.)*.45;
@@ -100,7 +121,7 @@ void main(){
     /* a ring of light in thin haze */
     float ring=acos(clamp(cm,-1.,1.))/D22; c+=uLit*uKC*vec3(.45,.42,.38)*.012*exp(-sq((ring-1.)*(ring<1.?26.:9.)))*clamp(1.4-uVis,0.,.7)*(1.-uVeil);
   } else c=mix(c,cl.rgb,cl.a);
-  o=vec4(c,1.);
+  o=vec4(squall(c,d),1.);
 }`.replace('D22', '.3840');
 
 const STAR_VS = COMMON + CLOUDS + `
@@ -109,7 +130,7 @@ void main(){
   vec3 d=uEq*s.xyz; float z=dot(d,uF); gl_Position=vec4(9,9,9,1); gl_PointSize=1.; vc=vec3(0); if(z<=0.||d.z<=0.) return;
   float mag=mod(s.w,100.)-3., bv=floor(s.w/100.)/10.-.5, ext=clamp(1.-exp(-(d.z-.004)*12.),0.,1.);
   float b=pow(2.512,-(mag-1.))*ext*mix(.10,1.,clamp(uVis*1.4-.4,0.,1.)); b*=1.+.42*(1.-d.z)*sin(uTime*(5.+3.*fract(s.x*91.))+s.y*400.)*(1.-ext*.4);
-  b*=(1.-.8*uLit*pow(max(dot(d,uMoon),0.),6.))*pow(clamp(1.-1.05*clouds(d).a,0.,1.),1.4)*(1.-.5*uDusk)*pow(1.-uDay,3.)*(1.-uVeil);
+  b*=1.-clamp(squall(vec3(0),d).r*1e4,0.,1.); b*=(1.-.8*uLit*pow(max(dot(d,uMoon),0.),6.))*pow(clamp(1.-1.05*clouds(d).a,0.,1.),1.4)*(1.-.5*uDusk)*pow(1.-uDay,3.)*(1.-uVeil);
   vec3 col=mix(vec3(.62,.77,1.),vec3(1.,.94,.84),clamp(bv*1.4,0.,1.)); col=mix(col,vec3(1.,.62,.32),clamp((bv-.8)*1.1,0.,1.));
   float a=pow(clamp(b,0.,12.),.72); vc=col*a*(.66+1.25*(1.-uLit)); float w=1.5+.75*clamp(a,0.,2.2); vc*=1.9/w; gl_PointSize=uPx*w*1.9; gl_Position=vec4(vec2(dot(d,uR),dot(d,uU))/z/uTan,.9999,1.);
 }`;
@@ -650,7 +671,7 @@ function create(canvas, sky, water) {
   }
 
   function render(s) {
-    s = { ...s }; frame++; allNow = !!s.all; room = 1; const N = sky.nights[s.night], w = canvas.width, h = canvas.height, asp = w / h, tv = Math.tan(s.fov * D2R / 2) / Math.sqrt(asp), th = tv * asp, t = s.t, seaK = SEA * (s.sea || 1), EQ = eqMatrix(s.hours, N), sun = sunDir(s.hours, N), high = Math.asin(sun[2]) / D2R, sunKey = high > -0.6, moon = sunKey ? sun : moonDir(s.hours, N), lit = (sunKey ? sunLight(sun) : moonLight(s.hours, N) * (1 - daylight(sun))) * (1 - (s.dull || 0)), sunny = sunUp(sun), key = sunKey ? sunColour(sun) : [1, 1, 1], dusk = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 18.5) / 9)), day = daylight(sun), px = Math.pow(h / 460, 0.8);
+    s = { ...s }; if (s.wall) s.dull = s.wall.dull; frame++; allNow = !!s.all; room = 1; const N = sky.nights[s.night], w = canvas.width, h = canvas.height, asp = w / h, tv = Math.tan(s.fov * D2R / 2) / Math.sqrt(asp), th = tv * asp, t = s.t, seaK = SEA * (s.sea || 1), EQ = eqMatrix(s.hours, N), sun = sunDir(s.hours, N), high = Math.asin(sun[2]) / D2R, sunKey = high > -0.6, moon = sunKey ? sun : moonDir(s.hours, N), lit = (sunKey ? sunLight(sun) : moonLight(s.hours, N) * (1 - daylight(sun))) * (1 - (s.dull || 0)), sunny = sunUp(sun), key = sunKey ? sunColour(sun) : [1, 1, 1], dusk = Math.max(0, Math.min(1, (Math.asin(sun[2]) / D2R + 18.5) / 9)), day = daylight(sun), px = Math.pow(h / 460, 0.8);
     targets(w, h, s.ms || 4); if (planetsFor !== s.night) { planetsFor = s.night; gl.bindBuffer(gl.ARRAY_BUFFER, stars.b[0]); gl.bufferSubData(gl.ARRAY_BUFFER, (nStars - 3) * 16, new Float32Array(N.planets.flatMap(([ra, dec, mag], i) => star4(ra, dec, mag, [0.8, 0.6, 1.5][i])))); }
     shadeStep(moon, s.all ? NY : 26);
     /* the boat rides the big waves */
@@ -681,7 +702,7 @@ function create(canvas, sky, water) {
     if (!shot && Math.random() < s.dt / 55 && s.vis > 0.7) { shot = { o: unit(217 + (Math.random() - 0.5) * 150, 75 - Math.random() * 60), r: unit(217, 75), t: 0, l: 0.5 + Math.random() * 0.5 }; }
     if (shot) { shot.t += s.dt / shot.l; for (let i = 0; i < 16; i++) { const f = shot.t * 0.32 - i * 0.0085; if (f < 0) break; const d = mul(EQ, shot.o.map((a, j) => a + (a - shot.r[j]) * f)); if (d[2] > 0) lamp(d.map(k => k * 50000), 9 * zoom, [.8, .92, 1], 1.5 * (1 - i / 16) * Math.sin(Math.min(1, shot.t) * Math.PI), 30); } if (shot.t > 1) shot = null; }
 
-    const wd = [0.0026, 0.0028], over = s.over === undefined ? t : s.over, cover = s.cover === undefined ? 0.5 : s.cover, all = { uMats: mats.ready, uSkins: mats.skins, uLit3: mats.lit, uF: Fw, uR: Rt, uU: Up, uTan: [th, tv], uRes: [w, h], uTime: t % 3600, uVis: s.vis, uDusk: dusk, uDay: day, uSunny: sunny, uKC: sunKey ? key.map(v => v + ((key[0] + key[1] + key[2]) / 3 - v) * veil * 0.85) : key, uLit: sunKey ? lit * (1 - 0.72 * veil * veil) : lit, uAur: s.aurora || 0, uFrost: s.frost || 0, uMoon: moon, uSun: sun, uCam: cam, uVeil: veil, uCloud: [cover, Math.max(0, Math.min(1, (0.80 - cover) / 0.7)), wd[0] * (over % 90000) + 3.1, wd[1] * (over % 90000) + 1.7], uGP: mul(EQ, unit(192.86, 27.13)), uGC: mul(EQ, unit(266.4, -28.94)), uPole: mul(EQ, [0, 0, 1]), uBP: bp, uBA: ba, uBC: bc, uGlow: glow, uOn: on, uHue: hue, uPx: px, uFlip: 1, uDome: 0, uHours: s.hours, uL: I4, uLan: lan, uSpP: s.spot ? [...aboard(s.spot.at), 2.6] : [0, 0, 0, 0], uSpD: [Math.sin(spA) * 0.9997, Math.cos(spA) * 0.9997, -0.022], uIn: s.house ? 1 : 0, uLampP: s.house ? [0, -1.82, 2.74] : [0.05, -1.55, 1.12], uDial: s.dial || [0, 0, 0] };
+    const wd = [0.0026, 0.0028], over = s.over === undefined ? t : s.over, cover = s.cover === undefined ? 0.5 : s.cover, all = { uMats: mats.ready, uSkins: mats.skins, uLit3: mats.lit, uF: Fw, uR: Rt, uU: Up, uTan: [th, tv], uRes: [w, h], uTime: t % 3600, uVis: s.vis, uDusk: dusk, uDay: day, uSunny: sunny, uKC: sunKey ? key.map(v => v + ((key[0] + key[1] + key[2]) / 3 - v) * veil * 0.85) : key, uLit: sunKey ? lit * (1 - 0.72 * veil * veil) : lit, uAur: s.aurora || 0, uFrost: s.frost || 0, uMoon: moon, uSun: sun, uCam: cam, uVeil: veil, uWall: s.wall ? [Math.sin(s.wall.from * D2R), Math.cos(s.wall.from * D2R), s.wall.d, s.wall.deep] : [0, 1, 0, 0], uCloud: [cover, Math.max(0, Math.min(1, (0.80 - cover) / 0.7)), wd[0] * (over % 90000) + 3.1, wd[1] * (over % 90000) + 1.7], uGP: mul(EQ, unit(192.86, 27.13)), uGC: mul(EQ, unit(266.4, -28.94)), uPole: mul(EQ, [0, 0, 1]), uBP: bp, uBA: ba, uBC: bc, uGlow: glow, uOn: on, uHue: hue, uPx: px, uFlip: 1, uDome: 0, uHours: s.hours, uL: I4, uLan: lan, uSpP: s.spot ? [...aboard(s.spot.at), 2.6] : [0, 0, 0, 0], uSpD: [Math.sin(spA) * 0.9997, Math.cos(spA) * 0.9997, -0.022], uIn: s.house ? 1 : 0, uLampP: s.house ? [0, -1.82, 2.74] : [0.05, -1.55, 1.12], uDial: s.dial || [0, 0, 0] };
     const windy = [0.0060 * (over % 90000), 0.0052 * (over % 90000)]; vault.step({ to: moon, full: Math.max(0, Math.min(1, (0.74 - cover) / 0.62)), drift: windy, all: s.all }); Object.assign(all, vault.look(windy));
     /* when a cloud goes in front of the sun or moon, its light on everything below fades, and comes back when the cloud has gone by */
     const bright = all.uLit, hid = vault.hide() * (1 - veil) * Math.min(1, Math.max(0.05, s.vis * 1.35 - 0.3)); dimmed = dimmed === null || s.all ? hid : dimmed + (hid - dimmed) * Math.min(1, s.dt * 0.7); all.uLit = bright * (1 - 0.80 * dimmed) * (sunKey ? Math.min(1, 0.35 + 0.65 * s.vis) : 1 - 0.93 * veil * veil);
