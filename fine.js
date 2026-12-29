@@ -293,7 +293,7 @@ void main(){
     float a=u.x*38.+u.y*56., h=abs(sin(a*1.5708)), y=.5+.5*sin((u.x*2.1-u.y*1.3)*900.), fw=length(ux)+length(uy), k1=smoothstep(.022,.006,fw), k2=smoothstep(.0024,.0008,fw); col*=mix(.80,.34+.72*sqrt(h),k1)*(1.-.22*y*k2)*(.82+.36*vn(u*vec2(9.,30.))); n=bumpN(n,.0042*sqrt(h)*k1+.0003*y*k2,near); sp=.05; gl=7.; }
   else if(m==7){ float s=sin((u.x*150.+u.y*90.)); col*=.72+.4*s*near; sp=.03; }
   else if(m==9){ int i=int(vc.r+.5); float ring=.65+.35*sin(vl.z*46.); em=uHue[i]*uOn[i]*(9.*ring+4.)+env(reflect(-v,n),2.)*.35; col=vec3(.02); }
-  else if(m==10){ em=vc*1.25; col=vec3(0); }
+  else if(m==10){ em=vc*1.25*(1.-.72*uSunny); col=vec3(0); }
   else if(m==11){ col*=.6+.9*vn(vl.xy*3.+vl.z*2.); n=normalize(n+.8*vec3(vn(vl.xy*5.)-.5,vn(vl.yz*5.)-.5,vn(vl.zx*5.)-.5)); col=mix(col,vec3(.7,.76,.82),.55*uFrost*smoothstep(.3,.8,n.z)); sp=0.; }
   else if(m==16&&pic){ /* wool cloth: a photographed weave, and the creases of a real piece of cloth pushed together (tools/people/crease.py), laid on from the front, the side and above */
     vec3 on=normalize(transpose(mat3(uL))*(transpose(uRot)*n0)), w=abs(on); w*=w; w*=w; w/=w.x+w.y+w.z; vec3 own=vc/max(vc.r+vc.g+vc.b,1e-4), q=vo/.62+own*vec3(37.,53.,41.), gx=dFdx(vo)/.62, gy=dFdy(vo)/.62, t=vec3(0); float d=0., a=.34+.75*smoothstep(.30,.68,fb3(vo.xz*4.+vo.y*3.+own.rg*20.)); q.xy+=step(0.,on.yx)*.37;
