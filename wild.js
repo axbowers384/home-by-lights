@@ -46,16 +46,16 @@ KINDS.wowl = () => [part('body', k => {
 }, [0, 0, .29])];
 /* whales, dolphins and porpoises. The body is a curved spine with rings round it; the fins are thin blades with a swept front edge and a hollowed back one, and the skin is wet (material 35).
    R: rings from tail to nose, [how far along (-.5 to .5), half-width, height above the spine, depth below it], as shares of the girth. arch: how far the back is bent, as in a leap. paint(y, up): the colour, up from -1 underneath to 1 on top */
-const swimmer = ({ L, g, R, arch, fin, finAt, fluke, flip, eye, paint }) => () => [part('body', k => {
-  const spine = y => -arch * L * (y / L + .05) ** 2, S = R.map(([y, w, a, b]) => [y * L, w * g, a * g, b * g]), at = f => { const x = f * (S.length - 1), i = Math.min(S.length - 2, Math.floor(x)), t = x - i, q = j => S[clamp(j, 0, S.length - 1)]; return S[0].map((_, c) => { const [a, b, d, e] = [q(i - 1)[c], q(i)[c], q(i + 1)[c], q(i + 2)[c]]; return b + .5 * t * (d - a + t * (2 * a - 5 * b + 4 * d - e + t * (3 * (b - d) + e - a))); }); }, dark = paint(-.1, 1);
+const swimmer = ({ L, g, R, arch, fin, finAt, fluke, flip, eye, paint, rake = 1.05, under, back }) => () => [part('body', k => {
+  const spine = y => -arch * L * (y / L + .05) ** 2, S = R.map(([y, w, a, b]) => [y * L, w * g, a * g, b * g]), at = f => { const x = f * (S.length - 1), i = Math.min(S.length - 2, Math.floor(x)), t = x - i, q = j => S[clamp(j, 0, S.length - 1)]; return S[0].map((_, c) => { const [a, b, d, e] = [q(i - 1)[c], q(i)[c], q(i + 1)[c], q(i + 2)[c]]; return b + .5 * t * (d - a + t * (2 * a - 5 * b + 4 * d - e + t * (3 * (b - d) + e - a))); }); }, dark = back || paint(-.1, 1);
   sheet(k, 92, 76, (u, v) => { const [y, w, a, b] = at(u), t = v * TAU, c = Math.cos(t); return [Math.max(.0015, w) * Math.sin(t), y, spine(y) + Math.max(.0015, c > 0 ? a : b) * c]; }, (u, v) => paint(at(u)[0] / L, Math.cos(v * TAU), Math.sin(v * TAU)), 35);
   const top = y => { let b = S[0]; for (let f = 0; f <= 1; f += .01) { const q = at(f); if (Math.abs(q[0] - y) < Math.abs(b[0] - y)) b = q; } return b; };
   /* a blade: root and tip, how long it is front to back at each point, and which way it leans */
   const blade = (P, reach, chord, sweep, thick, col) => sheet(k, 16, 20, (u, v) => { const w = v * TAU, q = .5 - .5 * Math.cos(w), c = chord * ((1 - u) ** .62 * (1 - .30 * Math.sin(u * Math.PI)) + .012), front = -sweep * u ** 1.35; return P(u * reach, front - c * q, Math.sin(w) * thick * (1 - .8 * u) * Math.sqrt(Math.max(0, 1 - q * .85))); }, col, 35);
-  { const y0 = finAt * L, z0 = spine(y0) + top(y0)[2] * .93; blade((r, y, t) => [t, y0 + y, z0 + r - arch * .2 * (y / L)], fin, fin * 1.25, fin * 1.05, fin * .085, dark); }
+  { const y0 = finAt * L, z0 = spine(y0) + top(y0)[2] * .93; blade((r, y, t) => [t, y0 + y, z0 + r - arch * .2 * (y / L)], fin, fin * 1.25 / Math.max(1, 1.05 / rake * .8), fin * rake, fin * .085, dark); }
   for (const s of [-1, 1]) {
     const yt = -.465 * L, zt = spine(yt); blade((r, y, t) => [s * r, yt + .035 * L + y, zt + t - .22 * r * r / fluke], fluke, fluke * .72, fluke * .62, fluke * .045, dark);
-    const yf = .215 * L, q = top(yf); blade((r, y, t) => [s * (q[1] * .74 + r * .78), yf + y, spine(yf) - q[3] * .50 - r * .60 + t], flip, flip * .46, flip * .72, flip * .055, paint(.2, -2));
+    const yf = .215 * L, q = top(yf); blade((r, y, t) => [s * (q[1] * .74 + r * .78), yf + y, spine(yf) - q[3] * .50 - r * .60 + t], flip, flip * .46, flip * .72, flip * .055, under ? (u, v) => Math.sin(v * TAU) < 0 ? under : paint(.2, -2) : paint(.2, -2));
     const e = top(eye[0] * L); egg(k, [s * e[1] * eye[1], eye[0] * L, spine(eye[0] * L) + e[2] * eye[2]], [g * .02, g * .05, g * .042], DARK, 24, 9, 7);
   }
 })];
@@ -172,5 +172,5 @@ function scene(G, o, onDeck, put, lamps) {
 KINDS.woar = () => [part('body', k => { for (const s of [-1, 1]) { k.rod([s * .25, .1, .55], [s * 2.05, .1, .02], .022, C.pale, 1, 7); k.box([s * 2.2, .1, -.03], [.20, .055, .010], C.pale, 1); } })];
 /* the ones made in close-up, fetched before they come into view */
 const soon = G => G.wild ? { owl: ['wowl'], otter: ['wotter'] }[G.wild.id] || [] : [];
-window.Wild = { fly, MEET, soon, start, watch, scene, count: () => Object.keys(book).length, get book() { return book; } };
+window.Wild = { fly, sheet, loft, swimmer, step, mix, MEET, soon, start, watch, scene, count: () => Object.keys(book).length, get book() { return book; } };
 })();
