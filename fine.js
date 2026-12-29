@@ -197,7 +197,7 @@ const SOLID_VS = COMMON + PROJ + `
 in vec3 p, n, c, t; uniform mat3 uRot; uniform vec3 uOrg; uniform float uFlip; uniform mat4 uL; out vec3 vp, vn_, vc, vt, vl, vo; out float vh;
 void main(){ vec3 l=(uL*vec4(p,1.)).xyz, q=uRot*l+uOrg; vl=l; vo=p; vn_=uRot*(mat3(uL)*n); vc=c; vt=t; float d=length(q.xy); vh=q.z+uCam.z-drop(d); vp=vec3(q.xy,vh-uCam.z); q.z=uFlip*vh-uCam.z; gl_Position=proj(q); }`;
 const SOLID_FS = COMMON + LIGHT + `
-in vec3 vp, vn_, vc, vt, vl, vo; uniform mat4 uL; in float vh; out vec4 o; uniform float uHours, uIn; uniform vec3 uLampP, uDial; uniform float uFlip, uOn[${LIGHTS.length}]; uniform vec3 uHue[${LIGHTS.length}], uLamp; uniform float uBoat; uniform sampler2D uEnv; uniform mat3 uRot; uniform vec4 uSide; uniform sampler2D uGrain, uRock;${window.Shade.GLSL}
+in vec3 vp, vn_, vc, vt, vl, vo; uniform mat4 uL; in float vh; out vec4 o; uniform float uHours, uIn; uniform vec3 uLampP, uDial; uniform float uFlip, uOn[${LIGHTS.length}]; uniform vec3 uHue[${LIGHTS.length}], uLamp; uniform float uBoat; uniform sampler2D uEnv; uniform mat3 uRot; uniform vec4 uSide; uniform sampler2D uGrain, uRock; uniform float uOwn; uniform vec2 uOwnN;${window.Shade.GLSL}
 ${window.Props.CARD_GLSL}${MAT.GLSL}${MAT.ROOM_GLSL}
 vec3 env(vec3 r,float l){ r.z=abs(r.z); return textureLod(uEnv,r.xy/(1.+r.z)*.5+.5,l).rgb; }
 /* tilt the surface by a height map h, in metres, without needing to know how it was laid on */
@@ -212,9 +212,9 @@ void main(){
   else if(m==0){ float s=fb3(vec2(u.x*1.7,u.y*.35))*.6+vn(u*7.)*.4*near; col*=.80+.34*s; col=mix(col,col*vec3(.62,.52,.40),smoothstep(.62,.80,fb3(vec2(u.x*2.3,u.y*.22)))*.45*(1.-uBoat)); sp=.16; gl=50.; }
   else if(m==1||m==8||m==27){ float w=m==1?.16:m==27?.40:.115, k=u.y/w, pl=floor(k), f=fract(k), ph=h21(vec2(pl+floor(vc.r*97.),3.+floor(u.x/2.7+h21(vec2(pl,9.))))), y=f*w, fw=length(fwidth(u))+1e-6, fine_=smoothstep(.0024,.0008,fw), mid=smoothstep(.0085,.0022,fw);
     if(pic){ /* the grain is a photograph, moved along for every board so that no two match. Weathered softwood out on the docks, varnish aboard */
-      bool raw=m==1; float L=raw?1.:0., Z=raw?1.25:.80, side=min(f,1.-f)*w, seam=1.-smoothstep(.0008,.0034+fw,side); vec2 q=(raw?u.yx:u)/Z+vec2(ph*7.3,fract(ph*13.7)*3.), gx=(raw?ux.yx:ux)/Z, gy=(raw?uy.yx:uy)/Z; vec3 t=shot(L,q,gx,gy);
-      if(raw) col=mix(col,vec3(dot(col,vec3(.36))),.55)*.86; col*=(.74+.50*ph)*mix(vec3(1.),grey(t,raw?.6:.85),raw?1.15:1.05); float r=lean(L,q,gx,gy,px,py,raw?1.25:.9,n);
-      float worn=smoothstep(.50,.78,fb3(u*vec2(1.7,6.)+ph*9.)); r=raw?.55+.45*r:mix(.30+.36*r,.80,worn*.7); col=mix(col,vec3(dot(col,vec3(.36)))*1.15,worn*(raw?.25:.35)); shine(r,sp,gl,lodr);
+      bool raw=m==1; float L=raw?1.:0., Z=raw?1.25:.66, side=min(f,1.-f)*w, seam=1.-smoothstep(.0008,.0034+fw,side); vec2 q=(raw?u.yx:u)/Z+vec2(ph*7.3,fract(ph*13.7)*3.), gx=(raw?ux.yx:ux)/Z, gy=(raw?uy.yx:uy)/Z; vec3 t=shot(L,q,gx,gy);
+      if(raw) col=mix(col,vec3(dot(col,vec3(.36))),.55)*.86; col*=(.74+.50*ph)*mix(vec3(1.),grey(t,raw?.6:.45),raw?1.15:.80); float r=lean(L,q,gx,gy,px,py,raw?1.25:.9,n);
+      float worn=smoothstep(.50,.78,fb3(u*vec2(1.7,6.)+ph*9.)); r=raw?.55+.45*r:mix(.20+.34*r,.62,worn*.6); col=mix(col,vec3(dot(col,vec3(.36)))*1.15,worn*(raw?.25:.16)); shine(r,sp,gl,lodr);
       col*=mix(1.,.12,seam*clamp(near*1.6,0.,1.)); n=bumpN(n,-.0024*(1.-smoothstep(.0,.0060,side))*mid,near);
       if(raw){ vec2 nq=vec2((fract(u.x/.42)-.5)*.42,(abs(f-.5)-.30)*w); float nr=length(nq); col=mix(col,vec3(.055,.038,.028),smoothstep(.0052,.0036,nr)*near); col*=1.-.45*smoothstep(.030,.004,length(nq*vec2(.35,1.)))*near; } }
     else {
@@ -251,6 +251,8 @@ void main(){
   else if(m==33){ /* a buoy: chalky old paint with rust run down it, weed and wet where the water laps, .2 up from its own zero */
     float a=atan(vo.y,vo.x), run=vn(vec2(a*11.,vo.z*.7))*vn(vec2(a*31.,vo.z*1.3)), h=vo.z-.2+(vn(vec2(a*9.,uTime*.55))-.5)*.10+(vn(vec2(a*26.,3.))-.5)*.05; col*=.74+.34*fb3(vec2(a*3.,vo.z*2.6)); col=mix(col,vec3(.10,.045,.02),smoothstep(.34,.62,run)*.45*near);
     float wd=1.-smoothstep(.03,.12,h), weed=1.-smoothstep(-.03,.05,h+(vn(vec2(a*40.,vo.z*9.))-.5)*.10); col*=mix(1.,.42,wd); col=mix(col,vec3(.016,.022,.010),weed*.85); sp=mix(.14,1.3,wd); gl=mix(26.,140.,wd); lodr=mix(4.,2.,wd); shy=.38; }
+  else if(m==4&&pic&&vc.r>vc.b*2.2&&vc.g>vc.b*1.6&&vc.r>.2){ /* brass: rubbed bright where hands go, brown in the hollows, finely scratched */
+    float t1=fb3(u*vec2(7.,5.)+3.), t2=fb3(vo.xy*31.+vo.z*23.), sc=vn(vo.xz*vec2(420.,900.)+vo.y*370.)*near, dull=smoothstep(.40,.72,t1*.6+t2*.4); metal=.96; col=mix(vec3(.62,.41,.17),vec3(.26,.15,.065),dull*.6)*(.96+.08*sc); shine(mix(.24,.50,dull)+.06*sc,sp,gl,lodr); }
   else if(m==4&&pic){ const float Z=.62; vec2 q=u/Z+vo.xy*.01; vec3 t=shot(5.,q,ux/Z,uy/Z); float r=lean(5.,q,ux/Z,uy/Z,px,py,.55,n), lum=dot(vc,vec3(.333)), old_=smoothstep(.45,.75,r); metal=mix(.95,.35,old_); col*=mix(vec3(1.),grey(t,.5),.55); col=mix(col,vec3(.085,.040,.018),old_*.55*step(lum,.2)); shine(lum>.2?r*.42:r*.85,sp,gl,lodr); }
   else if(m==4){ sp=.9; gl=60.; col*=.6+.7*vn(u*30.); }
   else if(m==5){ vec2 g=u; float fr=step(.07,g.x)*step(g.x,.93)*step(.05,g.y)*step(g.y,.95), bar=smoothstep(.018,.034,abs(g.x-.5))*smoothstep(.016,.030,abs(fract(g.y*2.)-.5)*.5+(.0)); bar=smoothstep(.018,.034,abs(g.x-.5))*smoothstep(.014,.026,abs(g.y-.5)); float cu=smoothstep(.30,.44,abs(g.x-.5)), room=.62+.5*vn(g*vec2(5.,4.)+vc.xy*9.)-.35*smoothstep(.55,1.,g.y)*vn(g*9.); em=vc*fr*bar*room*mix(1.,.55,cu)*1.05*(1.-.97*uSunny)*(1.-.4*uDay); if(uSunny>.01){ em+=uSunny*fr*bar*env(reflect(-v,n),2.)*.22; } col=vec3(.45)*(1.-fr*bar); }
@@ -286,11 +288,17 @@ void main(){
   else if(m==26){ float ch=smoothstep(.70,.78,vn(vo.xz*95.+vo.y*60.)); col=mix(col*(.92+.16*vn(vo.xz*30.)),vec3(.05,.045,.04),ch*.7); sp=1.1; gl=130.; lodr=2.; }
   else if(m==24){ sp=1.6; gl=260.; lodr=1.; }
   else if(m==18){ em=uLamp*7.; col=vec3(0); }
-  else if(m==17){ float tk=step(.90,fract(u.x*14.))*step(u.y,.42)+step(.965,fract(u.x*3.5+.02))*step(u.y,.62), nd=smoothstep(.012,.006,abs(u.x-uDial.x)); em=mix(vec3(1.,.60,.20)*(.75+.35*(1.-abs(u.x-.5)*1.4)),vec3(.05,.02,.0),min(tk,1.)*.8); em=mix(em,vec3(.75,.05,.02),nd)*uDial.y*1.15; col=vec3(.30,.24,.14); }
+  else if(m==17){ /* a printed glass scale lit from behind by two small bulbs: three bands of marks, station names too small to read, and a needle with its shadow */
+    float fx=fwidth(u.x)+1e-5, fy=fwidth(u.y)+1e-5, ink=0.; for(int i=0;i<3;i++){ float b=float(i), y0=.20+.25*b, k=i==0?28.:i==1?40.:22., x=u.x*k+b*.37, big=step(mod(floor(x),5.),.5), h=mix(.045,.095,big), in_=smoothstep(.04,.05,u.x)*smoothstep(.96,.95,u.x);
+        ink+=in_*(1.-smoothstep(.07,.07+fx*k*1.2,abs(fract(x)-.5)))*step(y0,u.y)*step(u.y,y0+h)*.85; ink+=in_*(1.-smoothstep(.006,.006+fy,abs(u.y-y0)))*.7;
+        vec2 w=vec2(u.x*k*2.6,(u.y-y0-.115)/.06); float word=step(.45,h21(vec2(floor(u.x*k/5.+b*.3),b+3.))); ink+=in_*word*step(0.,w.y)*step(w.y,1.)*step(.35,h21(floor(vec2(w.x*3.,w.y*4.))+b*7.))*step(fract(w.x*.33),.8)*.6; }
+    float bulb=.55*exp(-pow((u.x-.22)*3.4,2.)-pow((u.y-.95)*1.6,2.))+.55*exp(-pow((u.x-.78)*3.4,2.)-pow((u.y-.95)*1.6,2.))+.30, rim=smoothstep(0.,.05,u.x)*smoothstep(1.,.95,u.x)*smoothstep(0.,.10,u.y)*smoothstep(1.,.90,u.y);
+    vec3 paper=mix(vec3(1.,.56,.17),vec3(1.,.70,.32),bulb)*bulb*mix(.45,1.,rim); float nd=1.-smoothstep(.005,.005+fx,abs(u.x-uDial.x)), sh=1.-smoothstep(.004,.022,abs(u.x-uDial.x-.012));
+    col=vec3(.40,.33,.20)*mix(.35,1.,rim)*(1.-.85*min(ink,1.))*(1.-.4*sh); em=paper*(1.-.93*min(ink,1.))*(1.-.5*sh)*mix(.30,1.,uDial.y); col=mix(col,vec3(.45,.02,.01),nd); em=mix(em,vec3(.55,.04,.015),nd*uDial.y); sp=1.; gl=600.; lodr=.5; }
   else if(m==15||m==13){ vec2 q=m==15?vec2(vo.x,vo.y-(${window.Props.DIAL.y.toFixed(4)}))/${window.Props.DIAL.r.toFixed(4)}:northUp(vec2(vl.x,vl.y+.75)/.118,uRot); em=dialInk(q)*(uLamp*(m==15?.46:.55)+(m==15?vec3(.105,.070,.035):vec3(.02))); col=vec3(.04); sp=.03; gl=300.; }
   float inn=uIn*uBoat*step(abs(vl.x),.945)*step(-3.13,vl.y)*step(vl.y,-1.225)*step(vl.z,2.99), wetb=0.;
   /* boards out in the weather: spray lies in patches, darkens the wood and shines */
-  if(uBoat>.5&&(m==8||m==1||m==0||m==4)&&inn<.5&&vl.z<2.05){ vec3 up=transpose(uRot)*n0; float lie=smoothstep(.55,.92,up.z); wetb=lie*smoothstep(.40,.62,fb3(vl.xy*vec2(3.4,1.9)+3.)+.10*vn(vl.xy*21.)-.02)*(1.-.75*uFrost)+(1.-lie)*.22; col*=mix(1.,.50,wetb); sp=mix(sp,1.5,wetb); gl=mix(gl,240.,wetb*lie); lodr=mix(lodr,1.2,wetb*lie); n=normalize(mix(n,n0,wetb*lie*.72)); if(near>.5) n=normalize(n+lie*wetb*.030*vec3(vn(vl.xy*38.)-.5,vn(vl.yx*41.+5.)-.5,0.)); }
+  if(uBoat>.5&&(m==8||m==1||m==0||m==4)&&inn<.5&&vl.z<2.05){ vec3 up=transpose(uRot)*n0; float lie=smoothstep(.55,.92,up.z); wetb=lie*smoothstep(.40,.62,fb3(vl.xy*vec2(3.4,1.9)+3.)+.10*vn(vl.xy*21.)-.02-.16*uSunny)*(1.-.75*uFrost)*(1.-.35*uSunny)+(1.-lie)*.22*(1.-.7*uSunny); col*=mix(1.,.50,wetb); sp=mix(sp,1.5,wetb); gl=mix(gl,240.,wetb*lie); lodr=mix(lodr,1.2,wetb*lie); n=normalize(mix(n,n0,wetb*lie*.72)); if(near>.5) n=normalize(n+lie*wetb*.030*vec3(vn(vl.xy*38.)-.5,vn(vl.yx*41.+5.)-.5,0.)); }
   float sh=uBoat>.5?1.:texture(uShade,mapUV(vp.xy+uCam.xy)).r;
   if(uBoat>.5) sh=texture(uShade,mapUV(uCam.xy)).r; if(uLit>.02&&dot(n,uMoon)+soft+.05>0.) sh*=open(vp,n0); if(uBoat>.5&&inn<.5&&(m<19||m==23||m==25)) col=mix(col,vec3(.74,.79,.85),uFrost*smoothstep(.72,.96,n.z)*smoothstep(.42,.66,fb3(vl.xy*2.6)+.25*uFrost)*.9);
   vec3 hv=normalize(v+uMoon); float l=max((dot(n,uMoon)+soft)/(1.+soft),0.)*sh, fr=pow(1.-clamp(dot(n,v),0.,1.),5.); vec3 F0=mix(vec3(.04),min(col*1.7,vec3(.95)),metal), F=F0+(1.-F0)*fr, tint=mix(vec3(1.),min(F0*2.2,vec3(1.)),metal); col*=1.-.80*metal; vec3 room=vec3(1.,.28,0.), rl=transpose(uRot)*n; bool lit3=uLit3>.5&&inn>.5; if(lit3) room=roomAt(vl,rl);
@@ -300,9 +308,9 @@ void main(){
   if(sheen>0.) c+=(col*.9+vec3(.012))*sheen*rim*(uLit*uKC*vec3(.86,.93,1.)*(.25+.75*sh)*(.35+.65*max(dot(-v,uMoon),0.))*.55+ambient(n)*1.5)*(1.-.8*inn);
   if(uBoat>.5){
     /* the chart lamp, low down and aft, and the sidelights */
-    vec3 L=uLampP-vl; float q=dot(L,L); vec3 ln=normalize(L)*transpose(uRot), rn=n; vec3 Lw=uRot*normalize(L); float wl=max(dot(rn,Lw),0.); c+=col*uLamp*wl*.62*room.r/(q+.18)+tint*uLamp*sp*room.r*pow(max(dot(rn,normalize(Lw+v)),0.),gl)*(.35+gl*.006)*.5/(q+.4);
+    vec3 L=uLampP-vl; float q=dot(L,L); vec3 ln=normalize(L)*transpose(uRot), rn=n; vec3 Lw=uRot*normalize(L); float wl=max(dot(rn,Lw),0.); if(uOwn>.5&&wl+sp>0.) room.r*=lampOpen(${window.Shade.LAMPS + 2},uRot*-L+n0*(.010+.005*sqrt(q)),uOwnN.y); c+=col*uLamp*wl*.62*room.r/(q+.18)+tint*uLamp*sp*room.r*pow(max(dot(rn,normalize(Lw+v)),0.),gl)*(.35+gl*.006)*.5/(q+.4);
     if(lit3){ c+=col*uLamp*room.b*.40; /* what shiny things see of the lit room round them */ vec3 rr=transpose(uRot)*reflect(-v,n), far3=roomAt(clamp(vl+rr*.55,vec3(-.88,-3.05,1.1),vec3(.88,-1.30,2.92)),vec3(0.)); c+=F*sp*uLamp*vec3(.62,.40,.24)*(far3.b*.9+far3.r*.10); }
-    for(int i=0;i<2;i++){ float s=i==0?-1.:1.; vec3 S=vec3(s*uSide.x,uSide.y,uSide.z)-vl; float r=dot(S,S); c+=col*(i==0?vec3(1.,.05,.02):vec3(.02,.9,.32))*uSide.w*(.25+.75*max(dot(rn,uRot*normalize(S)),0.))*.050/(r+.035)*step(-.12,s*vl.x)*(1.-inn); if(wetb>.02) c+=(i==0?vec3(1.,.05,.02):vec3(.02,.9,.32))*uSide.w*wetb*pow(max(dot(rn,normalize(uRot*normalize(S)+v)),0.),60.)*.10/(r+.12)*(1.-inn); }
+    for(int i=0;i<2;i++){ float s=i==0?-1.:1.; vec3 S=vec3(s*uSide.x,uSide.y,uSide.z)-vl; float r=dot(S,S), op=step(-.12,s*vl.x); if(uOwn>.5&&op>0.&&r<25.&&inn<1.) op*=lampOpen(${window.Shade.LAMPS}+i,uRot*-S+n0*(.008+.005*sqrt(r)),uOwnN.x); op=max(op,.30*smoothstep(.40,.06,sqrt(r))); /* a little leaks round the housing */ c+=op*col*(i==0?vec3(1.,.05,.02):vec3(.02,.9,.32))*uSide.w*(.25+.75*max(dot(rn,uRot*normalize(S)),0.))*.050/(r+.035)*(1.-inn); if(wetb>.02) c+=op*(i==0?vec3(1.,.05,.02):vec3(.02,.9,.32))*uSide.w*wetb*pow(max(dot(rn,normalize(uRot*normalize(S)+v)),0.),60.)*.10/(r+.12)*(1.-inn); }
     { vec3 R=vec3(.545,-1.47,2.15)-vl; float r=dot(R,R); c+=col*vec3(1.,.55,.18)*uDial.y*inn*.010/(r+.012); }
   }
   if(uFlip<0.) em*=3.2;
@@ -627,11 +635,11 @@ function create(canvas, sky, water) {
 
     /* shadows: from the sun or moon, from the lamps ashore and from the searchlight. Everything solid casts one, aboard and ashore */
     const BM = [...br, 0, ...bf, 0, ...bu, 0, ...org, 1], mul4 = window.Life.mul4, all4 = [...s.showBoat ? Z.aboard.map(q => ({ q, m: mul4(BM, q.m), r: 1.2 })) : [], ...Z.ashore.map(q => ({ q, m: toCam(q.m), r: q.big ? 34 : 6 }))].filter(e => Math.hypot(e.m[12], e.m[13]) < 700), folks = [...s.showBoat ? onDeck.people.map(e => ({ e, m: mul4(BM, e.M.body) })) : [], ...onLand.people.map(e => ({ e, m: toCam(e.M.body) }))].filter(e => Math.hypot(e.m[12], e.m[13]) < 120), T0 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -cam[0], -cam[1], -cam[2], 1];
-    const casts = (SM, c, r, i, face) => { const far = (x, y, z, R) => { const a = [x - c[0], y - c[1], z - c[2]], d = Math.hypot(...a); if (face) return d > 13 + R || a[face.ax] * face.s < -R; return Math.hypot(a[0], a[1]) > r + R + (i < 4 ? [12, 25, 50, 90][i] : 0); };
+    const casts = (SM, c, r, i, face) => { const own = face && face.own, far = (x, y, z, R) => { const a = [x - c[0], y - c[1], z - c[2]], d = Math.hypot(...a); if (face) return d > 13 + R || a[face.ax] * face.s < -R; return Math.hypot(a[0], a[1]) > r + R + (i < 4 ? [12, 25, 50, 90][i] : 0); };
       gl.useProgram(P.depth.p); put(P.depth.u, { uSM: SM, uL: T0 }); gl.bindVertexArray(things.v);
-      if (face) { const q = lit3(c[0] + cam[0], c[1] + cam[1]); if (q.n) { gl.bindVertexArray(q.v); gl.drawArrays(gl.TRIANGLES, 0, q.n); } }
+      if (own) ; else if (face) { const q = lit3(c[0] + cam[0], c[1] + cam[1]); if (q.n) { gl.bindVertexArray(q.v); gl.drawArrays(gl.TRIANGLES, 0, q.n); } }
       else for (const p of things.parts) if (Math.max(Math.abs(p.x - cam[0] - c[0]), Math.abs(p.y - cam[1] - c[1])) < 450 + 60 + r) gl.drawArrays(gl.TRIANGLES, p.from * 3, p.n * 3);
-      if (s.showBoat && i < 8 + (face ? 2 : 0) && !far(...org, 6)) { put(P.depth.u, { uL: BM }); gl.bindVertexArray(boatD.v); gl.drawArrays(gl.TRIANGLES, 0, bare); }
+      if (s.showBoat && own !== 'things' && i < 8 + (face ? 2 : 0) && !far(...org, 6)) { put(P.depth.u, { uL: BM }); gl.bindVertexArray(boatD.v); gl.drawArrays(gl.TRIANGLES, 0, bare); }
       if (i < 3 || i > 7) for (const e of all4) { if (face && e.q.k === face.key.split(' ')[0] && Math.hypot(e.m[12] - c[0], e.m[13] - c[1]) < .05 && e.q.k !== 'quaylamp' && e.q.k !== 'streetlamp') continue; if ((i === 2 && e.r < 5) || (i === 8 && e.m[12] === 0) || far(e.m[12], e.m[13], e.m[14], e.r)) continue; const g = mesh(e.q.k, e.q.i); put(P.depth.u, { uL: e.m }); gl.bindVertexArray(g.v); gl.drawElements(gl.TRIANGLES, g.solid || g.n, gl.UNSIGNED_INT, 0); }
       if (i === 3) for (const e of all4) if (e.q.big) { const g = mesh(e.q.k, e.q.i); put(P.depth.u, { uL: e.m }); gl.bindVertexArray(g.v); gl.drawElements(gl.TRIANGLES, g.solid || g.n, gl.UNSIGNED_INT, 0); }
       if (i !== 3) { const who = folks.filter(e => !far(e.m[12], e.m[13], e.m[14], 1.5)); if (who.length) { gl.useProgram(P.folkD.p); put(P.folkD.u, { uSM: SM }); for (const e of who) folk.shade(put, [e.e], () => e.m); } } };
@@ -640,7 +648,9 @@ function create(canvas, sky, water) {
     if (lan[3] > 0) bulbs.push({ key: 'lantern', d: Z.lantern.d * 0.3, p: lan.slice(0, 3), c: [1, .60, .24].map(v => v * lan[3] * 2.1), near: .19 }); for (const q of Z.lights) if (q.dry && q.k > .3 && !q.boat && q.r <= .6) { const p = rel(...q.p), d = Math.hypot(p[0], p[1]); if (d < 45) bulbs.push({ key: 'docklamp ' + q.p[0].toFixed(1), d: d + 4, p, c: q.c.map(v => v * q.k * 1.3 * dim * Math.min(1, (45 - d) / 15)), near: .13 }); }
     bulbs.sort((a, b) => a.d - b.d); const nq = dim > 0.02 ? shadow.lamps(bulbs, cam, s.all, casts) : 0;
     if (s.spot) shadow.spot(aboard(s.spot.at), [Math.sin(spA) * 0.9997, Math.cos(spA) * 0.9997, -0.022], casts);
-    Object.assign(all, { uCM: shadow.CM, uCasOn: casOn ? 1 : 0, uQN: nq, uQP: shadow.QP, uQC: shadow.QC, uSpM: shadow.SpM }); bind('uCas', gl.TEXTURE_2D_ARRAY, shadow.cas); bind('uBulb', gl.TEXTURE_2D_ARRAY, shadow.bulb);
+    /* the boat's own. In the lit wheelhouse the walls' and furniture's shadows are already in the light worked out beforehand, so there only what moves is drawn */
+    const LP = s.house ? [0, -1.82, 2.74] : [0.05, -1.55, 1.12], mine = s.showBoat; if (mine) shadow.own([-0.62, 0.62].map(x => ({ key: 'own', own: 'boat', p: aboard([x, 3.47, 1.27]), near: 0.03 })).concat(Math.max(...[].concat(s.lamp || 0)) > .001 && { key: 'own', own: s.house && mats.lit ? 'things' : 'boat', p: aboard(LP), near: 0.12 }), casts);
+    Object.assign(all, { uOwn: mine ? 1 : 0, uOwnN: [0.03, 0.12], uCM: shadow.CM, uCasOn: casOn ? 1 : 0, uQN: nq, uQP: shadow.QP, uQC: shadow.QC, uSpM: shadow.SpM }); bind('uCas', gl.TEXTURE_2D_ARRAY, shadow.cas); bind('uBulb', gl.TEXTURE_2D_ARRAY, shadow.bulb);
 
     /* close-up plots: make at most one a frame */
     const cuts = []; let made = s.all ? 99 : 1; for (const q of plots) { const d = Math.max(Math.abs(q.x - s.x), Math.abs(q.y - s.y)) - q.r; if (d < 1.5 && !q.mesh && made-- > 0) plough(q); if (q.mesh && d < 1.9 && cuts.length < 8) cuts.push(q); }

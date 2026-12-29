@@ -5,9 +5,9 @@
 'use strict';
 const HERE = document.currentScript && document.currentScript.src || document.baseURI, SIZE = matchMedia('(pointer: coarse)').matches ? 512 : 1024;   // phones get them at half size
 /* the order matters: the shaders ask for these by number */
-const NAMES = ['wood_table_worn', 'rough_wood', 'castle_wall_slates', 'worn_mossy_plasterwall', 'roof_slates_02', 'metal_plate_02', 'rock_face_03', 'green_metal_rust', 'aerial_grass_rock', 'low_tide_rocks', 'snow_02', 'cliff_side', 'wool'];
+const NAMES = ['dark_wood', 'rough_wood', 'castle_wall_slates', 'worn_mossy_plasterwall', 'roof_slates_02', 'metal_plate_02', 'rock_face_03', 'green_metal_rust', 'aerial_grass_rock', 'low_tide_rocks', 'snow_02', 'cliff_side', 'wool'];
 /* the average colour of each, in linear light: tools/pack-materials.py prints these */
-const MEAN = [[0.0839, 0.0281, 0.0077], [0.1182, 0.1002, 0.0791], [0.1311, 0.11, 0.0742], [0.2376, 0.2168, 0.1782], [0.2118, 0.1833, 0.1419], [0.0858, 0.0643, 0.0458], [0.2114, 0.1337, 0.077], [0.0436, 0.0643, 0.0297], [0.0921, 0.0674, 0.0153], [0.1332, 0.1046, 0.0686], [0.2042, 0.2033, 0.2097], [0.2042, 0.0889, 0.0328], [0.194, 0.1816, 0.1669]];
+const MEAN = [[0.1097, 0.0245, 0.0091], [0.1182, 0.1002, 0.0791], [0.1311, 0.11, 0.0742], [0.2376, 0.2168, 0.1782], [0.2118, 0.1833, 0.1419], [0.0858, 0.0643, 0.0458], [0.2114, 0.1337, 0.077], [0.0436, 0.0643, 0.0297], [0.0921, 0.0674, 0.0153], [0.1332, 0.1046, 0.0686], [0.2042, 0.2033, 0.2097], [0.2042, 0.0889, 0.0328], [0.194, 0.1816, 0.1669]];
 /* faces: twelve photographed skins (models/faces, see tools/people), material 60 and up. The average colour of each one's cheeks and brow */
 const FACES = [[0.845, 0.47, 0.296], [0.66, 0.38, 0.247], [0.703, 0.395, 0.248], [0.84, 0.448, 0.258], [0.609, 0.226, 0.104], [0.853, 0.527, 0.365], [0.729, 0.437, 0.295], [0.719, 0.433, 0.304], [0.143, 0.049, 0.022], [0.166, 0.044, 0.016], [0.144, 0.045, 0.023], [0.782, 0.386, 0.226]];
 const ROOM = { lo: [-1.06, -3.26, 1.0], step: .04, n: [54, 53, 52] };

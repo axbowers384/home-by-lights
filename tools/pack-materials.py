@@ -2,7 +2,7 @@
 The order of the names has to match materials.js. Set A to the folder that holds them."""
 import sys,os,json; from PIL import Image; import numpy as np
 A=sys.argv[1]; out=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','materials'); os.makedirs(out,exist_ok=True)
-L=['wood_table_worn','rough_wood','castle_wall_slates','worn_mossy_plasterwall','roof_slates_02','metal_plate_02','rock_face_03','green_metal_rust','aerial_grass_rock','low_tide_rocks','snow_02','cliff_side']
+L=['dark_wood','rough_wood','castle_wall_slates','worn_mossy_plasterwall','roof_slates_02','metal_plate_02','rock_face_03','green_metal_rust','aerial_grass_rock','low_tide_rocks','snow_02','cliff_side']
 S=1024; tot=0
 def im(i,m,mode):
     p=f'{A}/{i}/{m}_1k.jpg'; return np.asarray(Image.open(p).convert(mode).resize((S,S),Image.LANCZOS),float)/255 if os.path.exists(p) else None
