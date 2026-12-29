@@ -66,11 +66,11 @@ function create(gl, o) {
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(v);
     if (slice < N) { gl.bindFramebuffer(gl.FRAMEBUFFER, puffF); gl.viewport(0, 0, N, N); gl.useProgram(puffP.p); for (let n = s.all ? N : 8; n-- && slice < N; slice++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, puff, 0, slice); o.put(puffP.u, { uZ: slice + 0.5 }); gl.drawArrays(gl.TRIANGLES, 0, 3); } if (slice < N) return; }
     /* a different sky altogether, such as a new trip: start again, and hurry */
-    const jump = kept && (Math.abs(kept.full - s.full) > 0.12 || Math.hypot(kept.drift[0] - s.drift[0], kept.drift[1] - s.drift[1]) > 1.5 || kept.to[0] * s.to[0] + kept.to[1] * s.to[1] + kept.to[2] * s.to[2] < 0.97); if (jump) { patch = 0; passes = 0; now = kept = null; }
+    const jump = kept && (Math.abs(kept.full - s.full) > 0.35 || Math.hypot(kept.drift[0] - s.drift[0], kept.drift[1] - s.drift[1]) > 9 || kept.to[0] * s.to[0] + kept.to[1] * s.to[1] + kept.to[2] * s.to[2] < 0.97); if (jump) { patch = 0; passes = 0; now = kept = null; }
     for (let n = passes < 2 ? s.all ? order.length * (2 - passes) - patch : 12 : 1; n--;) {
       if (!patch) now = { to: s.to.slice(), full: s.full, drift: s.drift.slice() }; const M = maps[2], [x, y] = order[patch], B = maps[1];
       gl.bindFramebuffer(gl.FRAMEBUFFER, M.f); gl.viewport(0, 0, SIZE, SIZE); gl.enable(gl.SCISSOR_TEST); gl.scissor(x * PATCH, y * PATCH, PATCH, PATCH); gl.useProgram(cloudP.p); o.bind('uPuff', V3, puff); o.bind('uOld', gl.TEXTURE_2D, B.t);
-      o.put(cloudP.u, { uTo: now.to, uFull: now.full, uDrift: now.drift, uSince: [now.drift[0] - B.drift[0], now.drift[1] - B.drift[1]], uSize: SIZE, uSeed: spin * 0.618034 % 1, uKeep: passes ? 0.6 : 0 }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);
+      o.put(cloudP.u, { uTo: now.to, uFull: now.full, uDrift: now.drift, uSince: [now.drift[0] - B.drift[0], now.drift[1] - B.drift[1]], uSize: SIZE, uSeed: spin * 0.618034 % 1, uKeep: passes ? 0.6 * Math.max(0, 1 - Math.hypot(now.drift[0] - B.drift[0], now.drift[1] - B.drift[1]) / 2) : 0 }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);
       if (++patch >= order.length) { patch = 0; passes++; spin++; M.drift = now.drift; kept = now; shown = 1; maps.push(maps.shift()); ask(M); }
     }
   }
