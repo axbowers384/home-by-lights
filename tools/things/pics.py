@@ -27,7 +27,7 @@ def one(l):
             if n not in Y['tex']: continue
             q=get(n,h); w=(slice(int(y*S),int(y*S)+h),slice(int(x*S),int(x*S)+h)); c[w],d[w],r[w],k[w]=q
     else: c,d,r,k=get(l,S)
-    R={'hessian_230':.95,'linen':.94,'ticking':.93,'knitted_fleece':.97,'poly_wool_herringbone':.96,'gingham_check':.93,'velour_velvet':.9,'curly_teddy_natural':.97,'paper':.86,'leather_white':.8,'rocks':.88,'wicker_basket_02':.82,'wicker_basket_01':.82,'planter_pot_clay':.88,'sheep':.95,'goose':.88}.get(l)   # how dull it is on the whole, by eye
+    R={'wooden_barrels_01':.80,'hessian_230':.95,'linen':.94,'ticking':.93,'knitted_fleece':.97,'poly_wool_herringbone':.96,'gingham_check':.93,'velour_velvet':.9,'curly_teddy_natural':.97,'paper':.86,'leather_white':.8,'rocks':.88,'wicker_basket_02':.82,'wicker_basket_01':.82,'planter_pot_clay':.88,'sheep':.95,'goose':.88}.get(l)   # how dull it is on the whole, by eye
     if R: r=np.clip(r-r.mean()+R,0,1)
     t=0
     for suf,a in (('',np.dstack([c,.5+.5*k])),('-n',np.dstack([d[...,0],1-d[...,1],r]))):

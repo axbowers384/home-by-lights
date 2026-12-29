@@ -130,7 +130,7 @@ def posts():
         else: bpy.data.objects.remove(q)
     return [q for _,q in sorted(L,key=lambda x:x[0])]
 def one(i):
-    L=posts(); q=L[i]; [bpy.data.objects.remove(o) for o in L if o is not q]; a,b=box(q); return T(put(q,-(a[0]+b[0])/2,-(a[1]+b[1])/2,-b[2]),700)
+    L=posts(); q=L[i]; [bpy.data.objects.remove(o) for o in L if o is not q]; a,b=box(q); put(q,-(a[0]+b[0])/2,-(a[1]+b[1])/2,-b[2]); w=.42*min(b[0]-a[0],b[1]-a[1]); c=lathe([(w*.98,-.40),(w,-.050),(w*.93,-.036),(w*.5,-.030),(.001,-.028)],mat('weathered_planks',(1.05,.86,.66)),14); return T(join([q,c]),5000)   # some were scanned hollow: a sawn end closes them
 def lash(z,r): return [path([(math.cos(i/10*6.283)*r*(1+.03*math.sin(i*2.3)),math.sin(i/10*6.283)*r*(1+.03*math.cos(i*1.7)),z+i/10*.034) for i in range(45)],.017,mat('',(.42,.33,.2),7),5,ul=1.6)]
 @kind
 def posta(): return [one(0)]
