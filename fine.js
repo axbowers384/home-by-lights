@@ -227,13 +227,13 @@ void main(){
   else if(m==9){ int i=int(vc.r+.5); float ring=.65+.35*sin(vl.z*46.); em=uHue[i]*uOn[i]*(9.*ring+4.)+env(reflect(-v,n),2.)*.35; col=vec3(.02); }
   else if(m==10){ em=vc*1.25; col=vec3(0); }
   else if(m==11){ col*=.6+.9*vn(vl.xy*3.+vl.z*2.); n=normalize(n+.8*vec3(vn(vl.xy*5.)-.5,vn(vl.yz*5.)-.5,vn(vl.zx*5.)-.5)); col=mix(col,vec3(.7,.76,.82),.55*uFrost*smoothstep(.3,.8,n.z)); sp=0.; }
-  else if(m==16){ vec3 q=vo; float fw=length(fwidth(q))+1e-6, k1=smoothstep(.016,.004,fw), k2=smoothstep(.0022,.0008,fw); vec2 a=vec2(q.x+q.y*.8,q.z+q.y*.35); float felt=vn(a*46.)*.6+vn(a*105.+7.)*.4, blot=fb3(a*7.), twill=.5+.5*sin((a.x+a.y)*1700.), rub=vn(vec2(a.x*300.,a.y*300.));
-    col*=.76+.30*blot+.24*(felt-.5)*k1+.20*(twill-.5)*k2; n=bumpN(n,(.0011*felt*k1+.00016*twill*k2+.0002*rub*k2),near); sp=.03; gl=6.; sheen=.55; }
-  else if(m==25){ vec2 q=vec2(u.x,u.y)/vec2(.0085,.0070); float c0=fract(q.x), s=abs(c0-.5)*2., v=fract(q.y+s*.75), fw=length(fwidth(q)), k=smoothstep(.9,.3,fw), h=sin(v*PI)*(1.-.55*pow(abs(s-.5)*2.,3.)); col*=mix(.86,.52+.62*h,k); n=bumpN(n,.0016*h*k,near); sp=.02; gl=6.; sheen=.6; }
+  else if(m==16){ vec3 q=vo; float fw=length(fwidth(q))+1e-6, k1=smoothstep(.016,.004,fw), k2=smoothstep(.0011,.00035,fw); vec2 a=vec2(q.x+q.y*.8,q.z+q.y*.35); float felt=vn(a*46.)*.6+vn(a*105.+7.)*.4, blot=fb3(a*7.), twill=.5+.5*sin((a.x+a.y)*1700.), rub=vn(vec2(a.x*300.,a.y*300.));
+    col*=.76+.30*blot+.24*(felt-.5)*k1+.20*(twill-.5)*k2; n=bumpN(n,(.0011*felt*k1+.00016*twill*k2+.0002*rub*k2),near); sp=.03; gl=6.; sheen=.34; }
+  else if(m==25){ vec2 q=vec2(u.x,u.y)/vec2(.0085,.0070); float c0=fract(q.x), s=abs(c0-.5)*2., v=fract(q.y+s*.75), fw=length(fwidth(q)), k=smoothstep(.50,.16,fw), h=sin(v*PI)*(1.-.55*pow(abs(s-.5)*2.,3.)); col*=mix(.86,.52+.62*h,k); n=bumpN(n,.0016*h*k,near); sp=.02; gl=6.; sheen=.6; }
   else if(m==23){ vec2 q=vec2(u.x/.0065,u.y/.0052); float r=floor(q.y), fw=length(fwidth(q)), k=smoothstep(1.,.35,fw), a=abs(fract(q.x+.5*mod(r,2.))-.5)*2., b=sin(fract(q.y)*PI), h=b*(.6+.4*a), t=h21(vec2(floor(q.x+.5*mod(r,2.)),r)); col*=mix(.90,(.62+.45*h)*(.86+.26*t),k); n=bumpN(n,.0011*h*k,near); sp=.12; gl=18.; }
-  else if(m==19){ sp=.34; gl=11.; sheen=.30; soft=.25; }
+  else if(m==19){ sp=.12; gl=11.; sheen=.18; soft=.25; }
   else if(m==20){ float bar=.5+.5*sin((u.x+abs(u.y)*.9)*2600.), k=smoothstep(.0012,.0004,length(fwidth(u))); col*=1.-.14*bar*k-.22*smoothstep(.0009,.0003,abs(u.y))*k; sp=.10; gl=16.; soft=.30; sheen=.22; }
-  else if(m==21){ float fw=length(fwidth(vo)), p=vn(vec2(vo.x+vo.y*.6,vo.z+vo.y*.4)*900.), p2=vn(vec2(vo.x-vo.y*.5,vo.z+vo.y*.7)*430.), b=vn(vo.xz*60.+vo.y*40.), k=smoothstep(.0014,.0004,fw); col*=.93+.12*b-.10*k*smoothstep(.62,.80,p); col.r*=1.+.08*vn(vo.xz*28.+3.); n=bumpN(n,(.00010*p+.00016*p2)*k,near); sp=.42; gl=20.; soft=.34; sheen=.10; }
+  else if(m==21){ float fw=length(fwidth(vo)), p=vn(vec2(vo.x+vo.y*.6,vo.z+vo.y*.4)*900.), p2=vn(vec2(vo.x-vo.y*.5,vo.z+vo.y*.7)*430.), b=vn(vo.xz*60.+vo.y*40.), k=smoothstep(.0014,.0004,fw); col*=.93+.12*b-.10*k*smoothstep(.62,.80,p); col.r*=1.+.08*vn(vo.xz*28.+3.); n=bumpN(n,(.00010*p+.00016*p2)*k,near); sp=.20; gl=13.; soft=.34; sheen=.03; }
   else if(m==28){ /* an eye: white with a few fine veins, a dark ring, the iris in fibres, the pupil wide open for the night */
     float r=length(u), a=atan(u.y,u.x), fib=vn(vec2(a*9.,r*2.5))*.6+vn(vec2(a*26.,r*5.))*.4; vec3 white=mix(vec3(.50,.47,.44),vec3(.42,.24,.20),smoothstep(1.35,2.2,r)*.75); white*=1.-.10*smoothstep(.60,.72,vn(vec2(a*14.,r*3.))); vec3 ir=vc*(.55+1.5*fib)*(1.+.9*smoothstep(.95,.55,r)); ir=mix(ir,vc*.18,smoothstep(.80,1.,r)); ir=mix(ir,vec3(.004),smoothstep(.54,.48,r)); col=mix(ir,white,smoothstep(.96,1.08,r)); col*=1.-.55*smoothstep(.35,1.1,u.y+.12*r); sp=1.3; gl=340.; lodr=1.; }
   else if(m==29){ float a=vn(vo.xz*95.+vo.y*70.), b2=vn(vo.yz*240.+vo.x*180.), k=smoothstep(.006,.0015,length(fwidth(vo))); col*=.80+.34*a+.18*(b2-.5)*k; n=bumpN(n,(.0018*a+.0007*b2)*k,near); sp=.03; gl=6.; sheen=.75; soft=.30; }
@@ -257,7 +257,7 @@ void main(){
   float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
   vec3 c=col*(uLit*uKC*vec3(.86,.93,1.)*l*.62+ambient(n)*mix(1.,room.g,inn)+beams(vp,n)*1.4*(1.-inn)+lantern(vp,n)*shy*(1.-inn)+(uBoat>.5?vec3(0):village(vp,n)*.8));
   c+=tint*uLit*uKC*vec3(1.,.96,.88)*sh*sp*pow(max(dot(n,hv),0.),gl)*(.35+gl*.012)*.35+env(reflect(-v,n),lodr)*F*sp*1.3*(1.-.85*inn);
-  if(sheen>0.) c+=(col*.7+vec3(.035))*sheen*rim*(uLit*uKC*vec3(.86,.93,1.)*(.25+.75*sh)*(.35+.65*max(dot(-v,uMoon),0.))*.55+ambient(n)*1.5)*(1.-.8*inn);
+  if(sheen>0.) c+=(col*.9+vec3(.012))*sheen*rim*(uLit*uKC*vec3(.86,.93,1.)*(.25+.75*sh)*(.35+.65*max(dot(-v,uMoon),0.))*.55+ambient(n)*1.5)*(1.-.8*inn);
   if(uBoat>.5){
     /* the chart lamp, low down and aft, and the sidelights */
     vec3 L=uLampP-vl; float q=dot(L,L); vec3 ln=normalize(L)*transpose(uRot), rn=n; vec3 Lw=uRot*normalize(L); float wl=max(dot(rn,Lw),0.); c+=col*uLamp*wl*.62*room.r/(q+.18)+tint*uLamp*sp*room.r*pow(max(dot(rn,normalize(Lw+v)),0.),gl)*(.35+gl*.006)*.5/(q+.4);
