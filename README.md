@@ -95,6 +95,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `wild.js` | Animals, and other people out on the water: what they look like, when you meet them, and the notes on them in the logbook |
 | `omens.js` | Things that happen on a crossing that nobody can explain, and the notes on them in the logbook |
 | `talk.js` | Exploring: the people on the docks, and everything they say |
+| `voice.js`, `voices/` | The dock people speaking those lines aloud. If you change what somebody says, run `node tools/voices/list.js` and then `tools/voices/make.py` to record the new line; until then it's only written |
 | `air.js` | How the boat rides the waves, and rain, snow, spray and wet windows |
 | `sea.js` | The light picture, for slower machines |
 | `sky.js` | The stars, planets and moon for the five nights |
@@ -115,6 +116,7 @@ Place names are in `world.js` (`LIGHTS` and `PLACES`), on the chart in `chart.js
 - **Photographed surfaces:** from Poly Haven (polyhaven.com), CC0. The file names in `materials/` are the names they have there.
 - **Real models:** also from Poly Haven, CC0, made lighter for the game. `tools/models.json` lists the names they have there. The rubber boots are Poly Haven's too.
 - **People:** built on the Human Base Meshes by Blender Studio (studio.blender.org), CC0, changed a good deal: posed, dressed and given faces of their own.
+- **Voices:** made by a computer with Kokoro (Kokoro-82M by hexgrad, Apache 2.0). They're its ready-made voices, with the pitch changed a little.
 - **Fonts:** Old Standard TT, Sofia Sans Semi Condensed and Kalam (SIL Open Font License), loaded from Google Fonts.
 
 The islands, people and lights are invented. Don't navigate by them.
