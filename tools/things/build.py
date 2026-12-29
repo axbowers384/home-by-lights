@@ -79,13 +79,13 @@ def scan(frm,tris,scale=1,middle=0,only=None,folder=None):
     o=model(frm,only); lo,hi=box(o); 
     if middle: put(o,z=-hi[2]/2)
     return T(put(o,s=scale),tris)
-OLDS={'ring':('lifebuoy',1800,.8,1),'crate':('wooden_crate_01',1100,.8),'longcrate':('wooden_crate_02',1000,.9),'creelbasket':('wicker_basket_01',2600,1.3),'barrel':('wooden_barrels_01',1100,1,0,['barrel01']),'pail':('wooden_bucket_01',1100,.62),'jerrycan':('metal_jerrycan',1500,.95),'glasses':('vintage_binocular',2600,1),'docklamp':('wooden_lantern_01',2200,.8),'case':('vintage_suitcase',1500,.9,0,['suitcase_01']),'notebook':('binder_notebook',700,1,0,['notebook_closed']),'brasslamp':('Lantern_01',2400,1)}
+OLDS={'ring':('lifebuoy',5000,.8,1),'crate':('wooden_crate_01',4000,.8),'longcrate':('wooden_crate_02',6000,.9),'creelbasket':('wicker_basket_01',9000,1.3),'pail':('wooden_bucket_01',5000,.62),'jerrycan':('metal_jerrycan',5000,.95),'glasses':('vintage_binocular',14000,1),'docklamp':('wooden_lantern_01',8000,.8),'case':('vintage_suitcase',12000,.9,0,['suitcase_01']),'notebook':('binder_notebook',2500,1,0,['notebook_closed']),'brasslamp':('Lantern_01',9000,1)}
 for n in OLDS:
     if n!='jerrycan': K[n]=(lambda n:lambda:[scan(*OLDS[n])])(n)
 @kind
-def cans(): a=scan(*OLDS['jerrycan']); b=T(copy(a),1500); return [put(a,-.16,0,0,.1),put(b,.18,.03,0,-.25)]
+def cans(): a=scan(*OLDS['jerrycan']); b=T(copy(a),5000); return [put(a,-.16,0,0,.1),put(b,.18,.03,0,-.25)]
 @kind
-def seat(): return [T(put(model('wooden_crate_01'),s=(.55,.88,1.12)),1100)]
+def seat(): return [T(put(model('wooden_crate_01'),s=(.55,.88,1.12)),4000)]
 @kind
 def bag():
     g=floor(); a=sack(mat('linen',(.56,.43,.29)),h=.66,rx=.235,ry=.165,neck=.80,p=10,seed=3,flare=1.4,uvs=4); return [T(ground(a),2600)]
@@ -109,7 +109,7 @@ def books():
     return out
 @kind
 def chest():
-    a=model('medical_box'); put(a,s=(.98,.92,1.5)); b=copy(a); h=box(a)[1][2]; return [T(a,1500),T(put(b,.01,.0,h,.07),1500)]
+    a=model('medical_box'); put(a,s=(.98,.92,1.5)); b=copy(a); h=box(a)[1][2]; return [T(a,4000),T(put(b,.01,.0,h,.07),4000)]
 @kind
 def parcel():
     a=put(plank(.24,.17,.13,mat('paper'),scale=2,bev=.012,seed=2),turn=0); o=[T(a,120)]+twine(.24,.17,.26,.0035); lab=card(mat('drawn'),.07,.05,.2615,.12,-.08,.05,(472/1024,1-1008/1024,1008/1024,1-816/1024)); o.append(lab)
@@ -155,7 +155,7 @@ def jam():
         lid=mesh('lid',v,[q[::-1] for q in f],[q[::-1] for q in uv],mat('gingham_check',(1,1,1) if i%2 else (.6,.75,1.2))); o.append(T(put(lid,x,y,.02,R.uniform(0,1)),260)); o.append(T(put(path([(math.cos(a)*.0425,math.sin(a)*.0425,.137) for a in np.linspace(0,math.tau,17)],.0022,mat(None,TW,7),5),x,y,.02),80))
     return o
 @kind
-def sofa(): return [T(put(model('Sofa_01'),s=(1.04,1.08,1.0),turn=math.pi),3600)]
+def sofa(): return [T(put(model('Sofa_01'),s=(1.04,1.08,1.0),turn=math.pi),9000)]
 @kind
 def hatbox():
     p=mat('ticking',(1.0,.92,.86)); c=lathe([(.001,.0),(.186,0),(.19,.004),(.19,.20)],p,48,ut=2,vt=1.6); l=lathe([(.198,.196),(.199,.198),(.199,.250),(.196,.256),(.10,.259),(.001,.26)],mat('paper',(.72,.42,.45)),48,ut=2,vt=2,sharp=35); r=mat('velour_velvet',(.42,.08,.16)); o=[T(c,300),T(l,300),T(lathe([(.200,.199),(.2005,.212),(.200,.225)],r,48,ut=3),100)]+bow(r,.258,1.25,w=.017)
@@ -233,7 +233,7 @@ def wool():
     return o+[put(q,x) for x in (-.13,.13) for q in twine(.0,.222,z,.0042,knot=False)[1:]]
 @kind
 def basket():
-    b=model('wicker_basket_02',['base']); lo,hi=box(b); s=.60/(hi[0]-lo[0]); put(b,s=(s,s*1.06,s*.80)); lo,hi=box(b); H=hi[2]; rx,ry=hi[0]*.86,hi[1]*.86; k=mat('linen',(1.0,.98,.94)); out=[T(b,3800)]
+    b=model('wicker_basket_02',['base']); lo,hi=box(b); s=.60/(hi[0]-lo[0]); put(b,s=(s,s*1.06,s*.80)); lo,hi=box(b); H=hi[2]; rx,ry=hi[0]*.86,hi[1]*.86; k=mat('linen',(1.0,.98,.94)); out=[T(b,9000)]
     for i in range(3): a=folded(rx*.86,ry*.74,4,.012,mat('linen',(1.0,.97,.92) if i else (.80,.90,1.05)),i); out.append(T(put(a,.0,.0,H*.30+i*.058,R.uniform(-.1,.1)),900))
     proxy=lathe([(.001,H*.80),(.5,H*.80),(.8,H*.80),(1.0,H*.86),(1.1,H*1.0),(1.22,H*1.02),(1.24,H*.7),(1.24,0)],k,40); put(proxy,s=(rx,ry,1)); solid(proxy,12); proxy.collision.use_culling=False; floor(); n=70; v=[];f=[];uv=[]; q=random.Random(3)
     N=lambda x,y:.05*math.sin(x*11+1)*math.cos(y*9+2)+.03*math.sin(x*23+y*17)
@@ -283,7 +283,7 @@ def lens():
     return o
 @kind
 def bicycle():
-    bl=mat(None,(.018,.018,.02),0); g=mat(None,(.05,.15,.08),0); st=mat(None,(.45,.46,.48),4); o=[]
+    bl=mat(None,(.018,.018,.02),0); g=mat(None,(.05,.15,.08),0); st=mat(None,(.24,.245,.255),4); o=[]
     def wheel(y):
         ring=lambda r,n=48:[(0,y+math.cos(i/n*math.tau)*r,.34+math.sin(i/n*math.tau)*r) for i in range(n)]
         o.append(T(path(ring(.322),.0175,bl,8,closed=True),760)); o.append(T(path(ring(.300),.0095,st,6,closed=True),560)); hub=lathe([(.001,-.045),(.012,-.045),(.012,-.02),(.018,-.018),(.018,.018),(.012,.02),(.012,.045),(.001,.045)],st,12); put(hub,0,y,.34,0,0,math.pi/2); o.append(T(hub,160))
@@ -317,6 +317,29 @@ def grain(o,i,across=0,up=2):
         x=up if abs(p.normal[up])<.6 else across
         for l in p.loop_indices: c=o.data.vertices[o.data.loops[l].vertex_index].co; u.data[l].uv=((i%9+.5)/9+(c[x]-(.017 if x==up else 0))*.92,c[1]*.45+a)
     return o
+@kind
+def barrel():
+    """a coopered cask: twenty staves that swell in the middle, six riveted hoops, and a boarded head sunk below the rim"""
+    N=20; H_=.92; prof=lambda z:.275+.088*(1-((z-H_/2)/(H_/2))**2)**.9; out=[]; Q=random.Random(12); zs=[H_*i/12 for i in range(13)]; v=[];f=[];uv=[];cs=[]
+    for i in range(N):
+        a0=(i+.03)/N*math.tau; a1=(i+.97)/N*math.tau; c=.70+.55*Q.random(); k=mat('weathered_planks',(c*1.75,c*1.28,c*.86)); v=[];f=[];uv=[]; dr=Q.uniform(-.0025,.0025); o_=Q.random(); b=i%9
+        rows=[(0,-.022)]+[(z,0) for z in zs]+[(H_,-.022),(H_-.05,-.024)]; m=5
+        for z,s in rows:
+            for j in range(m+1): t=j/m; r=prof(min(H_,max(0,z)))+dr+s-(.0045 if j in(0,m) else 0); a=a0+(a1-a0)*t; v.append((math.cos(a)*r,math.sin(a)*r,z))
+        for r in range(len(rows)-1):
+            for j in range(m): q=r*(m+1)+j; f.append((q,q+1,q+m+2,q+m+1)); uv.append([((b+.12+.76*x/m)/9,y*.62+o_) for x,y in((j,rows[r][0]),(j+1,rows[r][0]),(j+1,rows[r+1][0]),(j,rows[r+1][0]))])
+        out.append(T(mesh('stave',v,f,uv,k),170))
+    core=lathe([(prof(z)-.012,z) for z in zs[:-1]],mat(None,(.012,.009,.007),1),20); out.append(T(core,200))
+    for z in(.035,.125,.30,.62,.795,.885):
+        w=.021; r=lambda y:prof(min(H_,max(0,y)))+.0035; h=lathe([(r(z-w)-.006,z-w),(r(z-w)+.001,z-w),(r(z)+.0022,z),(r(z+w)+.001,z+w),(r(z+w)-.006,z+w)],mat(None,(.115,.098,.088),4),44); out.append(T(h,340)); a=Q.random()*6.283
+        for d in(-.05,.05): rv=lathe([(.0075,0),(.006,.003),(.001,.0045)],mat(None,(.13,.11,.10),4),7); put(rv,0,0,0,0,math.pi/2,0); put(rv,0,0,0,math.pi/2,0,0); x=r(z)+.002; put(rv,x*math.cos(a+d),x*math.sin(a+d),z,a+d); out.append(T(rv,28))
+    for i in range(6):
+        x0=-.262+i*.0875; x1=x0+.085; n=7; v=[];f=[];uv=[]; c=.72+.45*Q.random(); o_=Q.random()
+        for j in range(n+1):
+            for x in(x0,x1): y=math.sqrt(max(0,.264**2-x*x)); v.append((x,-y+2*y*j/n,H_-.045))
+        for j in range(n): q=j*2; f.append((q,q+1,q+3,q+2)); uv.append([((i+.1+.8*s)/9,v[p][1]*.62+o_) for p,s in((q,0),(q+1,1),(q+3,1),(q+2,0))])
+        out.append(T(mesh('head',v,f,uv,mat('weathered_planks',(c*1.7,c*1.3,c*.92))),14))
+    bung=lathe([(.026,H_-.045),(.026,H_-.036),(.001,H_-.034)],mat('weathered_planks',(.8,.6,.42)),12); put(bung,.13,.02); out.append(T(bung,40)); return out
 @kind
 def timber():
     """nine sawn boards, three by three, tied in two places so that they'll sit on a shoulder"""

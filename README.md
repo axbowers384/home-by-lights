@@ -80,7 +80,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `sound.js`, `sounds/` | Sea, wind, rain, hull, engine, foghorn, harbour bells, birds and seals. The recordings in `sounds/` load after the first click and take over from sounds made in `sound.js`, which stay if they can't be had. `GAIN` sets how loud each one is |
 | `fine.js`, `water.js`, `models.js` | The full-detail picture |
 | `materials.js`, `materials/`, `light/` | Photographs of wood, stone, slate, metal, rock and snow for the full-detail picture, and the wheelhouse's light, worked out ahead of time. If they can't be loaded, the game draws its own patterns |
-| `models/` | Real models for the full-detail picture: the cargo, the sheep and geese, barrels, crates, lanterns, a lifebuoy, binoculars and so on, and the buoys, moored boats, passing ships, posts and lamps. `tools/things/` made this folder, in Blender. The light picture, and anything not loaded yet, uses the plainer ones drawn in `props.js` |
+| `models/` | Real models for the full-detail picture: the cargo, the sheep and geese, barrels, crates, lanterns, a lifebuoy, binoculars and so on, and the buoys, moored boats, passing ships, posts, lamps, trees and bushes. `tools/things/` made this folder, in Blender. The light picture, and anything not loaded yet, uses the plainer ones drawn in `props.js` |
 | `tools/` | Scripts that made the two folders above. The game doesn't need them |
 | `props.js` | Models of everything that moves: cargo, people, animals, ships and the wheelhouse |
 | `shade.js` | Shadows in full detail: from the sun or moon, near and far, and from every lamp, lantern and the searchlight. It says what gets in the way of each light; `fine.js` draws it |
