@@ -310,8 +310,46 @@ def bicycle():
     for s in (-1,1): f([(-.52,.34,s*.055),(-.60,.72,s*.055)],.004,st,5)
     for x in (-.055,0,.055): f([(-.78,.725,x),(-.26,.725,x)],.004,st,5)
     j=o; [q.data.transform(M(((1,0,.13,-.0026),(0,1,0,0),(0,0,1,0),(0,0,0,1)))) for q in j]; return j
+def grain(o,i,across=0,up=2):
+    """lay one board of the photograph along a piece of wood: the boards run up the picture, nine side by side"""
+    u=o.data.uv_layers[0]; a=R.random()
+    for p in o.data.polygons:
+        x=up if abs(p.normal[up])<.6 else across
+        for l in p.loop_indices: c=o.data.vertices[o.data.loops[l].vertex_index].co; u.data[l].uv=((i%9+.5)/9+(c[x]-(.017 if x==up else 0))*.92,c[1]*.45+a)
+    return o
+@kind
+def timber():
+    """nine sawn boards, three by three, tied in two places so that they'll sit on a shoulder"""
+    out=[]
+    for i in range(9):
+        c=.80+.3*R.random(); L=1.16-R.uniform(0,.10); o=plank(.052,L,.017,mat('weathered_planks',(c*2.9,c*2.35,c*1.65)),scale=1.1,bev=.003,seed=i+3); grain(o,i*2+1); out.append(T(put(o,(i%3-1)*.109+R.uniform(-.004,.004),R.uniform(-.05,.05),(i//3)*.036,R.uniform(-.006,.006)),44))
+    for y in (-.55,.62):
+        for d in (0,.016): out.append(T(path([(-.166,y+d,.0),(-.168,y+d,.108),(-.150,y+d,.112),(.150,y+d,.112),(.168,y+d,.108),(.166,y+d,.0),(.150,y+d,-.004),(-.150,y+d,-.004)],.006,mat(None,(.42,.35,.24),7),6,8,closed=True),96))
+        out.append(T(path([(.02,y,.118),(.05,y+.02,.128),(.03,y+.045,.118),(.0,y+.01,.13),(-.03,y+.05,.116),(-.07,y+.06,.114)],.006,mat(None,(.42,.35,.24),7),6,8),60))
+    return out
+@kind
+def ladder():
+    out=[]; k=mat('weathered_planks',(2.3,1.9,1.4))
+    for s in (-1,1): o=plank(.017,1.18,.034,k,scale=1.2,bev=.007,seed=5+s); grain(o,3+s); out.append(T(put(o,s*.172,.17,.03),90))
+    for i in range(9): out.append(T(path([(-.186,-.90+i*.27,.062),(-.09,-.90+i*.27,.0625),(.09,-.90+i*.27,.0615),(.186,-.90+i*.27,.062)],[.0135,.0165,.0165,.0135],mat('weathered_planks',(2.1,1.72,1.25)),9,1.2),54))
+    return out
+@kind
+def rope():
+    """a coil, each turn lying a little differently from the last, with the end left loose"""
+    P=[]; n=10*32
+    for i in range(n+1): a=i/32*math.tau; t=i/32; up=t<5; h=(t if up else 10-t)*.042; r=(.262 if up else .262-min(1,(t-5)*4)*.046)+.005*math.sin(a*.7+t)+R.uniform(-.0012,.0012); P.append((math.cos(a)*r,math.sin(a)*r*.96,.024+h*(1 if up else .97)+.003*math.sin(a*2+t)))
+    k=mat(None,(.44,.37,.25),7); out=[T(path(P,.0225,k,9,5,twist=.5),4600)]
+    e=P[0]; out.append(T(path([(e[0]-.03,e[1]+.09,.034),e,(e[0]+.05,e[1]-.09,.024),(e[0]+.08,e[1]-.2,.024),(e[0]+.03,e[1]-.30,.023),(e[0]-.05,e[1]-.35,.023)],.0225,k,9,5,twist=.5),130))
+    for a in (.8,3.6): c=(math.cos(a)*.24,math.sin(a)*.23); q=[(c[0]+math.cos(a)*math.cos(b)*.056,c[1]+math.sin(a)*math.cos(b)*.056,.122+math.sin(b)*.124) for b in [i/14*math.tau for i in range(14)]]; out.append(T(path(q,.007,mat(None,(.36,.30,.21),7),6,8,closed=True),160))
+    return out
+@kind
+def bell():
+    """bronze gone green in the hollows: mouth, waist, shoulder and the loops it hangs from"""
+    k=mat(None,(.20,.235,.155),4); g=mat(None,(.34,.27,.12),4); out=[T(lathe([(.235,.012),(.262,.0),(.272,.004),(.276,.020),(.270,.036),(.246,.074),(.243,.078),(.246,.083),(.226,.120),(.200,.185),(.186,.24),(.1895,.245),(.1895,.251),(.184,.256),(.172,.31),(.163,.355),(.1655,.360),(.1655,.367),(.160,.372),(.150,.400),(.128,.424),(.095,.436),(.045,.442),(.001,.443)],k,56,sharp=70),2600),T(lathe([(.271,.0045),(.274,.012)],g,48),96),T(lathe([(.255,.002),(.225,.075),(.19,.17),(.165,.30),(.145,.38),(.05,.415),(.001,.416)],mat(None,(.05,.055,.04),4),40),500)]
+    for a in range(3): t=a/3*math.pi; out.append(T(path([(math.cos(t)*x,math.sin(t)*x,z) for x,z in ((-.075,.432),(-.074,.475),(-.045,.512),(0,.524),(.045,.512),(.074,.475),(.075,.432))],.013,k,9),110))
+    out.append(T(path([(0,0,.40),(0,0,.16),(.004,0,.06)],[.012,.012,.014],mat(None,(.10,.09,.08),4),8),40)); out.append(T(put(lathe([(.001,-.04),(.03,-.03),(.042,0),(.03,.03),(.001,.04)],mat(None,(.10,.09,.08),4),14),.004,0,.045),150)); return out
 def beast(n,scale,color):
-    TEX[n]=fROCKET+'Assets/Animals/{color[0]}/Textures/{color[1]}_color.tga'; bpy.ops.import_scene.fbx(filepath=fROCKET+'Assets/Animals/{color[0]}/Export/{color[0]}.fbx'); bpy.context.view_layer.update(); o=[q for q in bpy.data.objects if q.type=='MESH'][0]; active(o); me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.transform(o.matrix_world); [bpy.data.objects.remove(q) for q in list(bpy.data.objects)]; o=link(bpy.data.objects.new(n,me)); me.materials.clear(); me.materials.append(mat(n)); [setattr(p,'material_index',0) for p in me.polygons]; put(o,turn=math.pi,s=scale)
+    TEX[n]=ROCKET+f'Assets/Animals/{color[0]}/Textures/{color[1]}_color.tga'; bpy.ops.import_scene.fbx(filepath=ROCKET+f'Assets/Animals/{color[0]}/Export/{color[0]}.fbx'); bpy.context.view_layer.update(); o=[q for q in bpy.data.objects if q.type=='MESH'][0]; active(o); me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.transform(o.matrix_world); [bpy.data.objects.remove(q) for q in list(bpy.data.objects)]; o=link(bpy.data.objects.new(n,me)); me.materials.clear(); me.materials.append(mat(n)); [setattr(p,'material_index',0) for p in me.polygons]; put(o,turn=math.pi,s=scale)
     active(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=.0005); bpy.ops.object.mode_set(mode='OBJECT'); q=o.modifiers.new('s','SUBSURF'); q.levels=1; bpy.ops.object.modifier_apply(modifier='s'); edge(o,75); lo,hi=box(o); put(o,z=-lo[2]); return o
 def cut(o,c,d,name,tris):
     """the body and the head of a beast, so that the head can turn. The neck goes on a little way inside the body, drawn in, so no gap shows"""
