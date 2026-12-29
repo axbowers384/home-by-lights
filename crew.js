@@ -29,7 +29,7 @@ function size(kind) {
 }
 /* where it is while it's being carried, from the feet of whoever's carrying it: x, y, z and which way round */
 function held(kind) {
-  const s = size(kind); if (s.how === 'shoulder') return [-s.w - 0.12, 0.05, 1.45, 0]; if (s.how === 'head') return [0, 0, 1.80, kind === 'sofa' ? PI / 2 : 0]; if (s.how === 'wheel') return [-0.46, 0.10, 0, 0];
+  const s = size(kind); if (s.how === 'shoulder') return [-s.w - 0.055, 0.02, 1.455, 0]; if (s.how === 'head') return [0, 0, kind === 'sofa' ? 1.735 : 1.80, kind === 'sofa' ? PI / 2 : 0]; if (s.how === 'wheel') return [-0.46, 0.10, 0, 0];
   return [0, 0.17 + s.d, clamp(1.02 - s.h * 0.27, 0.66, 0.96) - (s.across ? 0.14 : 0), s.across || 0];
 }
 
@@ -157,7 +157,7 @@ function update(o) {
   for (const p of people) if (p.seat) p.seat.want = p.want.boat ? seatAt2(p) : p.job.landed || p.at.boat || p.w && p.w.zone !== 'land' ? p.seat.at : p.seat.home || (p.seat.home = luggage(p.job.land[p.i]));
   if (!at || o.calm) return settle(); if (!o.open) since = t;
   if (t > since + 0.4) { for (const p of people) passenger(p, dt); for (const h of hands) hand(h, dt); }
-  for (const e of things) e.live += ((e.by ? 0 : 1) - e.live) * min(1, dt * 3); for (const w of walkers) { w.move(dt); aside(w, dt); w.sag += (dip(w.feet()) - w.sag) * min(1, dt * 13); }
+  for (const e of things) e.live += ((e.by ? 0 : 1) - e.live) * min(1, dt * 3); for (const w of walkers) { const foot = Math.floor(w.ph * 2); w.move(dt); if (Math.floor(w.ph * 2) !== foot && w.v > 0.25) window.Sound.step(w.w ? 0.8 : clamp(0.75 - Math.hypot(w.x, w.y) / 14, 0.2, 0.7), w.x / 6); aside(w, dt); w.sag += (dip(w.feet()) - w.sag) * min(1, dt * 13); }
   for (const h of hands) if (h.load) carry(h);
 }
 const luggage = p => ({ land: [0.98, p.land[1] - 0.08], ang: -PI / 2, fills: p.fills }), seatAt2 = p => p.seat.for === p.want ? p.seat.spot : (p.seat.for = p.want, p.seat.spot = seatAt(p.want));
@@ -205,7 +205,7 @@ function draw(o, onDeck, onLand) {
       const s = e.size, low = clamp((0.72 - (h.rest[2] - h.z) - s.h * 0.5) / 0.6, 0.2, 1.25) * bend; pose.lean = (pose.lean || 0) * (1 - bend) + 0.95 * low - 0.06 * up; pose.drop = 0.42 * low; pose.back = 0.22 * low; pose.nod = -0.12 * bend; const hold = ease(h.u / 0.36), px = e.pose[0] - h.x, py = e.pose[1] - h.y, c = cos(h.yaw), sn = sin(h.yaw), ahead = -px * sn + py * c, z = e.pose[2] - h.z, swingA = pose.arms;
       const flat = s.how === 'front' ? [ahead - s.d * 0.35, z + (s.across ? 0.48 : min(s.h * 0.3, 0.12))] : s.how === 'head' ? [ahead + 0.10 * up, z + 0.02] : s.how === 'shoulder' ? [ahead + 0.30 * up, z + 0.04] : [0.30, z + 0.95], a = reach(flat[0], flat[1] + pose.drop, pose.lean, 1); pose.squeeze = s.how === 'front' ? clamp((0.24 - s.w) / 0.45, -0.12, 0.4) * hold : 0;
       /* and where each hand takes hold, for folk.js: x, y, z from the feet, how firmly, and which way the palm faces */
-      const wide = min(s.w + 0.015, 0.34), grab = s.how === 'front' ? [-1, 1].map(k => [k * wide, ahead - 0.03, z + clamp(s.h * 0.42, 0.05, 0.22), hold, s.w > 0.34 || s.h < 0.12 ? 'up' : 'in']) : s.how === 'shoulder' ? [[-0.30, ahead + 0.24, z - 0.045, hold, 'up'], up < 0.6 ? [0.2, ahead + 0.1, z, hold * (1 - ease(up / 0.6)), 'in'] : null] : s.how === 'head' ? [-1, 1].map(k => [k * 0.30, ahead + 0.05, z - 0.02, hold, 'up']) : null; if (grab) pose.grab = grab;
+      const wide = min(s.w + 0.015, 0.34), grab = s.how === 'front' ? [-1, 1].map(k => [k * wide, ahead - 0.03, z + clamp(s.h * 0.42, 0.05, 0.22), hold, s.w > 0.34 || s.h < 0.12 ? 'up' : 'in']) : s.how === 'shoulder' ? [[-s.w - 0.07, ahead + 0.27, z + 0.004, hold, 'up'], up < 0.6 ? [0.2, ahead + 0.1, z, hold * (1 - ease(up / 0.6)), 'in'] : null] : s.how === 'head' ? [-1, 1].map(k => [k * 0.30, ahead + 0.05, z + (e.kind === 'sofa' ? 0.105 : -0.02), hold, 'up']) : null; if (grab) pose.grab = grab;
       const both = s.how === 'front' || s.how === 'head' || up < 0.6; pose.arms = [lerp(swingA[0], a, hold), both ? lerp(swingA[1], a, hold * (s.how === 'front' || s.how === 'head' ? 1 : 1 - ease(up / 0.6))) : swingA[1]]; }
     figure(h.kind, pose, pusher(mat(h.x + cos(h.yaw) * h.off, h.y + sin(h.yaw) * h.off, h.z, h.yaw), h.w));
   }

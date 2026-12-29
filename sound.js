@@ -1,12 +1,13 @@
-/* sound.js: sea, wind, rain, the hull going through the water, a one-cylinder diesel, other ships, one foghorn and the harbour bells. All the music comes from the radio (radio.js). */
+/* sound.js: the recordings in sounds/ (all CC0, from Freesound; see README) arrive after the first click and take over from sounds made here, which play until then and stay if the recordings can't be had. Made here: sea, wind, rain, the hull going through the water, a one-cylinder diesel, other ships, one foghorn and the harbour bells. All the music comes from the radio (radio.js). */
 (function () {
 'use strict';
 let A = null;
+const HERE = document.currentScript && document.currentScript.src || document.baseURI;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 function start() {
   if (A) { A.ctx.resume(); return; }
-  const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A = build(new C()); fade(true);
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A = build(new C()); fade(true); if (typeof fetch === 'function') setTimeout(() => record(A), 1200);
 }
 /* how loud everything is, then the sea and weather, then the engine (settings.js). 1 is how it was made */
 const LOUD = [1, 1, 1]; function level(...v) { [LOUD[0], LOUD[1], LOUD[2]] = v; if (A) [A.all, A.out, A.boat].forEach((g, i) => g.gain.setTargetAtTime(v[i], A.ctx.currentTime, 0.05)); }
@@ -37,8 +38,22 @@ function build(ctx) {
   const hp = ctx.createStereoPanner(), hg = gain(0), hornIn = chain(filt('lowpass', 320), hg, hp, outside);
   /* the bell at the nearest harbour: thin and dull a long way off, clear close to */
   const bp = ctx.createStereoPanner(), bg = gain(0), bf = filt('lowpass', 900, 0.4); chain(bf, bg, bp, outside);
-  return { ctx, all, master, boat, out, outside, bf, bg, bp, bell: 0, wall, roar, wash, wind, rig, along, af, hiss, rainAir, rainWood, rf, eng, eg, ef, thrum, tp, hornIn, hg, hp, white, on: true, horn: 0, lap: 0, creak: 0, load: 0, roll: 0, gain, filt };
+  return { ctx, all, master, boat, out, outside, bf, bg, bp, bell: 0, wall, roar, wash, wind, rig, along, af, hiss, rainAir, rainWood, rf, eng, eg, ef, thrum, tp, hornIn, hg, hp, white, on: true, horn: 0, lap: 0, creak: 0, real: {}, load: 0, roll: 0, gain, filt };
 }
+/* real recordings. Loops run all the time at no volume until tick() turns them up; the others are played by play(). have(n) goes from 0 to 1 as one takes over from the made-up version */
+const LOOPS = { engine: 5.29136, sea: 50, hull: 32, wind: 22, rainroof: 32, rain: 30, howl: 30 }, ONCE = ['steps', 'creak1', 'creak2', 'creak3', 'creak4', 'creak5', 'gull1', 'gull2', 'gull3', 'gullb1', 'gullb2', 'geese1', 'seal1', 'seal2', 'seal3', 'seal4', 'seal5'];
+async function record(a, names = [...Object.keys(LOOPS), ...ONCE]) {
+  for (const n of names) try {
+    const q = await fetch(new URL(`sounds/${n}.mp3`, HERE).href); if (!q.ok) throw new Error(n + ' ' + q.status); const b = await a.ctx.decodeAudioData(await q.arrayBuffer()), r = a.real[n] = { b, at: a.ctx.currentTime }; if (!LOOPS[n]) continue;
+    const s = r.s = a.ctx.createBufferSource(), g = r.g = a.gain(0), f = r.f = a.filt('lowpass', 16000, 0.3); s.buffer = b; s.loop = true; s.loopStart = 0.06; s.loopEnd = 0.06 + LOOPS[n]; s.connect(f); f.connect(g); g.connect(n === 'engine' ? a.boat : n === 'rainroof' ? a.out : a.outside); s.start(0, 0.06 + Math.random() * LOOPS[n] * 0.9);
+  } catch (e) { console.warn('A recording didn’t load, so the made-up sound stays:', e.message); }
+}
+const have = n => { const r = A.real[n]; return r ? clamp((A.ctx.currentTime - r.at) / 2.5, 0, 1) : 0; };
+/* one of the short ones. o: pan, rate, from and long (seconds of it), into */
+function play(n, v, o = {}) { const r = A && A.real[n]; if (!r) return false; if (!A.on) return true; const t = A.ctx.currentTime + (o.at || 0), s = A.ctx.createBufferSource(), g = A.gain(v), p = A.ctx.createStereoPanner(), f = A.filt('lowpass', o.dull || 16000, 0.3); s.buffer = r.b; s.playbackRate.value = o.rate || 1; p.pan.value = clamp(o.pan || 0, -1, 1); s.connect(f); f.connect(g); g.connect(p); p.connect(o.into || A.out); if (o.long) { s.start(t, o.from || 0, o.long); } else s.start(t); return true; }
+const one = a => a[Math.random() * a.length | 0];
+/* a boot on planks or stone. v: how near, 0 to 1 */
+function step(v, pan) { if (A && A.on) play('steps', 0.2 * v, { from: (Math.random() * 8 | 0) * 0.5, long: 0.48, rate: 0.9 + Math.random() * 0.2, pan, into: A.outside }); }
 function fade(on) { if (!A) return; A.on = on; A.master.gain.setTargetAtTime(on ? 1.15 : 0, A.ctx.currentTime, 0.4); }
 /* called every frame.
    speed 0..1; rough, rain, snow 0..1; wind: the same, if it isn't what the sea would suggest; pit, roll: how the boat's lying, in radians; slap: the bow has just come down, how hard; house: you're indoors; quiet: tied up; title: the title screen, with no engine to talk over
@@ -46,12 +61,15 @@ function fade(on) { if (!A) return; A.on = on; A.master.gain.setTargetAtTime(on 
 function tick(s) {
   if (!A) return; const t = A.ctx.currentTime, blow = s.wind === undefined ? s.rough || 0 : s.wind, set = (p, v, c = 0.25) => p.setTargetAtTime(v, t, c), r = s.rough || 0, still = s.quiet ? 0.55 : 1, down = clamp(-(s.pit || 0) * 9, -0.5, 1);
   set(A.wall.frequency, s.house ? 1500 : 16000, 0.2); set(A.outside.gain, s.title ? 1.6 : 1, 0.8);
-  set(A.roar.gain, (0.13 + 0.20 * r) * still, 0.8); set(A.wash.gain, (0.012 + 0.040 * r) * still, 0.8); set(A.wind.gain, 0.014 + 0.085 * blow * blow + 0.03 * (s.snow || 0), 0.9); set(A.rig.gain, Math.max(0, blow - 0.5) * 0.10 + 0.012 * (s.snow || 0), 0.9);
-  set(A.along.gain, s.speed * (0.105 + 0.07 * down) * (s.house ? 1.5 : 1), 0.12); set(A.af.frequency, 520 + 260 * s.speed + 260 * down, 0.15); set(A.hiss.gain, s.speed * (0.012 + 0.022 * Math.max(0, down)), 0.1);
-  set(A.rainAir.gain, 0.038 * (s.rain || 0), 0.6); set(A.rainWood.gain, (s.house ? 0.85 : 0.30) * (s.rain || 0), 0.6); set(A.rf.frequency, s.house ? 1050 : 2600, 0.3);
+  const lay = (n, v, c = 0.8, rate) => { const q = A.real[n]; if (!q) return 1; const m = have(n); set(q.g.gain, v * m * GAIN[n], c); if (rate) set(q.s.playbackRate, rate, 0.15); return 1 - m; };   // plays the recording at v, and says how much of the made-up one is still wanted
+  { const k = lay('sea', (0.42 + 0.42 * r) * still); set(A.roar.gain, (0.13 + 0.20 * r) * still * (0.22 + 0.78 * k), 0.8); set(A.wash.gain, (0.012 + 0.040 * r) * still * k, 0.8); }
+  { const v = 0.10 + 0.9 * blow * blow + 0.25 * (s.snow || 0), k = lay('wind', v, 0.9, 0.92 + 0.16 * blow); set(A.wind.gain, (0.014 + 0.085 * blow * blow + 0.03 * (s.snow || 0)) * k, 0.9); }
+  { const v = Math.max(0, blow - 0.42) * 1.5 + 0.10 * (s.snow || 0), k = lay('howl', v, 0.9); set(A.rig.gain, (Math.max(0, blow - 0.5) * 0.10 + 0.012 * (s.snow || 0)) * k, 0.9); }
+  const kh = lay('hull', s.speed * (0.75 + 0.5 * down) * (s.house ? 1.4 : 1), 0.12, 0.84 + 0.28 * s.speed); set(A.along.gain, s.speed * (0.105 + 0.07 * down) * (s.house ? 1.5 : 1) * kh, 0.12); set(A.af.frequency, 520 + 260 * s.speed + 260 * down, 0.15); set(A.hiss.gain, s.speed * (0.012 + 0.022 * Math.max(0, down)) * (0.25 + 0.75 * kh), 0.1);
+  { const w = s.rain || 0, a = lay('rain', w * (s.house ? 0.5 : 1), 0.6), b = lay('rainroof', w * (s.house ? 1 : 0.12), 0.6); set(A.rainAir.gain, 0.038 * w * a, 0.6); set(A.rainWood.gain, (s.house ? 0.85 : 0.30) * w * b, 0.6); } set(A.rf.frequency, s.house ? 1050 : 2600, 0.3);
   /* the engine labours as the bow climbs, and races a little as it drops */
-  A.load += (clamp((s.pit || 0) * 7, -0.6, 1) * (0.3 + 0.7 * s.speed) - A.load) * 0.10; set(A.eg.gain, s.engine ? (0.14 + 0.13 * s.speed) * (1 + 0.45 * Math.max(0, A.load)) * (s.house ? 0.85 : 1) : 0); set(A.eng.playbackRate, (0.72 + 0.62 * s.speed) * (1 - 0.13 * A.load), 0.12); set(A.ef.frequency, 340 + 160 * Math.max(0, A.load), 0.15);
-  if (s.slap > 0) slap(s.slap); if (t > A.lap) { A.lap = t + 0.35 + Math.random() * (s.speed > 0.3 ? 1.1 : 1.9) / (0.6 + r); if (t > 0.5) lap(0.35 + 0.65 * r + 0.2 * s.speed); }
+  A.load += (clamp((s.pit || 0) * 7, -0.6, 1) * (0.3 + 0.7 * s.speed) - A.load) * 0.10; const ev = s.engine ? (0.14 + 0.13 * s.speed) * (1 + 0.45 * Math.max(0, A.load)) * (s.house ? 0.85 : 1) : 0, ke = lay('engine', ev / 0.27, 0.25, (0.62 + 0.42 * s.speed) * (1 - 0.13 * A.load)); if (A.real.engine) set(A.real.engine.f.frequency, (s.house ? 900 : 3200) + 900 * Math.max(0, A.load), 0.15); set(A.eg.gain, ev * ke); set(A.eng.playbackRate, (0.72 + 0.62 * s.speed) * (1 - 0.13 * A.load), 0.12); set(A.ef.frequency, 340 + 160 * Math.max(0, A.load), 0.15);
+  if (s.slap > 0) slap(s.slap); if (t > A.lap) { A.lap = t + 0.35 + Math.random() * (s.speed > 0.3 ? 1.1 : 1.9) / (0.6 + r); if (t > 0.5) lap((0.35 + 0.65 * r + 0.2 * s.speed) * (1 - 0.7 * have('sea'))); }
   /* timbers, when she leans over */
   { const d = (s.roll || 0) - A.roll; A.roll = s.roll || 0; if (Math.abs(d) > 0.0009 && Math.abs(A.roll) > 0.02 && t > A.creak && Math.random() < 0.06 + 0.2 * r) { A.creak = t + 2.4 + Math.random() * 6; creak(0.4 + r); } }
   const b = s.ship; set(A.thrum.gain, b && b.big ? 0.30 * Math.max(0, 1 - b.d / 0.75) ** 2 : 0, 0.5); if (b) { set(A.tp.pan, b.pan, 0.3); if (b.toot) toot(b); }
@@ -62,6 +80,8 @@ function tick(s) {
   if (close) { set(A.bp.pan, h.pan, 0.2); set(A.bf.frequency, 900 + 5600 * close * close, 0.3); if (t > A.bell) { A.bell = t + (s.quiet ? 9 + Math.random() * 11 : (2.4 + Math.random() * 3) * (h.rest || 1) / (0.8 + 0.5 * r)); ring(h.note); } }
 }
 /* one swing of the clapper, and often a softer one as it comes back. Each partial: how high above the note, how loud, how many seconds it lasts */
+/* what makes each loop about as loud as the made-up sound it replaces */
+const GAIN = { sea: 0.28, hull: 0.18, wind: 0.14, howl: 0.11, rain: 0.30, rainroof: 0.52, engine: 0.125 };
 const BELL = 0.42, PARTIALS = [[0.5, .22, 5], [1, .5, 3.6], [1.19, .3, 2.6], [1.5, .16, 1.9], [2, .4, 1.7], [2.51, .14, 1], [3.01, .16, 0.7], [4.17, .09, 0.4]];
 function ring(note) {
   if (!A.on) return; const swing = (at, v) => { const t = A.ctx.currentTime + at; for (const [m, a, d] of PARTIALS) { const o = A.ctx.createOscillator(), g = A.gain(0); o.frequency.value = note * m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0004, t + d); o.connect(g); g.connect(A.bf); o.start(t); o.stop(t + d + 0.05); } };
@@ -89,6 +109,7 @@ function call(kind, pan, v) {
   if (kind === 'crackle') { for (let i = 0; i < 26; i++) noise(0.03, 3600 + Math.random() * 3600, 2, 0.10 * v * Math.random(), hit(0.002), { at: Math.random() * 3.2, pan: pan + Math.random() * 0.4 - 0.2 }); return; }
   if (kind === 'wings') { for (let i = 0; i < 46; i++) { const at = Math.random() * 6.5, p = clamp(pan + Math.random() * 0.8 - 0.4, -1, 1), n = 0.06 * v * (0.3 + 0.7 * Math.random()); for (let j = 0; j < 4; j++) noise(0.09, 700 + Math.random() * 900, 1.1, n, hit(0.03), { at: at + j * 0.115, pan: p, into: A.outside }); } return; }
   /* a gull, laughing; geese talking on the wing; something breathing out; something going into the water */
+  if (kind === 'geese' && play('geese1', 0.13 * v, { pan, into: A.outside, rate: 0.96 + Math.random() * 0.08 })) return; if (kind === 'gull' && play(one(['gull1', 'gull2', 'gull3', 'gullb1', 'gullb2']), 0.075 * v, { pan, into: A.outside, rate: 0.94 + Math.random() * 0.12, dull: 2500 + 9000 * v })) return;
   if (kind === 'gull' || kind === 'geese') {
     const gull = kind === 'gull', p = A.ctx.createStereoPanner(), f = A.filt('bandpass', gull ? 1900 : 900, 1.1); p.pan.value = clamp(pan, -1, 1); f.connect(p); p.connect(A.outside); const n = gull ? 3 + (Math.random() * 5 | 0) : 9; let at = t;
     for (let i = 0; i < n; i++) { const d = gull ? (i ? 0.17 : 0.42) * (0.85 + 0.3 * Math.random()) : 0.10 + 0.10 * Math.random(), o = A.ctx.createOscillator(), g = A.gain(0), q = gull ? 880 + 90 * Math.random() : (Math.random() < 0.5 ? 470 : 610) * (0.93 + 0.14 * Math.random()), loud = v * (gull ? 0.055 : 0.045) * (0.6 + 0.4 * Math.random()); o.type = 'sawtooth'; o.frequency.setValueAtTime(q * 0.8, at); o.frequency.linearRampToValueAtTime(q * (gull ? 1.32 : 1.12), at + d * 0.35); o.frequency.linearRampToValueAtTime(q * 0.86, at + d); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(loud, at + d * 0.2); g.gain.linearRampToValueAtTime(loud * 0.7, at + d * 0.7); g.gain.linearRampToValueAtTime(0, at + d); o.connect(g); g.connect(f); o.start(at); o.stop(at + d + 0.02); at += d + (gull ? 0.07 : 0.05 + 0.28 * Math.random()); } return;
@@ -96,6 +117,7 @@ function call(kind, pan, v) {
   if (kind === 'puff') { noise(0.34, 1500, 0.6, 0.35 * v, hit(0.03), { type: 'lowpass', to: 500, pan: clamp(pan, -1, 1), into: A.outside }); return; }
   if (kind === 'splash') { noise(0.55, 1300, 0.5, 0.9 * v, hit(0.01), { type: 'lowpass', to: 420, pan: clamp(pan, -1, 1), into: A.outside }); return; }
   if (kind === 'whistle') { const p = A.ctx.createStereoPanner(); p.pan.value = pan; p.connect(A.outside); for (let i = 0; i < 3; i++) { const o = A.ctx.createOscillator(), l = A.ctx.createOscillator(), a = A.gain(90), g = A.gain(0), u = t + i * 0.55; o.frequency.value = 2350; l.frequency.value = 31; l.connect(a); a.connect(o.frequency); g.gain.setValueAtTime(0, u); g.gain.linearRampToValueAtTime(0.05 * v, u + 0.03); g.gain.setValueAtTime(0.05 * v, u + 0.3); g.gain.linearRampToValueAtTime(0, u + 0.38); o.connect(g); g.connect(p); for (const x of [o, l]) { x.start(u); x.stop(u + 0.4); } } return; }
+  if (play('seal' + (1 + (Math.random() * 5 | 0)), 0.2 * v, { pan, into: A.outside, rate: 0.9 + Math.random() * 0.15, dull: 1800 + 8000 * v })) return;
   const o = A.ctx.createOscillator(), f = A.filt('bandpass', 620, 1.4), g = A.gain(0), p = A.ctx.createStereoPanner(), d = 1.1 + Math.random() * 1.2, n = 250 + Math.random() * 150; o.type = 'sawtooth'; o.frequency.setValueAtTime(n * 0.8, t); o.frequency.linearRampToValueAtTime(n * (1.25 + Math.random() * 0.4), t + d * 0.4); o.frequency.linearRampToValueAtTime(n * 0.7, t + d); f.frequency.setValueAtTime(420, t); f.frequency.linearRampToValueAtTime(900, t + d * 0.45); f.frequency.linearRampToValueAtTime(380, t + d); p.pan.value = pan;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16 * v, t + d * 0.25); g.gain.linearRampToValueAtTime(0.13 * v, t + d * 0.7); g.gain.linearRampToValueAtTime(0, t + d); o.connect(f); f.connect(g); g.connect(p); p.connect(A.outside); o.start(t); o.stop(t + d + 0.05);
 }
@@ -111,10 +133,10 @@ function slap(k) {
 }
 /* small water against the side */
 function lap(k) { const p = Math.random() * 1.6 - 0.8, n = 1 + (Math.random() * 2.4 | 0); for (let i = 0; i < n; i++) noise(0.10 + Math.random() * 0.20, 340 + Math.random() * 520, 2.6, (0.10 + 0.17 * Math.random()) * k, hit(0.02 + Math.random() * 0.03), { at: i * (0.09 + Math.random() * 0.13), to: 260 + Math.random() * 700, pan: p, into: A.outside }); }
-function creak(k) { if (!A || !A.on) return; const t = A.ctx.currentTime, o = A.ctx.createOscillator(), f = A.filt('bandpass', 430 + Math.random() * 380, 7), g = A.gain(0), d = 0.5 + Math.random() * 0.7, a = 46 + Math.random() * 40; o.type = 'sawtooth'; o.frequency.setValueAtTime(a, t); o.frequency.linearRampToValueAtTime(a * (0.7 + Math.random() * 0.7), t + d); g.gain.setValueAtTime(0, t); for (let i = 1; i <= 6; i++) g.gain.linearRampToValueAtTime(0.055 * k * (0.3 + Math.random() * 0.7), t + d * i / 7); g.gain.linearRampToValueAtTime(0, t + d); o.connect(f); f.connect(g); g.connect(A.out); o.start(t); o.stop(t + d + 0.05); }
+function creak(k) { if (!A || !A.on) return; if (play('creak' + (1 + (Math.random() * 5 | 0)), 0.11 * k, { rate: 0.8 + Math.random() * 0.35, pan: Math.random() * 1.2 - 0.6 })) return; const t = A.ctx.currentTime, o = A.ctx.createOscillator(), f = A.filt('bandpass', 430 + Math.random() * 380, 7), g = A.gain(0), d = 0.5 + Math.random() * 0.7, a = 46 + Math.random() * 40; o.type = 'sawtooth'; o.frequency.setValueAtTime(a, t); o.frequency.linearRampToValueAtTime(a * (0.7 + Math.random() * 0.7), t + d); g.gain.setValueAtTime(0, t); for (let i = 1; i <= 6; i++) g.gain.linearRampToValueAtTime(0.055 * k * (0.3 + Math.random() * 0.7), t + d * i / 7); g.gain.linearRampToValueAtTime(0, t + d); o.connect(f); f.connect(g); g.connect(A.out); o.start(t); o.stop(t + d + 0.05); }
 const pencil = () => noise(0.42, 3400, 1.1, 0.10, (g, t, v, d) => { g.setValueAtTime(0, t); for (let i = 0; i <= 10; i++) g.linearRampToValueAtTime(v * (0.5 + Math.random() * 0.6), t + 0.02 + i * d / 11); g.linearRampToValueAtTime(0, t + d); });
 const gravel = () => { for (let i = 0; i < 5; i++) setTimeout(() => noise(0.5, 180 + Math.random() * 500, 0.8, 0.9, (g, t, v, d) => { g.setValueAtTime(v * Math.random(), t); g.exponentialRampToValueAtTime(0.001, t + d); }), i * 190); };
 /* alongside: the fender takes it, and things are put down on the planks */
 const bumpUp = () => { noise(0.22, 210, 1.2, 0.5, hit(0.01), { type: 'lowpass' }); noise(0.30, 480, 3, 0.10, hit(0.05), { at: 0.12 }); }, putDown = () => { noise(0.12, 260, 1.4, 0.35, hit(0.006), { type: 'lowpass', pan: 0.35 }); noise(0.05, 1300, 2, 0.05, hit(0.004), { pan: 0.35 }); };
-window.Sound = { level, call, toll, toot: b => A && toot(b), start, fade, tick, pencil, gravel, bumpUp, putDown, ready: () => !!A, node: () => A && { ctx: A.ctx, out: A.all }, build: c => (A = build(c)) };
+window.Sound = { step, record: () => record(A), play, level, call, toll, toot: b => A && toot(b), start, fade, tick, pencil, gravel, bumpUp, putDown, ready: () => !!A, node: () => A && { ctx: A.ctx, out: A.all }, build: c => (A = build(c)) };
 })();

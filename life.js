@@ -68,13 +68,15 @@ function living(kind, base, o, push) {
   if (kind === 'sheep') body = mul4(base, tilt(-(o.pit || 0) * 0.4, -(o.rol || 0) * 0.5, still ? 0 : drift(t * 0.12, n) * 0.35 * live));
   P.forEach((p, i) => {
     let m = body; if (!still) {
-      if (p.name === 'head') { const yaw = o.look !== undefined ? clamp(o.look, -1.2, 1.2) + drift(t * 0.3, n + 2) * 0.12 : drift(t * 0.32, n + 2) * (kind === 'palm' ? 0.05 : 0.95), nod = kind === 'palm' ? drift(t * 0.9, n) * 0.06 : drift(t * 0.5, n + 5) * (kind === 'goose' ? 0.45 : 0.14); m = mul4(body, tilt(nod * (0.3 + 0.7 * live) + (o.talk && !o.still ? 0.035 * Math.sin(t * 5.1) * Math.sin(t * 1.9) + 0.02 * Math.sin(t * 8.3) : 0), 0, yaw * (0.3 + 0.7 * live), p.at)); }
+      if (p.name === 'head') { const yaw = o.look !== undefined ? clamp(o.look, -1.2, 1.2) + drift(t * 0.3, n + 2) * 0.12 : drift(t * 0.32, n + 2) * (kind === 'palm' ? 0.05 : kind === 'sheep' ? 0.4 : 0.8), nod = kind === 'palm' ? drift(t * 0.9, n) * 0.06 : drift(t * 0.5, n + 5) * (kind === 'goose' ? 0.24 : 0.14); m = mul4(body, tilt(nod * (0.3 + 0.7 * live) + (o.talk && !o.still ? 0.035 * Math.sin(t * 5.1) * Math.sin(t * 1.9) + 0.02 * Math.sin(t * 8.3) : 0), 0, yaw * (0.3 + 0.7 * live), p.at)); }
       if (p.name === 'tail') m = mul4(body, tilt(0, 0, drift(t * 0.8, n) * 0.5, p.at));
       if ((p.name === 'armR' || p.name === 'extra') && o.wave) m = mul4(body, tilt(Math.sin(t * 2.2) * 0.07 * o.wave, Math.sin(t * 1.7) * 0.10 * o.wave, 0, P.find(q => q.name === 'armR').at));
     }
     push(kind, i, m);
   }); doing = null;
 }
+/* where the flame is in the lantern somebody holds up: the middle of the part of it that glows */
+const flames = {}, flame = kind => flames[kind] || (flames[kind] = (() => { const q = parts(kind).find(p => p.name === 'extra'), at = [0, 0, 0]; let n = 0; if (q) for (let i = 0; i < q.data.length; i += 12) if (q.data[i + 6] > 3) { n++; for (let j = 0; j < 3; j++) at[j] += q.data[i + j]; } return n ? at.map(v => v / n) : [0.30, 0.32, 1.35]; })());
 const GREET = { enough: 'ned', thoughts: 'ivy', interim: 'tam', biscuit: 'bet', aunts: 'augusta', nearly: 'ted', far: 'quill', farrow: 'una', kirk: 'maud', ward: 'iain' };
 const frameOf = Q => [Q.rx, Q.ry, 0, 0, Q.dx, Q.dy, 0, 0, 0, 0, 1, 0, Q.E[0], Q.E[1], Q.deck, 1];          // the landing's own measurements: right, along, up from its outer end
 function homely(id) { const P = PLACES.find(p => p.id === id), h = P.homes[0]; return [h[0] * M, h[1] * M]; }
@@ -110,7 +112,7 @@ function scene(o) {
   /* --- whoever's meeting you, with a lantern --- */
   for (const P of PLACES) {
     const D = dock(P.id), d = Math.hypot(D.E[0] - bx, D.E[1] - by); if (d > 1500) continue; const nobody = !window.Talk.there(P.id); const f = frameOf(D), wedding = P.id === 'far' && T && (T.vows || T.wed === T.night);
-    if (!nobody && (!asleep || (moored && G.to === P.id && G.hours < 24.6))) { const at = [0.55, 4.9], w = apply(f, [at[0], at[1], 0]), helm = apply(boatM, [0, -2.2, 0]), look = Math.atan2(-(helm[0] - w[0]), helm[1] - w[1]), base = mat(w[0], w[1], w[2], look), wave = d < 160 ? 1.6 : 1; living(GREET[P.id], base, { t, seed: P.id.length * 13, look: 0, wave, still: o.calm, talk: moored && window.Voice.speaking }, onLand); const p = apply(base, GREET[P.id] === 'augusta' ? [0.3, 0.32, 1.3] : [0.30 + Math.sin(t * 1.7) * 0.05 * wave, 0.32, 1.35 - window.Folk.low(GREET[P.id])]); if (GREET[P.id] !== 'augusta') lights.push({ p, c: [1, .62, .24], k: 1, r: 2.2, soft: 60 }); if (!lantern || d < lantern.d) lantern = { p, d, k: 1 }; }
+    if (!nobody && (!asleep || (moored && G.to === P.id && G.hours < 24.6))) { const at = [0.55, 4.9], w = apply(f, [at[0], at[1], 0]), helm = apply(boatM, [0, -2.2, 0]), look = Math.atan2(-(helm[0] - w[0]), helm[1] - w[1]), base = mat(w[0], w[1], w[2], look), wave = d < 160 ? 1.6 : 1; let hang = null; living(GREET[P.id], base, { t, seed: P.id.length * 13, look: 0, wave, still: o.calm, talk: moored && window.Voice.speaking }, (k, i, m, big) => { if (parts(k)[i].name === 'extra') hang = m; onLand(k, i, m, big); }); const low = window.Folk.low(GREET[P.id]), p = GREET[P.id] === 'augusta' || !hang ? apply(base, [0.3, 0.32, 1.3]) : apply(hang, flame(GREET[P.id])); if (GREET[P.id] !== 'augusta' && hang) for (let i = 0; i < 3; i++) p[i] -= hang[8 + i] * low; if (GREET[P.id] !== 'augusta') lights.push({ p, c: [1, .62, .24], k: 1, r: 2.2, soft: 60 }); if (!lantern || d < lantern.d) lantern = { p, d, k: 1 }; }
     if (wedding) {
       if (!wedString) { const pts = []; for (let i = 0; i <= 6; i++) pts.push([i % 2 ? -1.1 : 1.1, i * 5.2, 2.75 + (i % 2) * 0.1]); wedString = string(pts, 0.42); window.Props.KINDS.wedlights = () => [{ name: 'body', data: wedString.data, at: [0, 0, 0] }]; }
       onLand('wedlights', 0, f); if (d < 900) for (const b of wedString.bulbs) lights.push({ p: apply(f, b), c: BULB[b[3]], k: 0.16, r: 0.7, soft: 30, dry: 1 });
@@ -150,5 +152,5 @@ function scene(o) {
   if (G.omen) window.Omens.scene(G, { t, calm: o.calm, az: o.az, house: o.house, mat, sound: window.Sound.call }, onLand, lights);
   return { aboard, ashore, lights, floats, lantern, wake, soon: [...T ? window.Crew.soon(T) : G.story ? window.Story.soon(G) : [], ...window.Wild ? window.Wild.soon(G) : []] };
 }
-window.Life = { doing: o => { doing = o; }, cast, traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };
+window.Life = { sit, doing: o => { doing = o; }, cast, traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };
 })();
