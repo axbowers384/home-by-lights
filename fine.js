@@ -211,6 +211,16 @@ vec3 env(vec3 r,float l){ r.z=abs(r.z); return textureLod(uEnv,r.xy/(1.+r.z)*.5+
 vec3 bumpN(vec3 n,float h,float k){ vec3 a=dFdx(vp), b=dFdy(vp), r1=cross(b,n), r2=cross(n,a); float det=dot(a,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*k; g*=min(1.,1.2*abs(det)/max(length(g),1e-12)); g=abs(det)*n-g; float gl=dot(g,g); return gl>1e-24?g*inversesqrt(gl):n; }
 /* how a surface shines, from how rough the photograph says it is: 0 is glass, 1 is chalk */
 void shine(float r,out float sp,out float gl,out float lodr){ r=clamp(r,.05,1.); sp=mix(1.25,.07,smoothstep(.12,.92,r)); gl=exp2(mix(9.,2.6,r)); lodr=.6+4.6*r; }
+/* snow lying on the boat has depth: it is thickest in the middle of a board, thins to wet grains at a ragged edge, and drifts in low humps */
+float drift(vec2 p){ return fb3(p*2.6)*.75+vn(p*13.)*.16+vn(p*37.)*.09; }
+void blanket(inout vec3 col,inout vec3 n,vec3 n0,inout float sp,float near){
+  vec2 p=vl.xy; float e=.012, a=drift(p), grit=vn(p*170.), lie=smoothstep(.55,.93,n0.z), d=a+.30*uFrost-.52-(1.-lie)*.4+(grit-.5)*.07;
+  float sn=smoothstep(.0,.035,d), wet=smoothstep(-.10,-.01,d)*(1.-sn), deep=smoothstep(0.,.16,d);
+  col*=1.-.45*wet; sp=mix(sp,1.2,wet*.6);
+  vec2 g=vec2(drift(p+vec2(e,0.))-a,drift(p+vec2(0.,e))-a)/e; g*=mix(.16,.05,deep); 
+  vec3 s=normalize(n0-vec3(g,0.)+near*.22*vec3(vn(p*210.)-.5,vn(p.yx*230.+7.)-.5,0.));
+  col=mix(col,mix(vec3(.56,.60,.65),vec3(.72,.765,.82),deep)*(.90+.10*grit),sn*(.80+.20*deep)); n=normalize(mix(n,s,sn)); sp*=1.-.85*sn;
+}
 void main(){
   bool pic=uMats>.5; vec3 px=dFdx(vp), py=dFdy(vp); vec2 ux=dFdx(vt.xy), uy=dFdy(vt.xy); float metal=0.;
   if(uBoat<.5&&vh<-1.) discard; int m=int(vt.z+.5); if(m==5&&vt.z<5.39&&uHours>21.+4.2*((vt.z-5.)/.8+.5)) m=6; vec3 n=normalize(vn_), v=-normalize(vp); float dist=length(vp); if(dot(n,v)<0.) n=-n; vec2 u=vt.xy; vec3 col=vc, em=vec3(0); float gl=22., sp=.10, near=exp(-dist/160.), lodr=4., soft=0., sheen=0., shy=1.; vec3 n0=n;
@@ -311,7 +321,7 @@ void main(){
   /* boards out in the weather: spray lies in patches, darkens the wood and shines */
   if(uBoat>.5&&(m==8||m==1||m==0||m==4)&&inn<.5&&vl.z<2.05){ vec3 up=transpose(uRot)*n0; float lie=smoothstep(.55,.92,up.z); wetb=lie*smoothstep(.40,.62,fb3(vl.xy*vec2(3.4,1.9)+3.)+.10*vn(vl.xy*21.)-.02-.16*uSunny)*(1.-.75*uFrost)*(1.-.35*uSunny)+(1.-lie)*.22*(1.-.7*uSunny); col*=mix(1.,.50,wetb); sp=mix(sp,1.5,wetb); gl=mix(gl,240.,wetb*lie); lodr=mix(lodr,1.2,wetb*lie); n=normalize(mix(n,n0,wetb*lie*.72)); if(near>.5) n=normalize(n+lie*wetb*.030*vec3(vn(vl.xy*38.)-.5,vn(vl.yx*41.+5.)-.5,0.)); }
   float sh=uBoat>.5?1.:texture(uShade,mapUV(vp.xy+uCam.xy)).r;
-  if(uBoat>.5) sh=texture(uShade,mapUV(uCam.xy)).r; if(uLit>.02&&dot(n,uMoon)+soft+.05>0.) sh*=open(vp,n0); if(uBoat>.5&&inn<.5&&(m<19||m==23||m==25)) col=mix(col,vec3(.74,.79,.85),uFrost*smoothstep(.72,.96,n.z)*smoothstep(.42,.66,fb3(vl.xy*2.6)+.25*uFrost)*.9);
+  if(uBoat>.5) sh=texture(uShade,mapUV(uCam.xy)).r; if(uLit>.02&&dot(n,uMoon)+soft+.05>0.) sh*=open(vp,n0); if(uBoat>.5&&inn<.5&&uFrost>.02&&(m<19||m==23||m==25)&&n0.z>.5) blanket(col,n,n0,sp,near);
   vec3 hv=normalize(v+uMoon); float l=max((dot(n,uMoon)+soft)/(1.+soft),0.)*sh, fr=pow(1.-clamp(dot(n,v),0.,1.),5.); vec3 F0=mix(vec3(.04),min(col*1.7,vec3(.95)),metal), F=F0+(1.-F0)*fr, tint=mix(vec3(1.),min(F0*2.2,vec3(1.)),metal); col*=1.-.80*metal; vec3 room=vec3(1.,.28,0.), rl=transpose(uRot)*n; bool lit3=uLit3>.5&&inn>.5; if(lit3) room=roomAt(vl,rl);
   float rim=pow(1.-clamp(dot(n,v),0.,1.),3.); vec3 lampL=vec3(0); lampG=gl; if(inn<.99) lampL=lamps(vp,n,n0);
   vec3 c=col*(uLit*uKC*vec3(.86,.93,1.)*l*.62+ambient(n)*mix(1.,room.g*(1.+.45*uSunny),inn)+beams(vp,n)*1.4*(1.-inn)+lampL*shy*(1.-inn)+(uBoat>.5?village(vp,n)*.5*(1.-inn):village(vp,n)*.8)); c+=tint*sp*lampS*(1.-inn);
@@ -346,13 +356,16 @@ void main(){ vec2 q=g.xy*g.z; float r=g.z; vb=-bed(q); float calm=mix(.18,1.,smo
   if(r<2600.){ float s=r*.055; D+=lay(uD0,q*uInv.x+uOf[0],uFr.x,max(0.,log2(s/.76))).xyz*(1.-smoothstep(1700.,2600.,r)); if(r<340.) D+=lay(uD1,q*uInv.y+uOf[1],uFr.y,max(0.,log2(s/.18))).xyz*(1.-smoothstep(200.,340.,r)); }
   D*=calm; vz=D.z; vq=q; vp=vec3(q+D.xy,D.z-uCam.z); gl_Position=proj(vp); }`;
 const WATER_FS = COMMON + LIGHT + WAVES + `
-in vec2 vq; in vec3 vp; in float vz, vb; out vec4 o; uniform sampler2D uEnv, uRefl;${window.Shade.GLSL} uniform int uN; uniform vec3 uLP[8], uLC[8]; uniform vec4 uHull, uShip; uniform float uWake, uGleam; uniform vec4 uLiv[8]; uniform vec2 uLivD[8]; uniform int uLivN; uniform vec3 uShipL; uniform int uNB; uniform vec4 uBy[4], uByC[4], uByT;
+in vec2 vq; in vec3 vp; in float vz, vb; out vec4 o; uniform sampler2D uEnv, uRefl;${window.Shade.GLSL} uniform int uN; uniform vec3 uLP[8], uLC[8]; uniform vec4 uHull, uShip; uniform float uWake, uGleam, uRain; uniform vec4 uLiv[8]; uniform vec2 uLivD[8]; uniform int uLivN; uniform vec3 uShipL; uniform int uNB; uniform vec4 uBy[4], uByC[4], uByT;
 vec3 env(vec3 r,float l){ r.z=max(r.z,.0)+.002; return textureLod(uEnv,r.xy/(1.+r.z)*.5+.5,l).rgb; }
 void main(){
   float t=length(vp); vec3 d=vp/t; vec2 vd=normalize(d.xy), vs=vec2(vd.y,-vd.x), wp=vq+uCam.xy;
   float gust=.55+.9*vn(wp*.0075+uTime*.018)*(.6+.8*vn(wp*.031-uTime*.03)), calm=mix(.25,1.,smoothstep(0.,6.,vb));
   vec4 a=layA(uS0,vq*uInv.x+uOf[0],uFr.x), b=layA(uS1,vq*uInv.y+uOf[1],uFr.y), c3=layA(uS2,vq*uInv.z+uOf[2],uFr.z); vec3 k=vec3(1.,.95,.85*gust)*uSea*calm;
   vec2 S=a.xy*k.x+b.xy*k.y+c3.xy*k.z; float V=.0011+.5*(max(a.z-dot(a.xy,a.xy),0.)*k.x*k.x+max(b.z-dot(b.xy,b.xy),0.)*k.y*k.y+max(c3.z-dot(c3.xy,c3.xy),0.)*k.z*k.z)+.0040*gust*gust*smoothstep(8.,120.,t);
+  /* rain: every drop leaves a ring that runs out and dies. Further off there are only the pits they make, which take the shine off */
+  if(uRain>.02&&t<60.){ float nr=smoothstep(16.,5.,t); if(nr>0.) for(int i=0;i<3;i++){ float cs=i==0?.31:i==1?.23:.41, fi=float(i); vec2 g=wp/cs+fi*7.7, id=floor(g); float h=h21(id+fi*19.), T=uTime*(1.1+.5*h)+h*9., k=floor(T), f=T-k; if(h21(id+k*3.7+fi)>uRain*.85) continue; vec2 c0=vec2(h21(id+k+5.),h21(id+k+11.))*.36+.32, q=(fract(g)-c0)*cs; float L=length(q), r=f*.30*cs, w=.006+.008*f, e=(L-r)/w; S+=q/max(L,1e-3)*sin(e*2.2)*exp(-e*e)*(1.-f)*(1.-f)*.75*nr; }
+    V+=uRain*(.004+.010*vn(wp*9.+uTime*7.))*smoothstep(2.,12.,t)*smoothstep(60.,25.,t); }
   vec3 view=-d, n=normalize(vec3(-S,1.)); float gv=max(-d.z,.012), cv=clamp(dot(n,view),.02,1.);
   float F=.02+.98*pow(1.-cv,5.)/(1.+20.*V); vec3 r=reflect(d,n); r.z=abs(r.z)+.03+V*1.5; r=normalize(r);
   vec3 sky=env(r,clamp(2.+log2(1.+V*160.),0.,6.));
@@ -365,9 +378,9 @@ void main(){
   float lap=9.; for(int i=0;i<uNB;i++){ vec3 e=uBy[i].xyz-vp; float w=uBy[i].w, L=length(e.xy); if(L>9.*w) continue; lap=min(lap,L-w); vec3 q=reflect(d,normalize(vec3(-S*.8,1.))); q.z=abs(q.z)+.01; vec2 f=normalize(q.xy); float s=dot(e.xy,f), b0=abs(e.x*f.y-e.y*f.x), up=max(s-w,0.)*q.z/length(q.xy)-e.z, hi=up/uByT[i], foot=1.-smoothstep(.05*w,.45*w,up), soft_=.05+sqrt(V)*.9*max(s,0.), wide_=w*mix(mix(.80,uByC[i].w,clamp((hi-.1)/.9,0.,1.)),1.,foot), cov=smoothstep(wide_+soft_,wide_-soft_,b0)*step(0.,s)*smoothstep(1.+soft_/uByT[i],1.-soft_/uByT[i],hi);
     vec3 bc=mix(uByC[i].rgb,vec3(.5),step(w,1.2)*step(.45,hi)*step(hi,.57)), bn=normalize(vec3(-f,.15)); mir=mix(mir,bc*(uLit*uKC*.24+ambient(bn)*.9+lantern(vp+q*max(s-w,0.),bn)*.20),cov*(.90-.30*clamp(hi,0.,1.))); }
   float sh=texture(uShade,mapUV(wp)).r*(uLit>.02&&t<420.?open(vp,vec3(0,0,1)):1.), moonF=max(dot(vd,normalize(uMoon.xy+1e-5)),0.);
-  vec3 body=mix(vec3(.0005,.0030,.0050),vec3(.0045,.0110,.0110),exp(-max(vb,0.)*.45))*(.35+.65*uLit)+uLit*sh*uKC*vec3(.004,.020,.022)*pow(moonF,3.)*clamp(vz*.9+.12,0.,1.)*(1.-F)+(uSunny+.35*uDay)*mix(mix(vec3(.004,.026,.036),vec3(.030,.085,.080),exp(-max(vb,0.)*.30)),vec3(.013,.026,.030),uVeil*.65)*(.6+.4*sh);
+  vec3 body=mix(vec3(.0005,.0030,.0050),vec3(.0045,.0110,.0110),exp(-max(vb,0.)*.45))*(.35+.65*uLit)+uLit*sh*uKC*vec3(.004,.020,.022)*pow(moonF,3.)*clamp(vz*.9+.12,0.,1.)*(1.-F)+(uSunny+.35*uDay)*mix(mix(vec3(.004,.026,.036),vec3(.030,.085,.080),exp(-max(vb,0.)*.30)),vec3(.013,.026,.030),uVeil*.65)*(.6+.4*mix(sh,1.,uVeil));
   vec3 c=mix(body,mir*.92,clamp(F,0.,1.));
-  { vec3 h=normalize(uMoon+view); vec2 s=-h.xy/h.z-S; float D=exp(-dot(s,s)/(2.*V))/(TAU*V), fh=.02+.98*pow(1.-clamp(dot(h,view),0.,1.),5.); c+=uLit*sh*uKC*vec3(1.,.93,.82)*min(fh*D/(4.*gv+.08),60.)*.040; }
+  { vec3 h=normalize(uMoon+view); vec2 s=-h.xy/h.z-S; float D=exp(-dot(s,s)/(2.*V))/(TAU*V), fh=.02+.98*pow(1.-clamp(dot(h,view),0.,1.),5.); c+=(1.-.92*uVeil*uDay)*uLit*sh*uKC*vec3(1.,.93,.82)*min(fh*D/(4.*gv+.08),60.)*.040; }
   for(int i=0;i<uN;i++){ vec3 L=uLP[i]-vp; float q=length(L), tot=length(uLP[i]); L/=q; if(t>tot*1.02) continue; vec3 h=normalize(L+view); vec2 s=-h.xy/h.z-S; float D=exp(-dot(s,s)/(2.*V))/(TAU*V), fh=.02+.98*pow(1.-clamp(dot(h,view),0.,1.),5.); c+=uLC[i]*min(fh*D/(4.*gv+.05),60.)*.026*min(tot*tot/(q*q+400.),9.); }
   /* foam: breaking crests, surf along the shore, and your own wake */
   float lace=fb3(wp*1.15+vec2(uTime*.10,-uTime*.07)+S*1.4), fine_=vn(wp*7.+S*3.), foam=smoothstep(.50,.80,(a.w*1.35+b.w*.75)*uSea*gust+.10+.17*smoothstep(.75,1.7,uSea))*smoothstep(.38,.62,lace)*.85*exp(-t/900.);
@@ -705,7 +718,7 @@ function create(canvas, sky, water) {
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); scenery(1);
     if (s.showBoat) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.colorMask(false, false, false, false); gl.depthMask(false); use(P.lid, { uRot: rot, uOrg: org }); gl.bindVertexArray(lid.v); gl.drawArrays(gl.TRIANGLES, 0, lid.n); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); }
     { const Q = water.tiles, of = Q.flatMap(q => [(s.offX / q.L) % 1, (s.offY / q.L) % 1]), o2 = [org[0], org[1]]; bind('uD0', gl.TEXTURE_2D_ARRAY, D0); bind('uD1', gl.TEXTURE_2D_ARRAY, D1); bind('uS0', gl.TEXTURE_2D_ARRAY, S0); bind('uS1', gl.TEXTURE_2D_ARRAY, S1); bind('uS2', gl.TEXTURE_2D_ARRAY, S2); bind('uGround', gl.TEXTURE_2D, ground); bind('uRefl', gl.TEXTURE_2D, T.refl.t); bind('uEnv', gl.TEXTURE_2D, dome.t);
-      use(P.sea, { uFr: Q.map(q => (t / q.T % 1) * water.F), uInv: Q.map(q => 1 / q.L), uOf: of, uSea: seaK, uGleam: s.gleam || 0, uLivN: livD.length / 2, ...(liv.length ? { uLiv: new Float32Array(liv), uLivD: new Float32Array(livD) } : {}), uNB: by.length, uBy, uByC, uByT, uN: nw, uLP: lp, uLC: lc, uHull: [...o2, f0[0], f0[1]], uWake: s.showBoat ? Math.min(1, s.speed / 7) : 0, uShip: Z.wake ? [Z.wake.x - cam[0], Z.wake.y - cam[1], Math.sin(Z.wake.a), Math.cos(Z.wake.a)] : [0, 0, 0, 1], uShipL: Z.wake ? [Z.wake.len, Z.wake.beam, 1] : [1, 1, 0] }); if (!s.showBoat) put(P.sea.u, { uHull: [1e6, 1e6, 0, 1] });
+      use(P.sea, { uFr: Q.map(q => (t / q.T % 1) * water.F), uInv: Q.map(q => 1 / q.L), uOf: of, uSea: seaK, uGleam: s.gleam || 0, uRain: s.rain || 0, uLivN: livD.length / 2, ...(liv.length ? { uLiv: new Float32Array(liv), uLivD: new Float32Array(livD) } : {}), uNB: by.length, uBy, uByC, uByT, uN: nw, uLP: lp, uLC: lc, uHull: [...o2, f0[0], f0[1]], uWake: s.showBoat ? Math.min(1, s.speed / 7) : 0, uShip: Z.wake ? [Z.wake.x - cam[0], Z.wake.y - cam[1], Math.sin(Z.wake.a), Math.cos(Z.wake.a)] : [0, 0, 0, 1], uShipL: Z.wake ? [Z.wake.len, Z.wake.beam, 1] : [1, 1, 0] }); if (!s.showBoat) put(P.sea.u, { uHull: [1e6, 1e6, 0, 1] });
       gl.bindVertexArray(sea.v); const halfA = Math.min(Math.PI, Math.atan(Math.hypot(th, tv)) + Math.abs(pt) * 1.2 + 0.12), wide = pt < -0.6 || halfA > 2.6, per = (NR - 1) * 6; if (wide) gl.drawElements(gl.TRIANGLES, NA * per, gl.UNSIGNED_INT, 0); else { const a = Math.floor((az - halfA) / (2 * Math.PI) * NA), c = Math.ceil(2 * halfA / (2 * Math.PI) * NA) + 1, st = ((a % NA) + NA) % NA, c1 = Math.min(c, NA - st); gl.drawElements(gl.TRIANGLES, c1 * per, gl.UNSIGNED_INT, st * per * 4); if (c > c1) gl.drawElements(gl.TRIANGLES, (c - c1) * per, gl.UNSIGNED_INT, 0); } gl.disable(gl.STENCIL_TEST); }
     gl.enable(gl.BLEND); gl.depthMask(false); if (near.length || glow[3] > 0) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); use(P.smoke); gl.bindVertexArray(smoke.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, smoke.n); }
     gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(beamV.v); use(P.beam);
@@ -715,7 +728,7 @@ function create(canvas, sky, water) {
     if (s.ray) { const q = s.ray, a = q.az * D2R; use(P.beam, { uA: rel(...q.from), uLen: 5200, uC: [0.17, 0.16, 0.13].map(v => v * (1 + 0.9 * Math.max(0, 1 - s.vis))), uB: [Math.sin(a), Math.cos(a), -q.dip] }); gl.bindVertexArray(beamV.v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 58); }
     if (s.spot) { use(P.beam, { uA: aboard(s.spot.at).map((v, i) => v + [Math.sin(spA), Math.cos(spA), -0.022][i] * 14), uLen: 240, uC: [0.10, 0.095, 0.08].map(v => v * (0.16 + 1.2 * Math.max(0, 1 - s.vis) + (s.rain || 0) + (s.snow || 0))), uB: [Math.sin(spA), Math.cos(spA), -0.022] }); gl.bindVertexArray(beamV.v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 58); }
     /* what's in the air */
-    const air = { uShift: [s.offX, s.offY, eye], uWind: s.wind || [0, 0], uBlown: s.blown || [0, 0, t, 1], uRot: rot, uOrg: org, uHullAt: [org[0], org[1], -eye] }; for (const [k, sn] of [[s.rain || 0, 0], [s.snow || 0, 1]]) if (k > 0.02) { use(P.fall, { ...air, uSnow: sn }); gl.bindVertexArray(fall.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.round(window.Air.DROPS * Math.min(2, k) * (s.ms > 2 ? 1 : 0.6))); }
+    const air = { uShift: [s.offX, s.offY, eye], uWind: s.wind || [0, 0], uBlown: s.blown || [0, 0, t, 1], uRot: rot, uOrg: org, uHullAt: [org[0], org[1], -eye] }; for (const [k, sn] of [[s.rain || 0, 0], [s.snow || 0, 1]]) if (k > 0.02) { use(P.fall, { ...air, uSnow: sn }); gl.bindVertexArray(fall.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.round((sn ? window.Air.FLAKES : window.Air.DROPS) * Math.min(2, k) * (s.ms > 2 ? 1 : 0.6))); }
     if (s.showBoat && window.Air.alive) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindBuffer(gl.ARRAY_BUFFER, sprayV.b[1]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, window.Air.drops); use(P.spray, air); gl.bindVertexArray(sprayV.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, window.Air.MAX); }
     if (s.house && s.showBoat && s.wet > 0.02) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); bind('uEnv', gl.TEXTURE_2D, dome.t); use(P.glass, { uRot: rot, uOrg: org, uWet: Math.min(1, s.wet), uWipe: s.wipe === undefined ? -1 : s.wipe, uWarm: s.lamp }); gl.bindVertexArray(glassV.v); gl.drawArrays(gl.TRIANGLES, 0, glassV.n); }
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);

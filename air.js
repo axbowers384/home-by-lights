@@ -46,16 +46,16 @@ vec3 lantern(vec3 p,vec3 n){ vec3 c=vec3(0);
   return c; }`;
 /* uBlown: how far the wind has carried things so far, east and north; how long they've been falling; how fast they're falling now. These are added up as the game goes along, so a change of wind doesn't move every drop at once */
 const FALL_VS = LANT + `
-in vec2 k; in vec4 a; uniform float uSnow, uIn; uniform vec2 uWind; uniform vec4 uBlown; uniform vec3 uShift, uOrg; uniform mat3 uRot; out vec2 q; out vec3 vc; out float al;
+in vec2 k; in vec4 a; uniform float uSnow, uIn; uniform vec2 uWind; uniform vec4 uBlown; uniform vec3 uShift, uOrg; uniform mat3 uRot; out vec2 q; out vec3 vc; out float al, sd;
 void main(){
-  vec3 B=uSnow>.5?vec3(12.,12.,9.):vec3(20.,20.,13.), v=uSnow>.5?vec3(uWind*.45,-1.15-.5*a.w):vec3(uWind*1.1,-8.4-2.*a.w), go=vec3(uBlown.xy*(uSnow>.5?.45:1.1),v.z*uBlown.z), p=mod(a.xyz*B+go-uShift,B)-B*.5; v.z*=uBlown.w; if(uSnow>.5) p+=vec3(sin(uTime*.9+a.x*40.),cos(uTime*.8+a.y*40.),0.)*.22;
+  vec3 B=uSnow>.5?vec3(14.,14.,9.):vec3(20.,20.,13.), v=uSnow>.5?vec3(uWind*.45,-1.15-.5*a.w):vec3(uWind*1.1,-8.4-2.*a.w), go=vec3(uBlown.xy*(uSnow>.5?.45:1.1),v.z*uBlown.z), p=mod(a.xyz*B+go-uShift,B)-B*.5; v.z*=uBlown.w; if(uSnow>.5) p+=vec3(sin(uTime*.9+a.x*40.),cos(uTime*.8+a.y*40.),0.)*.22;
   float d=length(p); q=k; vec3 b=transpose(uRot)*(p-uOrg); bool house=uIn>.5&&abs(b.x)<1.03&&b.y>-3.22&&b.y<-1.04&&b.z<3.05; vec3 c=p; float px=2.*uTan.y/uRes.y*d;
-  if(uSnow>.5){ float s=(.008+.010*a.w); al=min(1.,s/px*.8); s=max(s,px*.9); c+=(uR*k.x+uU*k.y)*s; }
+  sd=a.w; if(uSnow>.5){ /* single flakes are a few millimetres across, and now and then a few have stuck together */ float big=fract(a.w*7.3), s=.0032+.0036*a.w+.0060*big*big*big*big; al=min(1.,s/px*.85); s=max(s,px*.95); c+=(uR*k.x+uU*k.y)*s+v*.0012*k.y; }
   else { float w=.0016+.0012*a.w; al=min(1.,w/px*1.2)*.60; w=max(w,px*.80); c+=normalize(cross(v,p))*k.x*w+v*.013*k.y; }
-  al*=smoothstep(.45,1.3,d)*(1.-smoothstep(uSnow>.5?4.4:7.5,uSnow>.5?6.:9.8,d)); vc=vec3(.20,.25,.30)*(.22+.78*uLit+1.6*uDay)*(uSnow>.5?1.25:.8)+lantern(p,-p/d)*(uSnow>.5?.8:.5);
+  al*=smoothstep(.45,1.3,d)*(1.-smoothstep(uSnow>.5?5.:7.5,uSnow>.5?7.:9.8,d)); vc=vec3(.20,.25,.30)*(uSnow>.5?.26+.6*uLit+1.75*uDay:.22+.78*uLit+1.6*uDay)*(uSnow>.5?1.6:.8)+lantern(p,-p/d)*(uSnow>.5?.8:.5);
   gl_Position=proj(c); if(house||p.z+uShift.z<0.||dot(p,uF)<.1) gl_Position=vec4(9,9,9,1); }`;
 const FALL_FS = `
-in vec2 q; in vec3 vc; in float al; uniform float uSnow; out vec4 o; void main(){ float r=dot(q,q); float a=uSnow>.5?smoothstep(1.,.25,r):(1.-q.y*q.y)*(1.-q.x*q.x); o=KEEP(vc*a*al,0.); }`;
+in vec2 q; in vec3 vc; in float al, sd; uniform float uSnow; out vec4 o; void main(){ float r=dot(q,q), an=atan(q.y,q.x); if(uSnow>.5) r*=1.+.30*sin(an*3.+sd*40.)+.22*sin(an*2.+sd*90.); float a=uSnow>.5?smoothstep(1.,.05,r):(1.-q.y*q.y)*(1.-q.x*q.x); o=KEEP(vc*a*al,0.); }`;
 const SPRAY_VS = LANT + `
 in vec2 k; in vec4 a, b; uniform float uIn; uniform vec3 uHullAt, uOrg; uniform mat3 uRot; out vec2 q; out vec3 vc; out float al, mist, seed;
 void main(){ vec3 p=a.xyz+uHullAt; float d=length(p); q=k; mist=a.w>.075?1.:0.; seed=b.y; al=b.x>0.?smoothstep(0.,.5,b.x)*(mist>.5?.13:.90):0.; vec3 h=transpose(uRot)*(p-uOrg); float side=clamp(1.-abs(h.y-3.4)*.6,0.,1.);
@@ -85,7 +85,7 @@ void main(){
   c*=mix(1.,.30,smoothstep(.55,1.,d2)); c+=SKY(normalize(vec3(d.xy*.4,1.)))*.9*smoothstep(.34,.10,length(n-vec2(-.30,.42)))+uWarm*.05*smoothstep(.45,.0,length(n-vec2(.25,-.4))); float al=m*.86;
   o=KEEP(mix(c*al,vec3(.004),blade),max(al,blade*.96)); }`;
 /* where each drop starts: the same scatter for rain and snow. There's enough for twice the usual, for the heaviest weather you can mix */
-const DROPS = 2600, seeds = (() => { const a = new Float32Array(DROPS * 8); let s = 12345; const r = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; for (let i = 0; i < a.length; i++) a[i] = r(); return a; })();
+const DROPS = 2600, FLAKES = 26000, seeds = (() => { const a = new Float32Array(FLAKES * 8); let s = 12345; const r = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; for (let i = 0; i < a.length; i++) a[i] = r(); return a; })();
 const glass = () => { const o = []; window.Props.PANES.forEach(([c, a, b], i) => { const la = Math.hypot(...a), lb = Math.hypot(...b), P = (s, t) => [c[0] + a[0] * s + b[0] * t, c[1] + a[1] * s + b[1] * t, c[2] + a[2] * s + b[2] * t, s * la + i * 0.0, t * lb, i]; o.push(...P(0, 0), ...P(1, 0), ...P(1, 1), ...P(0, 0), ...P(1, 1), ...P(0, 1)); }); return new Float32Array(o); };
-window.Air = { ride, move, spray, burst, plunge, drops: D, MAX, get alive() { return alive; }, get wet() { return wet; }, DROPS, seeds, glass, GLSL: { LANT, FALL_VS, FALL_FS, SPRAY_VS, SPRAY_FS, GLASS_VS, GLASS_FS } };
+window.Air = { ride, move, spray, burst, plunge, drops: D, MAX, get alive() { return alive; }, get wet() { return wet; }, DROPS, FLAKES, seeds, glass, GLSL: { LANT, FALL_VS, FALL_FS, SPRAY_VS, SPRAY_FS, GLASS_VS, GLASS_FS } };
 })();
