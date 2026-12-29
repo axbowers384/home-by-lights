@@ -40,6 +40,7 @@ vec3 skyAt(vec3 d){
   float shut_=uVeil*max(uSunny,uDay*.8); if(shut_>.001) c=mix(c,vec3(.335,.365,.395)*(.74+.42*u)*mix(uDay*.55,1.,uSunny),shut_*.96);
   c+=uLit*uKC*vec3(.42,.50,.58)*(.06*pow(m,220.)+.045*pow(m,40.)+.030*pow(m,9.)+.010*pow(m,2.5));
   if(uAur>.01) c+=aurora(d);
+  c*=1.-.50*uVeil*(1.-uDay)*exp(-u*6.);   /* by night there's no bright rim under a whole sheet of cloud */
   float haze=clamp(1.25-uVis,0.,1.);
   return mix(c,vec3(.036,.049,.060)*(.36+.64*uLit)*(1.+2.6*uLit*pow(m,7.))+uDay*vec3(.17,.19,.215)+uSunny*mix(vec3(.40,.44,.47)+vec3(.16,.11,.05)*pow(sw,3.),vec3(.315,.335,.355),uVeil),haze*exp(-u*mix(3.2,1.2,haze))*mix(.80,.97,haze));
 }`;
@@ -58,12 +59,13 @@ vec4 clouds(vec3 d){
   vec3 c=vec3(.0036,.0066,.0120)*(.45+.55*uLit)*(.35+.9*base.b)+uLit*uKC*(1.-uSunny)*(1.-uDay)*vec3(.30,.41,.56)*(base.r*ahead*.17+base.g*.085);
   c+=uDay*(1.-uSunny)*(vec3(.105,.130,.175)*(.35+.75*base.b)+vec3(.62,.25,.115)*pow(sw,2.5)*exp(-d.z*3.)*(.25+.75*(1.-a)+.35*base.b)+uLit*key*vec3(.30,.27,.25)*(base.r*ahead+base.g*.6));
   c+=uSunny*(1.-.6*uVeil)*(key*(base.r*ahead*1.05+base.g*.66)+vec3(.27,.32,.39)*(.20+.80*base.b));
+  if(uVeil>.2&&uDay<.99){ vec2 q=d.xy/(d.z+.085)*.82+uCloud.zw; float w=fb(q*vec2(.55,1.5)), z=fb(q*2.6+w*2.); c*=mix(1.,.45+1.5*smoothstep(.2,.8,w*.6+z*.4),smoothstep(.2,.7,uVeil)*(1.-uDay)); }   /* rolls on the underside, just to be made out */
   float ice=feathers(d)*(1.-a)*(1.-over_); if(ice>.002){ vec3 f=vec3(.008,.013,.020)*(.3+.7*uLit)+uLit*uKC*(1.-uSunny)*vec3(.034,.046,.062)*(1.+3.*pow(md,12.))+uDay*(1.-uSunny)*(vec3(.16,.18,.22)+vec3(.75,.30,.16)*pow(sw,2.)*exp(-d.z*1.5))+uSunny*(key*.55*(1.+1.6*pow(md,10.))+vec3(.25,.29,.34)); c=mix(f,c,a/max(a+ice,1e-3)); a=a+ice; }
   if(over_>.001){ /* the underside of the sheet: long rolls and ragged darker scraps hanging below it, packed together towards the horizon */
     float lift=d.z+.085; vec2 q=d.xy/lift*.82+uCloud.zw; float n=cden(q);
     float a1=fb(q*vec2(.55,1.5)+n*.5), a2=fb(q*3.4+n*2.), roll_=smoothstep(.22,.78,a1*.62+n*.38), rag=smoothstep(.50,.72,fb(q*1.25+vec2(7.,3.)-uCloud.zw*.6)*.72+a2*.28);
     vec3 g=vec3(.355,.383,.412)*(.58+.62*roll_)*(.94+.16*a2)*mix(1.,.62,rag*.8)*(.88+.30*d.z); g+=uKC*uLit*vec3(.05,.045,.035)*pow(md,6.); a=min(a,1.)*(1.-over_); c=(c*a+g*mix(uDay*.55,1.,uSunny)*over_)/(a+over_); a+=over_; }
-  float f=mix(smoothstep(.004,.050,d.z),smoothstep(-.03,.09,d.z),over_)*clamp(uVis*1.35-.30,.05,1.); return vec4(c,min(a,1.)*f*.97);
+  float f=mix(smoothstep(.004,.050,d.z),smoothstep(-.03,.09,d.z),max(over_,uVeil))*clamp(uVis*1.35-.30,.05,1.); return vec4(c,min(a,1.)*f*.97);
 }`;
 const FULL_VS = `#version 300 es
 in vec2 p; out vec2 v; void main(){ v=p; gl_Position=vec4(p,.99999,1); }`;
@@ -621,7 +623,7 @@ function create(canvas, sky, water) {
   const vault = window.Vault.create(gl, { puffP: P.puff, cloudP: P.cloud, put, bind, paper });
   const mats = MAT.load(gl, aniso); NONE = { ...vao(P.solid, [[new Float32Array(36), SOLID]], new Uint32Array(3)), n: 3 };
   const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1], I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nz = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  let shot = null, frame = 0, cast = null;
+  let shot = null, frame = 0, cast = null, dimmed = null;
   /* where the drawn sea is at a spot, a and b metres east and north of you: the same sums as WATER_VS, between the same corners. (The waves are drawn more coarsely further off, so working from the real ones would leave things above or below the water you see.)
      Gives the height over a circle r metres across the middle, and how it slopes east and north. Anything that floats should use this */
   function floating(s, t, seaK) {
@@ -670,11 +672,13 @@ function create(canvas, sky, water) {
 
     const wd = [0.0026, 0.0028], over = s.over === undefined ? t : s.over, cover = s.cover === undefined ? 0.5 : s.cover, all = { uMats: mats.ready, uSkins: mats.skins, uLit3: mats.lit, uF: Fw, uR: Rt, uU: Up, uTan: [th, tv], uRes: [w, h], uTime: t % 3600, uVis: s.vis, uDusk: dusk, uDay: day, uSunny: sunny, uKC: sunKey ? key.map(v => v + ((key[0] + key[1] + key[2]) / 3 - v) * veil * 0.85) : key, uLit: sunKey ? lit * (1 - 0.72 * veil * veil) : lit, uAur: s.aurora || 0, uFrost: s.frost || 0, uMoon: moon, uSun: sun, uCam: cam, uVeil: veil, uCloud: [cover, Math.max(0, Math.min(1, (0.80 - cover) / 0.7)), wd[0] * (over % 90000) + 3.1, wd[1] * (over % 90000) + 1.7], uGP: mul(EQ, unit(192.86, 27.13)), uGC: mul(EQ, unit(266.4, -28.94)), uPole: mul(EQ, [0, 0, 1]), uBP: bp, uBA: ba, uBC: bc, uGlow: glow, uOn: on, uHue: hue, uPx: px, uFlip: 1, uDome: 0, uHours: s.hours, uL: I4, uLan: lan, uSpP: s.spot ? [...aboard(s.spot.at), 2.6] : [0, 0, 0, 0], uSpD: [Math.sin(spA) * 0.9997, Math.cos(spA) * 0.9997, -0.022], uIn: s.house ? 1 : 0, uLampP: s.house ? [0, -1.82, 2.74] : [0.05, -1.55, 1.12], uDial: s.dial || [0, 0, 0] };
     const windy = [0.0060 * (over % 90000), 0.0052 * (over % 90000)]; vault.step({ to: moon, full: Math.max(0, Math.min(1, (0.74 - cover) / 0.62)), drift: windy, all: s.all }); Object.assign(all, vault.look(windy));
+    /* when a cloud goes in front of the sun or moon, its light on everything below fades, and comes back when the cloud has gone by */
+    const bright = all.uLit, hid = vault.hide() * (1 - veil) * Math.min(1, Math.max(0.05, s.vis * 1.35 - 0.3)); dimmed = dimmed === null || s.all ? hid : dimmed + (hid - dimmed) * Math.min(1, s.dt * 0.7); all.uLit = bright * (1 - 0.80 * dimmed) * (sunKey ? Math.min(1, 0.35 + 0.65 * s.vis) : 1 - 0.93 * veil * veil);
     const use = (p, more) => { gl.useProgram(p.p); put(p.u, all); if (more) put(p.u, more); };
 
     /* the dome of the sky, small, for the water and the brass to reflect */
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.STENCIL_TEST); gl.depthMask(false);
-    if (frame % 4 === 1 || s.all) { gl.bindFramebuffer(gl.FRAMEBUFFER, dome.f); gl.viewport(0, 0, 256, 256); use(P.sky, { uDome: 1 }); gl.bindVertexArray(vFull.v); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, dome.t); gl.generateMipmap(gl.TEXTURE_2D); }
+    if (frame % 4 === 1 || s.all) { gl.bindFramebuffer(gl.FRAMEBUFFER, dome.f); gl.viewport(0, 0, 256, 256); use(P.sky, { uDome: 1, uLit: bright }); gl.bindVertexArray(vFull.v); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, dome.t); gl.generateMipmap(gl.TEXTURE_2D); }
 
     /* shadows: from the sun or moon, from the lamps ashore and from the searchlight. Everything solid casts one, aboard and ashore */
     const BM = [...br, 0, ...bf, 0, ...bu, 0, ...org, 1], mul4 = window.Life.mul4, all4 = [...s.showBoat ? Z.aboard.map(q => ({ q, m: mul4(BM, q.m), r: 1.2 })) : [], ...Z.ashore.map(q => ({ q, m: toCam(q.m), r: q.big ? 34 : 6 }))].filter(e => Math.hypot(e.m[12], e.m[13]) < 700), folks = [...s.showBoat ? onDeck.people.map(e => ({ e, m: mul4(BM, e.M.body) })) : [], ...onLand.people.map(e => ({ e, m: toCam(e.M.body) }))].filter(e => Math.hypot(e.m[12], e.m[13]) < 120), T0 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -cam[0], -cam[1], -cam[2], 1];
@@ -721,7 +725,7 @@ function create(canvas, sky, water) {
     /* what's closest first, so that nothing is spent on sea and sky you can't see */
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); bind('uShade', gl.TEXTURE_2D, shade); bind('uEnv', gl.TEXTURE_2D, dome.t);
     if (s.showBoat) { use(P.solid, { uRot: rot, uOrg: org, uBoat: 1, uLamp: s.lamp, uSide: [0.62, 3.47, 1.27, 1] }); gl.bindVertexArray(boat.v); gl.drawArrays(gl.TRIANGLES, 0, boat.n); for (const q of Z.aboard) { const g = mesh(q.k, q.i); put(P.solid.u, { uL: q.m }); gl.bindVertexArray(g.v); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); } if (onDeck.people.length) { bind('uMatC', gl.TEXTURE_2D_ARRAY, mats.colour); bind('uMatN', gl.TEXTURE_2D_ARRAY, mats.detail); use(P.folk, { uRot: rot, uOrg: org, uBoat: 1, uLamp: s.lamp, uSide: [0.62, 3.47, 1.27, 1] }); folk.draw(put, onDeck.people, m => m, s.ms || 4); bind('uFace', gl.TEXTURE_2D_ARRAY, mats.faces); } }
-    gl.depthMask(false); use(P.sky); gl.bindVertexArray(vFull.v); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); use(P.star, { uEq: EQ }); gl.bindVertexArray(stars.v); gl.drawArrays(gl.POINTS, 0, nStars); gl.disable(gl.BLEND);
+    gl.depthMask(false); use(P.sky, { uLit: bright }); gl.bindVertexArray(vFull.v); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); use(P.star, { uEq: EQ, uLit: bright }); gl.bindVertexArray(stars.v); gl.drawArrays(gl.POINTS, 0, nStars); gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); scenery(1);
     if (s.showBoat) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.colorMask(false, false, false, false); gl.depthMask(false); use(P.lid, { uRot: rot, uOrg: org }); gl.bindVertexArray(lid.v); gl.drawArrays(gl.TRIANGLES, 0, lid.n); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); }
     { const Q = water.tiles, of = Q.flatMap(q => [(s.offX / q.L) % 1, (s.offY / q.L) % 1]), o2 = [org[0], org[1]]; bind('uD0', gl.TEXTURE_2D_ARRAY, D0); bind('uD1', gl.TEXTURE_2D_ARRAY, D1); bind('uS0', gl.TEXTURE_2D_ARRAY, S0); bind('uS1', gl.TEXTURE_2D_ARRAY, S1); bind('uS2', gl.TEXTURE_2D_ARRAY, S2); bind('uGround', gl.TEXTURE_2D, ground); bind('uRefl', gl.TEXTURE_2D, T.refl.t); bind('uEnv', gl.TEXTURE_2D, dome.t);
