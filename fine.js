@@ -213,13 +213,13 @@ vec3 bumpN(vec3 n,float h,float k){ vec3 a=dFdx(vp), b=dFdy(vp), r1=cross(b,n), 
 void shine(float r,out float sp,out float gl,out float lodr){ r=clamp(r,.05,1.); sp=mix(1.25,.07,smoothstep(.12,.92,r)); gl=exp2(mix(9.,2.6,r)); lodr=.6+4.6*r; }
 /* snow lying on the boat has depth: it is thickest in the middle of a board, thins to wet grains at a ragged edge, and drifts in low humps */
 float drift(vec2 p){ return fb3(p*2.6)*.75+vn(p*13.)*.16+vn(p*37.)*.09; }
-void blanket(inout vec3 col,inout vec3 n,vec3 n0,inout float sp,float near){
-  vec2 p=vl.xy; float e=.012, a=drift(p), grit=vn(p*170.), lie=smoothstep(.55,.93,n0.z), d=a+.30*uFrost-.52-(1.-lie)*.4+(grit-.5)*.07;
+void blanket(vec2 p,float thick,inout vec3 col,inout vec3 n,vec3 n0,inout float sp,inout float gl,float near){
+  float e=.012, a=drift(p), grit=vn(p*170.), lie=smoothstep(.55,.93,n0.z), d=a+thick-.52-(1.-lie)*.4+(grit-.5)*.07;
   float sn=smoothstep(.0,.035,d), wet=smoothstep(-.10,-.01,d)*(1.-sn), deep=smoothstep(0.,.16,d);
   col*=1.-.45*wet; sp=mix(sp,1.2,wet*.6);
   vec2 g=vec2(drift(p+vec2(e,0.))-a,drift(p+vec2(0.,e))-a)/e; g*=mix(.16,.05,deep); 
   vec3 s=normalize(n0-vec3(g,0.)+near*.22*vec3(vn(p*210.)-.5,vn(p.yx*230.+7.)-.5,0.));
-  col=mix(col,mix(vec3(.56,.60,.65),vec3(.72,.765,.82),deep)*(.90+.10*grit),sn*(.80+.20*deep)); n=normalize(mix(n,s,sn)); sp*=1.-.85*sn;
+  col=mix(col,mix(vec3(.50,.54,.59),vec3(.62,.66,.71),deep)*(.90+.10*grit),sn*(.80+.20*deep)); n=normalize(mix(n,s,sn)); sp=mix(sp,.05,sn); gl=mix(gl,14.,sn);
 }
 void main(){
   bool pic=uMats>.5; vec3 px=dFdx(vp), py=dFdy(vp); vec2 ux=dFdx(vt.xy), uy=dFdy(vt.xy); float metal=0.;
@@ -321,7 +321,9 @@ void main(){
   /* boards out in the weather: spray lies in patches, darkens the wood and shines */
   if(uBoat>.5&&(m==8||m==1||m==0||m==4)&&inn<.5&&vl.z<2.05){ vec3 up=transpose(uRot)*n0; float lie=smoothstep(.55,.92,up.z); wetb=lie*smoothstep(.40,.62,fb3(vl.xy*vec2(3.4,1.9)+3.)+.10*vn(vl.xy*21.)-.02-.16*uSunny)*(1.-.75*uFrost)*(1.-.35*uSunny)+(1.-lie)*.22*(1.-.7*uSunny); col*=mix(1.,.50,wetb); sp=mix(sp,1.5,wetb); gl=mix(gl,240.,wetb*lie); lodr=mix(lodr,1.2,wetb*lie); n=normalize(mix(n,n0,wetb*lie*.72)); if(near>.5) n=normalize(n+lie*wetb*.030*vec3(vn(vl.xy*38.)-.5,vn(vl.yx*41.+5.)-.5,0.)); }
   float sh=uBoat>.5?1.:texture(uShade,mapUV(vp.xy+uCam.xy)).r;
-  if(uBoat>.5) sh=texture(uShade,mapUV(uCam.xy)).r; if(uLit>.02&&dot(n,uMoon)+soft+.05>0.) sh*=open(vp,n0); if(uBoat>.5&&inn<.5&&uFrost>.02&&(m<19||m==23||m==25)&&n0.z>.5) blanket(col,n,n0,sp,near);
+  if(uBoat>.5) sh=texture(uShade,mapUV(uCam.xy)).r; if(uLit>.02&&dot(n,uMoon)+soft+.05>0.) sh*=open(vp,n0); if(uBoat>.5&&inn<.5&&uFrost>.02&&(m<19||m==23||m==25)&&n0.z>.5) blanket(vl.xy,.30*uFrost,col,n,n0,sp,gl,near);
+  /* the landings are walked on: snow stays in hollows and along the edges, and feet have worn it away down the middle */
+  if(uBoat<.5&&uFrost>.02&&m==1&&n0.z>.5&&vh>.6&&dist<220.) blanket(u,.24*uFrost-.02-.10*smoothstep(.45,.7,fb3(u*.9+7.)),col,n,n0,sp,gl,near);
   vec3 hv=normalize(v+uMoon); float l=max((dot(n,uMoon)+soft)/(1.+soft),0.)*sh, fr=pow(1.-clamp(dot(n,v),0.,1.),5.); vec3 F0=mix(vec3(.04),min(col*1.7,vec3(.95)),metal), F=F0+(1.-F0)*fr, tint=mix(vec3(1.),min(F0*2.2,vec3(1.)),metal); col*=1.-.80*metal; vec3 room=vec3(1.,.28,0.), rl=transpose(uRot)*n; bool lit3=uLit3>.5&&inn>.5; if(lit3) room=roomAt(vl,rl);
   float rim=pow(1.-clamp(dot(n,v),0.,1.),3.); vec3 lampL=vec3(0); lampG=gl; if(inn<.99) lampL=lamps(vp,n,n0);
   vec3 c=col*(uLit*uKC*vec3(.86,.93,1.)*l*.62+ambient(n)*mix(1.,room.g*(1.+.45*uSunny),inn)+beams(vp,n)*1.4*(1.-inn)+lampL*shy*(1.-inn)+(uBoat>.5?village(vp,n)*.5*(1.-inn):village(vp,n)*.8)); c+=tint*sp*lampS*(1.-inn);
