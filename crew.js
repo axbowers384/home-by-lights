@@ -29,7 +29,7 @@ function size(kind) {
 }
 /* where it is while it's being carried, from the feet of whoever's carrying it: x, y, z and which way round */
 function held(kind) {
-  const s = size(kind); if (s.how === 'shoulder') return [-s.w - 0.12, 0.05, 1.45, 0]; if (s.how === 'head') return [0, 0, 1.80, kind === 'sofa' ? PI / 2 : 0]; if (s.how === 'wheel') return [-0.46, 0.10, 0, 0];
+  const s = size(kind); if (s.how === 'shoulder') return [-s.w - 0.055, 0.02, 1.455, 0]; if (s.how === 'head') return [0, 0, kind === 'sofa' ? 1.735 : 1.80, kind === 'sofa' ? PI / 2 : 0]; if (s.how === 'wheel') return [-0.46, 0.10, 0, 0];
   return [0, 0.17 + s.d, clamp(1.02 - s.h * 0.27, 0.66, 0.96) - (s.across ? 0.14 : 0), s.across || 0];
 }
 
@@ -205,7 +205,7 @@ function draw(o, onDeck, onLand) {
       const s = e.size, low = clamp((0.72 - (h.rest[2] - h.z) - s.h * 0.5) / 0.6, 0.2, 1.25) * bend; pose.lean = (pose.lean || 0) * (1 - bend) + 0.95 * low - 0.06 * up; pose.drop = 0.42 * low; pose.back = 0.22 * low; pose.nod = -0.12 * bend; const hold = ease(h.u / 0.36), px = e.pose[0] - h.x, py = e.pose[1] - h.y, c = cos(h.yaw), sn = sin(h.yaw), ahead = -px * sn + py * c, z = e.pose[2] - h.z, swingA = pose.arms;
       const flat = s.how === 'front' ? [ahead - s.d * 0.35, z + (s.across ? 0.48 : min(s.h * 0.3, 0.12))] : s.how === 'head' ? [ahead + 0.10 * up, z + 0.02] : s.how === 'shoulder' ? [ahead + 0.30 * up, z + 0.04] : [0.30, z + 0.95], a = reach(flat[0], flat[1] + pose.drop, pose.lean, 1); pose.squeeze = s.how === 'front' ? clamp((0.24 - s.w) / 0.45, -0.12, 0.4) * hold : 0;
       /* and where each hand takes hold, for folk.js: x, y, z from the feet, how firmly, and which way the palm faces */
-      const wide = min(s.w + 0.015, 0.34), grab = s.how === 'front' ? [-1, 1].map(k => [k * wide, ahead - 0.03, z + clamp(s.h * 0.42, 0.05, 0.22), hold, s.w > 0.34 || s.h < 0.12 ? 'up' : 'in']) : s.how === 'shoulder' ? [[-0.30, ahead + 0.24, z - 0.045, hold, 'up'], up < 0.6 ? [0.2, ahead + 0.1, z, hold * (1 - ease(up / 0.6)), 'in'] : null] : s.how === 'head' ? [-1, 1].map(k => [k * 0.30, ahead + 0.05, z - 0.02, hold, 'up']) : null; if (grab) pose.grab = grab;
+      const wide = min(s.w + 0.015, 0.34), grab = s.how === 'front' ? [-1, 1].map(k => [k * wide, ahead - 0.03, z + clamp(s.h * 0.42, 0.05, 0.22), hold, s.w > 0.34 || s.h < 0.12 ? 'up' : 'in']) : s.how === 'shoulder' ? [[-s.w - 0.07, ahead + 0.27, z + 0.004, hold, 'up'], up < 0.6 ? [0.2, ahead + 0.1, z, hold * (1 - ease(up / 0.6)), 'in'] : null] : s.how === 'head' ? [-1, 1].map(k => [k * 0.30, ahead + 0.05, z + (e.kind === 'sofa' ? 0.105 : -0.02), hold, 'up']) : null; if (grab) pose.grab = grab;
       const both = s.how === 'front' || s.how === 'head' || up < 0.6; pose.arms = [lerp(swingA[0], a, hold), both ? lerp(swingA[1], a, hold * (s.how === 'front' || s.how === 'head' ? 1 : 1 - ease(up / 0.6))) : swingA[1]]; }
     figure(h.kind, pose, pusher(mat(h.x + cos(h.yaw) * h.off, h.y + sin(h.yaw) * h.off, h.z, h.yaw), h.w));
   }

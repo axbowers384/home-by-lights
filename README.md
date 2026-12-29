@@ -83,6 +83,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `models/` | Real models for the full-detail picture: the cargo, the sheep and geese, barrels, crates, lanterns, a lifebuoy, binoculars and so on, and the buoys, moored boats, passing ships, posts and lamps. `tools/things/` made this folder, in Blender. The light picture, and anything not loaded yet, uses the plainer ones drawn in `props.js` |
 | `tools/` | Scripts that made the two folders above. The game doesn't need them |
 | `props.js` | Models of everything that moves: cargo, people, animals, ships and the wheelhouse |
+| `shade.js` | Shadows in full detail: from the sun or moon, near and far, and from every lamp, lantern and the searchlight. It says what gets in the way of each light; `fine.js` draws it |
 | `folk.js`, `models/folk/` | The people, in full detail: photographed faces and clothes, and recorded movement. `WHO` says who plays whom, and what they wear. `tools/people/rocketbox/` made the files, in Blender |
 | `people.js` | Plainer people, for when `folk.js` can't load its files. It takes the bodies, faces, coats and boots in `models/people.*`, and gives each person their own face, build, hair and clothes. The skin of their faces is in `models/faces/`. `tools/people/` made those files, in Blender |
 | `beasts.js` | Close-up models of the wild animals that come nearest to the boat |
