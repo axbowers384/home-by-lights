@@ -150,5 +150,5 @@ function scene(o) {
   if (G.omen) window.Omens.scene(G, { t, calm: o.calm, az: o.az, house: o.house, mat, sound: window.Sound.call }, onLand, lights);
   return { aboard, ashore, lights, floats, lantern, wake, soon: [...T ? window.Crew.soon(T) : G.story ? window.Story.soon(G) : [], ...window.Wild ? window.Wild.soon(G) : []] };
 }
-window.Life = { doing: o => { doing = o; }, cast, traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };
+window.Life = { sit, doing: o => { doing = o; }, cast, traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };
 })();
