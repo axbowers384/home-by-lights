@@ -344,6 +344,8 @@ void main(){
   else if(m==32){ vec2 q=vec2(u.x/.0052,u.y/.0052); float rr=floor(q.y), sc=length(vec2(fract(q.x+.5*mod(rr,2.)),fract(q.y))-vec2(.0,.5)), k=smoothstep(.9,.3,length(fwidth(q))); col*=mix(1.,.74+.42*smoothstep(1.05,.3,sc),k); col*=mix(vec3(1.),vec3(.92,1.04,1.10)+.10*sin(vec3(0.,2.,4.)+u.x*70.+dot(n,v)*6.),.7); sp=1.7; gl=70.; lodr=2.4; soft=.10; }
   else if(m==22){ float a=atan(vo.x,vo.y+.02), s=vn(vec2(a*70.,vo.z*16.)), s2=vn(vec2(a*210.,vo.z*30.)); col*=.55+.60*s+.30*s2; n=normalize(n+near*.22*vec3(s-.5,s2-.5,0.)); sp=.24; gl=22.; sheen=.10; }
   else if(m==26){ float ch=smoothstep(.70,.78,vn(vo.xz*95.+vo.y*60.)); col=mix(col*(.92+.16*vn(vo.xz*30.)),vec3(.05,.045,.04),ch*.7); sp=1.1; gl=130.; lodr=2.; }
+  else if(m==35){ /* the wet skin of a dolphin or a whale: smooth as rubber, old scratches, and a film of water running back over it */
+    float k=smoothstep(.02,.004,length(fwidth(vo))), scr=smoothstep(.80,.86,vn(vec2(vo.y*3.+vo.x*9.,(vo.z+vo.x)*70.)))*smoothstep(.45,.7,vn(vo.yz*4.)); col*=.90+.20*vn(vo.yz*7.+vo.x*5.); col=mix(col,col*1.5+.02,scr*.5*k); float run=vn(vec2(vo.y*5.+uTime*3.5,vo.x*34.+vo.z*21.)); n=normalize(n+(.10*(run-.5))*vec3(.6,.2,1.)*k); sp=1.75; gl=150.; lodr=1.4; soft=.06; }
   else if(m==24){ sp=1.6; gl=260.; lodr=1.; }
   else if(m==18){ em=uLamp*7.; col=vec3(0); }
   else if(m==17){ /* a printed glass scale lit from behind by two small bulbs: three bands of marks, station names too small to read, and a needle with its shadow */
