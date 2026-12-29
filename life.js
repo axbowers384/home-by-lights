@@ -68,7 +68,7 @@ function living(kind, base, o, push) {
   if (kind === 'sheep') body = mul4(base, tilt(-(o.pit || 0) * 0.4, -(o.rol || 0) * 0.5, still ? 0 : drift(t * 0.12, n) * 0.35 * live));
   P.forEach((p, i) => {
     let m = body; if (!still) {
-      if (p.name === 'head') { const yaw = o.look !== undefined ? clamp(o.look, -1.2, 1.2) + drift(t * 0.3, n + 2) * 0.12 : drift(t * 0.32, n + 2) * (kind === 'palm' ? 0.05 : 0.95), nod = kind === 'palm' ? drift(t * 0.9, n) * 0.06 : drift(t * 0.5, n + 5) * (kind === 'goose' ? 0.45 : 0.14); m = mul4(body, tilt(nod * (0.3 + 0.7 * live) + (o.talk && !o.still ? 0.035 * Math.sin(t * 5.1) * Math.sin(t * 1.9) + 0.02 * Math.sin(t * 8.3) : 0), 0, yaw * (0.3 + 0.7 * live), p.at)); }
+      if (p.name === 'head') { const yaw = o.look !== undefined ? clamp(o.look, -1.2, 1.2) + drift(t * 0.3, n + 2) * 0.12 : drift(t * 0.32, n + 2) * (kind === 'palm' ? 0.05 : kind === 'sheep' ? 0.4 : 0.8), nod = kind === 'palm' ? drift(t * 0.9, n) * 0.06 : drift(t * 0.5, n + 5) * (kind === 'goose' ? 0.24 : 0.14); m = mul4(body, tilt(nod * (0.3 + 0.7 * live) + (o.talk && !o.still ? 0.035 * Math.sin(t * 5.1) * Math.sin(t * 1.9) + 0.02 * Math.sin(t * 8.3) : 0), 0, yaw * (0.3 + 0.7 * live), p.at)); }
       if (p.name === 'tail') m = mul4(body, tilt(0, 0, drift(t * 0.8, n) * 0.5, p.at));
       if ((p.name === 'armR' || p.name === 'extra') && o.wave) m = mul4(body, tilt(Math.sin(t * 2.2) * 0.07 * o.wave, Math.sin(t * 1.7) * 0.10 * o.wave, 0, P.find(q => q.name === 'armR').at));
     }

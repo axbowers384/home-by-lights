@@ -185,7 +185,7 @@ void shine(float r,out float sp,out float gl,out float lodr){ r=clamp(r,.05,1.);
 void main(){
   bool pic=uMats>.5; vec3 px=dFdx(vp), py=dFdy(vp); vec2 ux=dFdx(vt.xy), uy=dFdy(vt.xy); float metal=0.;
   if(uBoat<.5&&vh<-1.) discard; int m=int(vt.z+.5); if(m==5&&vt.z<5.39&&uHours>21.+4.2*((vt.z-5.)/.8+.5)) m=6; vec3 n=normalize(vn_), v=-normalize(vp); float dist=length(vp); if(dot(n,v)<0.) n=-n; vec2 u=vt.xy; vec3 col=vc, em=vec3(0); float gl=22., sp=.10, near=exp(-dist/160.), lodr=4., soft=0., sheen=0., shy=1.; vec3 n0=n;
-  if(m>=40&&m<60){ float L=float(m-40); vec4 t=textureGrad(uModC,vec3(u,L),ux,uy); col=t.rgb*vc; metal=clamp((t.a-.5)*2.,0.,1.); shine(leanM(L,u,ux,uy,px,py,1.,n),sp,gl,lodr); }
+  if(m>=100){ float L=float(m-100); vec4 t=textureGrad(uModC,vec3(u,L),ux,uy); col=t.rgb*vc; metal=clamp((t.a-.5)*2.,0.,1.); shine(leanM(L,u,ux,uy,px,py,1.,n),sp,gl,lodr); if(!(dot(n,n)<1.5)) n=n0; }
   else if(m==0&&pic){ vec2 q=u/1.3; vec3 t=shot(7.,q,ux/1.3,uy/1.3); col*=mix(vec3(1.),grey(t,0.),.75); float s=fb3(vec2(u.x*1.7,u.y*.35)); col*=.86+.22*s; float r=lean(7.,q,ux/1.3,uy/1.3,px,py,.8*near,n); shine(r*.9,sp,gl,lodr); sp*=.8; }
   else if(m==0){ float s=fb3(vec2(u.x*1.7,u.y*.35))*.6+vn(u*7.)*.4*near; col*=.80+.34*s; col=mix(col,col*vec3(.62,.52,.40),smoothstep(.62,.80,fb3(vec2(u.x*2.3,u.y*.22)))*.45*(1.-uBoat)); sp=.16; gl=50.; }
   else if(m==1||m==8||m==27){ float w=m==1?.16:m==27?.40:.115, k=u.y/w, pl=floor(k), f=fract(k), ph=h21(vec2(pl+floor(vc.r*97.),3.+floor(u.x/2.7+h21(vec2(pl,9.))))), y=f*w, fw=length(fwidth(u))+1e-6, fine_=smoothstep(.0024,.0008,fw), mid=smoothstep(.0085,.0022,fw);
@@ -247,7 +247,7 @@ void main(){
   else if(m==19){ sp=.12; gl=11.; sheen=.18; soft=.25; }
   else if(m==20){ float bar=.5+.5*sin((u.x+abs(u.y)*.9)*2600.), k=smoothstep(.0012,.0004,length(fwidth(u))); col*=1.-.14*bar*k-.22*smoothstep(.0009,.0003,abs(u.y))*k; sp=.10; gl=16.; soft=.30; sheen=.22; }
   else if(m==21){ float fw=length(fwidth(vo)), p=vn(vec2(vo.x+vo.y*.6,vo.z+vo.y*.4)*900.), p2=vn(vec2(vo.x-vo.y*.5,vo.z+vo.y*.7)*430.), b=vn(vo.xz*60.+vo.y*40.), k=smoothstep(.0014,.0004,fw); col*=.93+.12*b-.10*k*smoothstep(.62,.80,p); col.r*=1.+.08*vn(vo.xz*28.+3.); n=bumpN(n,(.00010*p+.00016*p2)*k,near); sp=.20; gl=13.; soft=.34; sheen=.03; }
-  else if(m>=60){ /* a face, from its photograph: the colour, and the pores and lines, which stand up or lie down with how light they are */
+  else if(m>=60&&m<100){ /* a face, from its photograph: the colour, and the pores and lines, which stand up or lie down with how light they are */
     int L=m-60; vec3 mean=FACE[L]; col=vc*mean; float fw=length(fwidth(vo)); if(uSkins>.5){ vec3 q=vec3(u,float(L)), t=textureGrad(uFace,q,ux,uy).rgb, t2=textureLod(uFace,q,4.5).rgb; float l=dot(t,vec3(.4,.4,.2))/max(dot(t2,vec3(.4,.4,.2)),.01); col=vc*t; n=bumpN(n,.0011*clamp(l-1.,-.5,.5),near); sp=.13+.10*smoothstep(1.02,1.2,l); float lip=smoothstep(.10,.24,t.r/max(t.g,.01)/(mean.r/mean.g)-1.)*step(.25,mean.r); sp+=.16*lip; }
     float p=vn(vec2(vo.x+vo.y*.6,vo.z+vo.y*.4)*900.), p2=vn(vec2(vo.x-vo.y*.5,vo.z+vo.y*.7)*430.), k=smoothstep(.0014,.0004,fw); n=bumpN(n,(.00007*p+.00010*p2)*k,near); gl=15.; soft=.30; sheen=.03; }
   else if(m==28){ /* an eye: white with a few fine veins, a dark ring, the iris in fibres, the pupil wide open for the night */
@@ -282,7 +282,7 @@ void main(){
     { vec3 R=vec3(.545,-1.47,2.15)-vl; float r=dot(R,R); c+=col*vec3(1.,.55,.18)*uDial.y*inn*.010/(r+.012); }
   }
   if(uFlip<0.) em*=3.2;
-  o=vec4(air(c+em,vp),1.);
+  if(m>=100) c=clamp(c,0.,2.5); /* no sparks off edges thinner than a pixel */ o=vec4(air(c+em,vp),1.);
 }`;
 const DEPTH_VS = `#version 300 es
 in vec3 p; uniform mat4 uSM, uL; void main(){ gl_Position=uSM*(uL*vec4(p,1.)); }`;
@@ -460,12 +460,12 @@ function create(canvas, sky, water) {
   const meshes = new Map(), whole = new Set(); let allNow = false, room = 1;
   const upload = (id, w) => { const d = w.data, [vs, ix] = w.weld || weld(d), q = { ...vao(P.solid, [[vs, SOLID]], ix), n: d.length / 12, solid: w.solid || d.length / 12 }; meshes.set(id, q); return q; };
   let NONE = null; const mesh = (k, i) => {
-    const real = mats.shapes && mats.shapes[k]; if (real) { if (i) return NONE; if (!real.q) real.q = { ...vao(P.solid, [[real.vs, SOLID]], real.ix), n: real.ix.length }; return real.q; }
+    const real = mats.shapes && mats.shapes[k]; if (real) { const r = real[window.Props.parts(k)[i].name]; if (!r) return NONE; if (!r.q) { r.q = { ...vao(P.solid, [[r.vs, SOLID]], r.ix), n: r.ix.length }; r.vs = r.ix = null; } return r.q; }
     const id = k + ':' + i; if (folk.has(k)) return meshes.get('~' + id) || upload('~' + id, window.Props.parts(k)[i]); if (whole.has(k)) return meshes.get(id); const c = window.Props.closeUp(k, allNow);
     if (c) { const free = allNow || !window.Props.hasClose(k); let left = 0; c.forEach((w, j) => { if (meshes.has(k + ':' + j)) return; if (free || room-- > 0) upload(k + ':' + j, w); else left++; }); if (!left) { whole.add(k); return meshes.get(id); } }
     return meshes.get('~' + id) || upload('~' + id, window.Props.parts(k)[i]);
   };
-  for (const k of ['shipcat', 'goose']) window.Props.closeUp(k);
+  for (const k of ['shipcat']) window.Props.closeUp(k);
   const fall = vao(P.fall, [[QUAD, [['k', 2]]], [window.Air.seeds, [['a', 4, 1]]]]), sprayV = vao(P.spray, [[QUAD, [['k', 2]]], [window.Air.drops, [['a', 4, 1], ['b', 4, 1]], gl.DYNAMIC_DRAW]]), paneD = window.Air.glass(), glassV = { ...vao(P.glass, [[paneD, [['p', 3], ['u', 3]]]]), n: paneD.length / 6 };
   let hullPaint = '|'; const bare = boat.n, repaint = (c, name = '') => { const key = (c ? c.join() : '') + '|' + name; if (key === hullPaint) return; hullPaint = key; const d = window.Models.boat(c || undefined, name).data; boat.n = d.length / 12; gl.bindBuffer(gl.ARRAY_BUFFER, boat.b[0]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); };
   const bd = []; for (let i = 0; i <= 28; i++) bd.push(i / 28, -1, i / 28, 1); const beamV = vao(P.beam, [[new Float32Array(bd), [['k', 2]]]]);
