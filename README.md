@@ -101,6 +101,7 @@ If you host it anywhere else, change the two addresses near the top of `index.ht
 | `omens.js` | Things that happen on a crossing that nobody can explain, and the notes on them in the logbook |
 | `talk.js` | Exploring: the people on the docks, and everything they say |
 | `voice.js`, `voices/` | The dock people speaking those lines aloud. If you change what somebody says, run `node tools/voices/list.js` and then `tools/voices/make.py` to record the new line; until then it's only written |
+| `vault.js` | The clouds in full detail: heaps of vapour with real depth that the sun or moon shines through, worked out a patch of sky at a time |
 | `air.js` | How the boat rides the waves, and rain, snow, spray and wet windows |
 | `sea.js` | The light picture, for slower machines |
 | `sky.js` | The stars, planets and moon for the five nights |

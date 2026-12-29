@@ -45,22 +45,25 @@ vec3 skyAt(vec3 d){
 }`;
 
 /* ---------- clouds: a sheet of broken cloud, brighter where there's less of it between you and the moon ---------- */
-const CLOUDS = `
+const CLOUDS = window.Vault.LOOK + `
 uniform vec4 uCloud;   /* cover, softness, drift x, drift y; how far the cloud hides the moon and stars altogether */
 float cden(vec2 q){ float a=fb(q); return a*.66+fb(q*2.9+a*1.6)*.36; }
+/* high feathers of ice, combed out by the wind up there */
+float feathers(vec3 d){ vec2 q=d.xy*reach(d.z,8.5)/8.5+uCloud.zw*.4; q=mat2(.82,.57,-.57,.82)*q; q.y+=.35*texture(uPuff,vec3(q*.05,.2)).b; float a=textureLod(uPuff,vec3(q.x*.045,q.y*.17,.6),0.).b, b=textureLod(uPuff,vec3(q.x*.11,q.y*.62,.3),0.).r, c=textureLod(uPuff,vec3(q.x*.33,q.y*2.3,.7),0.).r;
+  return smoothstep(.50,.74,a)*smoothstep(.30,.85,b*.6+c*.4)*smoothstep(.03,.22,d.z)*smoothstep(.10,.42,uCloud.y)*.62; }
 vec4 clouds(vec3 d){
-  if(d.z<.015) return vec4(0.); float lift=d.z+.085; vec2 q=d.xy/lift*.82+uCloud.zw, m=uMoon.xy/(max(uMoon.z,.06)+.085)*.82+uCloud.zw;
-  float n=cden(q), a=smoothstep(uCloud.x,uCloud.x+uCloud.y,n); if(a<.004&&uVeil<.01) return vec4(0.);
-  vec2 g=m-q; g*=min(.16/max(length(g),1e-3),1.); float thick=max(cden(q+g)-uCloud.x,0.)*.6+max(n-uCloud.x,0.)*.4, thin=exp(-thick*7.5), md=max(dot(d,uMoon),0.);
-  vec3 c=vec3(.0044,.0066,.0105)*(.45+.55*uLit)*(.7+.6*n)+uLit*uKC*vec3(.44,.49,.54)*(thin*(.030+.085*pow(md,5.)+.42*pow(md,48.))+.018*pow(md,3.));
-  c+=uLit*uKC*vec3(.30,.20,.12)*pow(md,700.)*.5*thin;
-  if(uDay>.001){ float sw=max(dot(normalize(d.xy+1e-5),normalize(uSun.xy+1e-5)),0.); c+=uDay*(vec3(.085,.105,.140)*(.6+.8*thin)+vec3(.50,.20,.10)*pow(sw,3.)*exp(-d.z*3.5)*(.35+.65*thin)); }
-  if(uSunny>.001) c+=uSunny*(vec3(.36,.40,.45)*(.28+1.0*thin)+vec3(.30,.20,.10)*thin*pow(md,4.));
-  float over_=uVeil*max(uSunny,uDay*.8);
+  if(d.z<.004) return vec4(0.); float over_=uVeil*max(uSunny,uDay*.8), md=max(dot(d,uMoon),0.), sw=max(dot(normalize(d.xy+1e-5),normalize(uSun.xy+1e-5)),0.); vec4 k=uVaultOn>.5?vault(d):vec4(0.); float a=k.a;
+  /* light keeps its direction going through a thin edge, which is why the rims burn when the sun or moon is behind them */
+  float ahead=.20+.55*pow(md,4.)+3.2*pow(md,40.)+7.*pow(md,400.), t=max(uKC.r,1e-3); vec3 key=uKC/max(max(uKC.r,uKC.g),max(uKC.b,1e-3)), base=k.rgb/max(a,1e-3);
+  vec3 c=vec3(.0036,.0066,.0120)*(.45+.55*uLit)*(.35+.9*base.b)+uLit*uKC*(1.-uSunny)*(1.-uDay)*vec3(.30,.41,.56)*(base.r*ahead*.17+base.g*.085);
+  c+=uDay*(1.-uSunny)*(vec3(.105,.130,.175)*(.35+.75*base.b)+vec3(.62,.25,.115)*pow(sw,2.5)*exp(-d.z*3.)*(.25+.75*(1.-a)+.35*base.b)+uLit*key*vec3(.30,.27,.25)*(base.r*ahead+base.g*.6));
+  c+=uSunny*(1.-.6*uVeil)*(key*(base.r*ahead*1.05+base.g*.66)+vec3(.27,.32,.39)*(.20+.80*base.b));
+  float ice=feathers(d)*(1.-a)*(1.-over_); if(ice>.002){ vec3 f=vec3(.008,.013,.020)*(.3+.7*uLit)+uLit*uKC*(1.-uSunny)*vec3(.034,.046,.062)*(1.+3.*pow(md,12.))+uDay*(1.-uSunny)*(vec3(.16,.18,.22)+vec3(.75,.30,.16)*pow(sw,2.)*exp(-d.z*1.5))+uSunny*(key*.55*(1.+1.6*pow(md,10.))+vec3(.25,.29,.34)); c=mix(f,c,a/max(a+ice,1e-3)); a=a+ice; }
   if(over_>.001){ /* the underside of the sheet: long rolls and ragged darker scraps hanging below it, packed together towards the horizon */
+    float lift=d.z+.085; vec2 q=d.xy/lift*.82+uCloud.zw; float n=cden(q);
     float a1=fb(q*vec2(.55,1.5)+n*.5), a2=fb(q*3.4+n*2.), roll_=smoothstep(.22,.78,a1*.62+n*.38), rag=smoothstep(.50,.72,fb(q*1.25+vec2(7.,3.)-uCloud.zw*.6)*.72+a2*.28);
-    vec3 g=vec3(.355,.383,.412)*(.58+.62*roll_)*(.94+.16*a2)*mix(1.,.62,rag*.8)*(.88+.30*d.z); g+=uKC*uLit*vec3(.05,.045,.035)*pow(md,6.); c=mix(c,g*mix(uDay*.55,1.,uSunny),over_); a=mix(a,1.,over_); }
-  float f=smoothstep(.015*(1.-over_),mix(.17,.09,over_),d.z)*clamp(uVis*1.35-.30,.05,1.); return vec4(c,a*f*.90);
+    vec3 g=vec3(.355,.383,.412)*(.58+.62*roll_)*(.94+.16*a2)*mix(1.,.62,rag*.8)*(.88+.30*d.z); g+=uKC*uLit*vec3(.05,.045,.035)*pow(md,6.); a=min(a,1.)*(1.-over_); c=(c*a+g*mix(uDay*.55,1.,uSunny)*over_)/(a+over_); a+=over_; }
+  float f=mix(smoothstep(.004,.050,d.z),smoothstep(-.03,.09,d.z),over_)*clamp(uVis*1.35-.30,.05,1.); return vec4(c,min(a,1.)*f*.97);
 }`;
 const FULL_VS = `#version 300 es
 in vec2 p; out vec2 v; void main(){ v=p; gl_Position=vec4(p,.99999,1); }`;
@@ -100,7 +103,7 @@ void main(){
   vec3 d=uEq*s.xyz; float z=dot(d,uF); gl_Position=vec4(9,9,9,1); gl_PointSize=1.; vc=vec3(0); if(z<=0.||d.z<=0.) return;
   float mag=mod(s.w,100.)-3., bv=floor(s.w/100.)/10.-.5, ext=clamp(1.-exp(-(d.z-.004)*12.),0.,1.);
   float b=pow(2.512,-(mag-1.))*ext*mix(.10,1.,clamp(uVis*1.4-.4,0.,1.)); b*=1.+.42*(1.-d.z)*sin(uTime*(5.+3.*fract(s.x*91.))+s.y*400.)*(1.-ext*.4);
-  b*=(1.-.8*uLit*pow(max(dot(d,uMoon),0.),6.))*(1.-.97*clouds(d).a)*(1.-.5*uDusk)*pow(1.-uDay,3.)*(1.-uVeil);
+  b*=(1.-.8*uLit*pow(max(dot(d,uMoon),0.),6.))*pow(clamp(1.-1.05*clouds(d).a,0.,1.),1.4)*(1.-.5*uDusk)*pow(1.-uDay,3.)*(1.-uVeil);
   vec3 col=mix(vec3(.62,.77,1.),vec3(1.,.94,.84),clamp(bv*1.4,0.,1.)); col=mix(col,vec3(1.,.62,.32),clamp((bv-.8)*1.1,0.,1.));
   float a=pow(clamp(b,0.,12.),.72); vc=col*a*(.66+1.25*(1.-uLit)); float w=1.5+.75*clamp(a,0.,2.2); vc*=1.9/w; gl_PointSize=uPx*w*1.9; gl_Position=vec4(vec2(dot(d,uR),dot(d,uU))/z/uTan,.9999,1.);
 }`;
@@ -471,7 +474,7 @@ function create(canvas, sky, water) {
   if (!gl || !water || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) return null;
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
   const prog = (v, f, name) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); p[t] = o; } gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); return { p, name, v: p[gl.VERTEX_SHADER], f: p[gl.FRAGMENT_SHADER] }; };
-  const P = { sky: [FULL_VS, SKY_FS], star: [STAR_VS, STAR_FS], land: [LAND_VS, LAND_FS], tuft: [TUFT_VS, TUFT_FS], grain: [FULL_VS, GRAIN_FS], solid: [SOLID_VS, SOLID_FS], depth: [DEPTH_VS, DEPTH_FS], folk: [COMMON + PROJ + window.Folk.VS, window.Folk.fragment(SOLID_FS)], folkD: [window.Folk.DEPTH, DEPTH_FS], lid: [LID_VS, DEPTH_FS], sea: [WATER_VS, WATER_FS], glow: [GLOW_VS, GLOW_FS], pane: [PANE_VS, PANE_FS], beam: [BEAM_VS, BEAM_FS], smoke: [SMOKE_VS, SMOKE_FS], down: [FULL_VS, DOWN_FS], up: [FULL_VS, UP_FS], post: [FULL_VS, POST_FS], ao: [FULL_VS, AO_FS], aoblur: [FULL_VS, AOBLUR_FS], fall: [COMMON + PROJ + AIR.FALL_VS, COMMON + KEEP + AIR.FALL_FS], spray: [COMMON + PROJ + AIR.SPRAY_VS, COMMON + KEEP + AIR.SPRAY_FS], glass: [COMMON + PROJ + AIR.GLASS_VS, COMMON + KEEP + 'uniform sampler2D uEnv; vec3 SKY(vec3 r){ return textureLod(uEnv,r.xy/(1.+r.z)*.5+.5,1.).rgb; }' + AIR.GLASS_FS] };
+  const P = { sky: [FULL_VS, SKY_FS], star: [STAR_VS, STAR_FS], land: [LAND_VS, LAND_FS], tuft: [TUFT_VS, TUFT_FS], grain: [FULL_VS, GRAIN_FS], solid: [SOLID_VS, SOLID_FS], depth: [DEPTH_VS, DEPTH_FS], folk: [COMMON + PROJ + window.Folk.VS, window.Folk.fragment(SOLID_FS)], folkD: [window.Folk.DEPTH, DEPTH_FS], lid: [LID_VS, DEPTH_FS], sea: [WATER_VS, WATER_FS], glow: [GLOW_VS, GLOW_FS], pane: [PANE_VS, PANE_FS], beam: [BEAM_VS, BEAM_FS], smoke: [SMOKE_VS, SMOKE_FS], down: [FULL_VS, DOWN_FS], up: [FULL_VS, UP_FS], post: [FULL_VS, POST_FS], ao: [FULL_VS, AO_FS], aoblur: [FULL_VS, AOBLUR_FS], fall: [COMMON + PROJ + AIR.FALL_VS, COMMON + KEEP + AIR.FALL_FS], spray: [COMMON + PROJ + AIR.SPRAY_VS, COMMON + KEEP + AIR.SPRAY_FS], puff: [window.Vault.VS, window.Vault.PUFF_FS], cloud: [window.Vault.VS, window.Vault.CLOUD_FS], glass: [COMMON + PROJ + AIR.GLASS_VS, COMMON + KEEP + 'uniform sampler2D uEnv; vec3 SKY(vec3 r){ return textureLod(uEnv,r.xy/(1.+r.z)*.5+.5,1.).rgb; }' + AIR.GLASS_FS] };
   for (const k in P) P[k] = prog(P[k][0], P[k][1], k);
   for (const k in P) { const q = P[k]; if (!gl.getProgramParameter(q.p, gl.LINK_STATUS)) throw new Error(k + ': ' + (gl.getShaderInfoLog(q.v) || '') + (gl.getShaderInfoLog(q.f) || '') + gl.getProgramInfoLog(q.p)); q.u = {}; const n = gl.getProgramParameter(q.p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(q.p, i); q.u[a.name.replace('[0]', '')] = [gl.getUniformLocation(q.p, a.name), a.type]; } }
 
@@ -610,11 +613,12 @@ function create(canvas, sky, water) {
   }
 
   /* ---------- uniforms by name ---------- */
-  const unitOf = {}; let units = 0;
-  const bind = (name, target, t) => { if (!(name in unitOf)) unitOf[name] = units++; gl.activeTexture(gl.TEXTURE0 + unitOf[name]); gl.bindTexture(target, t); };
+  const unitOf = {}; let units = 0; const slot = () => units === 15 ? (units = 17, 16) : units++;   // number 15 is kept free for odd jobs
+  const bind = (name, target, t) => { if (!(name in unitOf)) unitOf[name] = slot(); gl.activeTexture(gl.TEXTURE0 + unitOf[name]); gl.bindTexture(target, t); };
   function put(u, o) { for (const k in o) { const q = u[k]; if (!q) continue; const [l, t] = q, v = o[k]; switch (t) { case gl.FLOAT: v.length === undefined ? gl.uniform1f(l, v) : gl.uniform1fv(l, v); break; case gl.INT: v.length === undefined ? gl.uniform1i(l, v) : gl.uniform1iv(l, v); break; case gl.FLOAT_VEC2: gl.uniform2fv(l, v); break; case gl.FLOAT_VEC3: gl.uniform3fv(l, v); break; case gl.FLOAT_VEC4: gl.uniform4fv(l, v); break; case gl.FLOAT_MAT3: gl.uniformMatrix3fv(l, false, v); break; case gl.FLOAT_MAT4: gl.uniformMatrix4fv(l, false, v); break; } } }
-  const SAMPLERS = new Set([gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_2D_ARRAY_SHADOW, gl.SAMPLER_3D]); for (const k in P) { gl.useProgram(P[k].p); for (const n in P[k].u) if (SAMPLERS.has(P[k].u[n][1])) { if (!(n in unitOf)) unitOf[n] = units++; gl.uniform1i(P[k].u[n][0], unitOf[n]); } }
+  const SAMPLERS = new Set([gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_2D_ARRAY_SHADOW, gl.SAMPLER_3D]); for (const k in P) { gl.useProgram(P[k].p); for (const n in P[k].u) if (SAMPLERS.has(P[k].u[n][1])) { if (!(n in unitOf)) unitOf[n] = slot(); gl.uniform1i(P[k].u[n][0], unitOf[n]); } }
   const folk = window.Folk.create(gl, { prog: P.folk, depth: P.folkD, bind, aniso, scratch: (target, t) => { gl.activeTexture(gl.TEXTURE15); gl.bindTexture(target, t); }, half: matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900 });
+  const vault = window.Vault.create(gl, { puffP: P.puff, cloudP: P.cloud, put, bind, paper });
   const mats = MAT.load(gl, aniso); NONE = { ...vao(P.solid, [[new Float32Array(36), SOLID]], new Uint32Array(3)), n: 3 };
   const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1], I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nz = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   let shot = null, frame = 0, cast = null;
@@ -664,7 +668,8 @@ function create(canvas, sky, water) {
     if (!shot && Math.random() < s.dt / 55 && s.vis > 0.7) { shot = { o: unit(217 + (Math.random() - 0.5) * 150, 75 - Math.random() * 60), r: unit(217, 75), t: 0, l: 0.5 + Math.random() * 0.5 }; }
     if (shot) { shot.t += s.dt / shot.l; for (let i = 0; i < 16; i++) { const f = shot.t * 0.32 - i * 0.0085; if (f < 0) break; const d = mul(EQ, shot.o.map((a, j) => a + (a - shot.r[j]) * f)); if (d[2] > 0) lamp(d.map(k => k * 50000), 9 * zoom, [.8, .92, 1], 1.5 * (1 - i / 16) * Math.sin(Math.min(1, shot.t) * Math.PI), 30); } if (shot.t > 1) shot = null; }
 
-    const wd = [0.0026, 0.0028], over = s.over === undefined ? t : s.over, cover = s.cover === undefined ? 0.5 : s.cover, all = { uMats: mats.ready, uSkins: mats.skins, uLit3: mats.lit, uF: Fw, uR: Rt, uU: Up, uTan: [th, tv], uRes: [w, h], uTime: t % 3600, uVis: s.vis, uDusk: dusk, uDay: day, uSunny: sunny, uKC: sunKey ? key.map(v => v + ((key[0] + key[1] + key[2]) / 3 - v) * veil * 0.85) : key, uLit: sunKey ? lit * (1 - 0.72 * veil * veil) : lit, uAur: s.aurora || 0, uFrost: s.frost || 0, uMoon: moon, uSun: sun, uCam: cam, uVeil: veil, uCloud: [cover, 0.26, wd[0] * (over % 90000) + 3.1, wd[1] * (over % 90000) + 1.7], uGP: mul(EQ, unit(192.86, 27.13)), uGC: mul(EQ, unit(266.4, -28.94)), uPole: mul(EQ, [0, 0, 1]), uBP: bp, uBA: ba, uBC: bc, uGlow: glow, uOn: on, uHue: hue, uPx: px, uFlip: 1, uDome: 0, uHours: s.hours, uL: I4, uLan: lan, uSpP: s.spot ? [...aboard(s.spot.at), 2.6] : [0, 0, 0, 0], uSpD: [Math.sin(spA) * 0.9997, Math.cos(spA) * 0.9997, -0.022], uIn: s.house ? 1 : 0, uLampP: s.house ? [0, -1.82, 2.74] : [0.05, -1.55, 1.12], uDial: s.dial || [0, 0, 0] };
+    const wd = [0.0026, 0.0028], over = s.over === undefined ? t : s.over, cover = s.cover === undefined ? 0.5 : s.cover, all = { uMats: mats.ready, uSkins: mats.skins, uLit3: mats.lit, uF: Fw, uR: Rt, uU: Up, uTan: [th, tv], uRes: [w, h], uTime: t % 3600, uVis: s.vis, uDusk: dusk, uDay: day, uSunny: sunny, uKC: sunKey ? key.map(v => v + ((key[0] + key[1] + key[2]) / 3 - v) * veil * 0.85) : key, uLit: sunKey ? lit * (1 - 0.72 * veil * veil) : lit, uAur: s.aurora || 0, uFrost: s.frost || 0, uMoon: moon, uSun: sun, uCam: cam, uVeil: veil, uCloud: [cover, Math.max(0, Math.min(1, (0.80 - cover) / 0.7)), wd[0] * (over % 90000) + 3.1, wd[1] * (over % 90000) + 1.7], uGP: mul(EQ, unit(192.86, 27.13)), uGC: mul(EQ, unit(266.4, -28.94)), uPole: mul(EQ, [0, 0, 1]), uBP: bp, uBA: ba, uBC: bc, uGlow: glow, uOn: on, uHue: hue, uPx: px, uFlip: 1, uDome: 0, uHours: s.hours, uL: I4, uLan: lan, uSpP: s.spot ? [...aboard(s.spot.at), 2.6] : [0, 0, 0, 0], uSpD: [Math.sin(spA) * 0.9997, Math.cos(spA) * 0.9997, -0.022], uIn: s.house ? 1 : 0, uLampP: s.house ? [0, -1.82, 2.74] : [0.05, -1.55, 1.12], uDial: s.dial || [0, 0, 0] };
+    const windy = [0.0060 * (over % 90000), 0.0052 * (over % 90000)]; vault.step({ to: moon, full: Math.max(0, Math.min(1, (0.74 - cover) / 0.62)), drift: windy, all: s.all }); Object.assign(all, vault.look(windy));
     const use = (p, more) => { gl.useProgram(p.p); put(p.u, all); if (more) put(p.u, more); };
 
     /* the dome of the sky, small, for the water and the brass to reflect */
