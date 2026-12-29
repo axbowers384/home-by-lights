@@ -78,8 +78,12 @@ void main(){
   vec3 c=skyAt(d); vec4 cl=clouds(d);
   if(uDome<.5){
     if(uLit<.7&&uDay<.6){ float g=dot(d,uGP), l=dot(d,uGC), w=dot(d,cross(uGP,uGC)); vec2 q=vec2(l,w)*(3.4+3.1*g);
-      float n=fb(q*1.7+3.), n2=fb(q*5.1+8.), rift=smoothstep(.45,.70,fb(q*2.6+vec2(11.,4.)))*exp(-g*g*150.), band=exp(-g*g*26.)*(.42+.30*l)+exp(-g*g*150.)*.45;
-      c+=vec3(.0125,.0146,.0205)*band*(.25+1.3*smoothstep(.30,.75,n)+.8*(n2-.4))*1.9*(1.-.78*rift)*(1.-uLit/.7)*smoothstep(-.02,.26,d.z)*clamp(uVis*1.6-.6,0.,1.)*(1.-uDusk)*(1.-uDay); }
+      float n=fb(q*1.7+3.), n2=fb(q*5.1+8.), n3=fb(q*19.+2.), rift=smoothstep(.43,.62,fb(q*vec2(2.6,2.6)+vec2(11.,4.))*.75+n2*.25)*exp(-g*g*170.), band=exp(-g*g*26.)*(.42+.30*l)+exp(-g*g*150.)*.45;
+      float dark_=(1.-uLit/.7)*smoothstep(-.02,.26,d.z)*clamp(uVis*1.6-.6,0.,1.)*(1.-uDusk)*(1.-uDay)*(1.-uVeil);
+      c+=mix(vec3(.0140,.0146,.0180),vec3(.0185,.0160,.0140),smoothstep(.2,.9,l)*exp(-g*g*90.))*band*(.10+1.05*smoothstep(.30,.75,n)+.8*(n2-.4)+.9*(n3-.42))*1.45*(1.-.86*rift)*dark_;
+      /* the thousands of stars too faint for the list, thickest along the Milky Way */
+      if(dark_>.02){ vec3 e=vec3(l,w,g); float pw=uTan.y*2./uRes.y, crowd=.10+.55*clamp(band*(1.-.8*rift)*(.4+1.2*n),0.,1.);
+        for(int k=0;k<3;k++){ float S=k==0?46.:k==1?88.:150.; vec3 p=e*S, id=floor(p); float h=h21(id.xy+id.z*17.3+float(k)*41.); if(h>crowd) continue; vec3 r=vec3(h21(id.yz+id.x*7.1+3.),h21(id.zx+id.y*9.7+5.),h21(id.xy+id.z*3.3+7.)); vec3 st=normalize(id+.10+.80*r); float a=length(e-st)/max(pw,.0004), m=pow(h/crowd,9.); c+=mix(vec3(.80,.88,1.),vec3(1.,.90,.76),r.x)*(.016+.20*m)*(k==0?1.:k==1?.62:.36)*exp(-a*a*1.1)*dark_*(.65+.35*sin(uTime*(3.+4.*r.y)+r.z*40.)); } } }
     c=mix(c,cl.rgb,cl.a);
     /* the moon, with its own face the right way up */
     float R=.0083, cm=dot(d,uMoon), px=uTan.y*2./uRes.y;
