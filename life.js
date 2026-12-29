@@ -99,7 +99,7 @@ function scene(o) {
     const Crew = window.Crew, Q = dock(T.at), fast = G.phase === 'quay' || G.phase === 'truth', cp = Math.cos(mo.pit), sp = Math.sin(mo.pit), cr = Math.cos(mo.rol), sr = Math.sin(mo.rol), f0 = [Math.sin(hd), Math.cos(hd), 0], r0 = [Math.cos(hd), -Math.sin(hd), 0], u1 = [-f0[0] * sp, -f0[1] * sp, cp];
     const ride = [...r0.map((v, i) => v * cr + u1[i] * sr), 0, f0[0] * cp, f0[1] * cp, sp, 0, ...u1.map((v, i) => v * cr - r0[i] * sr), 0, bx, by, mo.heave, 1];      // the boat as it's drawn, tipping with the sea. G.x and G.y are where you stand, not the middle of it
     for (let i = 0; i < 2; i++) ride[12 + i] -= ride[i] * HELM[0] + ride[4 + i] * HELM[1] + ride[8 + i] * HELM[2];
-    Crew.update({ T, t, moored: fast, open: !o.dockIn, calm: o.calm }); Crew.draw({ frame: fast && frameOf(Q), ride, t, calm: o.calm, mo }, onDeck, onLand);
+    Crew.update({ T, t, moored: fast, open: !o.dockIn && allHere(T, fast, t), calm: o.calm }); Crew.draw({ frame: fast && frameOf(Q), ride, t, calm: o.calm, mo }, onDeck, onLand);
     if (!fast && !asleep) for (const id of new Set([T.at, G.to])) { const D = dock(id); if (Math.hypot(D.E[0] - bx, D.E[1] - by) < 400) Crew.waiting(id, { frame: frameOf(D), t, calm: o.calm }, onLand); }
   }
   /* --- things left about on the docks, always the same ones in the same places --- */
@@ -152,5 +152,7 @@ function scene(o) {
   if (G.omen) window.Omens.scene(G, { t, calm: o.calm, az: o.az, house: o.house, mat, sound: window.Sound.call }, onLand, lights);
   return { aboard, ashore, lights, floats, lantern, wake, soon: [...T ? window.Crew.soon(T) : G.story ? window.Story.soon(G) : [], ...window.Wild ? window.Wild.soon(G) : []] };
 }
+/* nobody starts work until the pictures of everybody in the gang have arrived, or a load would come down the landing on its own. After 25 seconds they start whatever */
+let tiedAt = null; function allHere(T, fast, t) { if (!fast) { tiedAt = null; return true; } if (tiedAt === null || t < tiedAt) tiedAt = t; return t - tiedAt > 25 || !window.Folk || window.Crew.soon(T).every(window.Folk.ready); }
 window.Life = { sit, doing: o => { doing = o; }, cast, traffic, inSight, scene, ships, SHIPS, mat, mul4, tilt, drift, deckZ, living, reset() { window.Crew.reset(); }, nearest: () => ships.reduce((a, s) => Math.min(a, s.d), 9) };
 })();
